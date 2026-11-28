@@ -55,12 +55,15 @@ async function fetchChannelVideos({ apiKey, fetchImpl = fetch, maxPages = 40 }) 
   // Varighet: skiller korte Shorts fra vanlige videoer, og viser lengden.
   for (let i = 0; i < items.length; i += 50) {
     const batch = items.slice(i, i + 50);
-    const data = await getJson(fetchImpl, `${API}/videos?part=contentDetails,status&id=${batch.map(v => v.id).join(',')}&key=${encodeURIComponent(apiKey)}`);
+    // player med maxWidth gir embed-størrelsen, som viser om videoen er stående (Shorts).
+    const data = await getJson(fetchImpl, `${API}/videos?part=contentDetails,status,player&maxWidth=400&id=${batch.map(v => v.id).join(',')}&key=${encodeURIComponent(apiKey)}`);
     const byId = new Map((data.items || []).map(v => [v.id, v]));
     for (const v of batch) {
       const info = byId.get(v.id);
       v.seconds = parseDuration(info?.contentDetails?.duration);
       v.embeddable = info?.status?.embeddable !== false;
+      const w = Number(info?.player?.embedWidth), h = Number(info?.player?.embedHeight);
+      v.vertical = w > 0 && h > w;
     }
   }
 
@@ -69,8 +72,8 @@ async function fetchChannelVideos({ apiKey, fetchImpl = fetch, maxPages = 40 }) 
     .map(v => ({
       id: v.id, title: v.title, description: v.description, publishedAt: v.publishedAt,
       thumbnail: v.thumbnail, seconds: v.seconds,
-      // Shorts er inntil 3 minutter; kortere klipp med #shorts regnes også som Shorts.
-      short: v.seconds <= 60 || (v.seconds <= 180 && /#shorts?\b/i.test(`${v.title} ${v.description}`)),
+      // Shorts er stående videoer på inntil 3 minutter, eller klipp på inntil ett minutt.
+      short: v.seconds <= 60 || (v.seconds <= 180 && (v.vertical || /#\w*shorts?\b/i.test(`${v.title} ${v.description}`))),
     }))
     .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
 }
