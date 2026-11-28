@@ -10306,6 +10306,21 @@ exports.updateCauseActivitySettings = onDocumentWritten({document:'content/colle
   await refreshCauseActivity(db);
 });
 
+// YouTube-kanalen «Hilde Karin Knutsen» til appen: alle offentlige videoer i content/youtube_videos.
+const youtubeApiKeyParam = defineSecret('YOUTUBE_API_KEY');
+exports.syncYoutubeVideos = onSchedule({
+  schedule: 'every 6 hours', region: 'europe-west1', timeoutSeconds: 120,
+  maxInstances: 1, secrets: [youtubeApiKeyParam],
+}, async () => {
+  // Podkasten hentes i samme jobb; en feil i den ene stopper ikke den andre.
+  const [videos, podcast] = await Promise.allSettled([
+    require('./youtube-videos.cjs').syncYoutubeVideos({ db, apiKey: youtubeApiKeyParam.value(), Timestamp }),
+    require('./podcast-episodes.cjs').syncPodcastEpisodes({ db, Timestamp }),
+  ]);
+  console.info('Media synkronisert', { videos: videos.value ?? String(videos.reason), podcast: podcast.value ?? String(podcast.reason) });
+  if (videos.status === 'rejected' && podcast.status === 'rejected') throw videos.reason;
+});
+
 // Read-only at Vipps: importing gifts never initiates or changes a payment.
 exports.syncVippsDonations = onSchedule({
   schedule: 'every 60 minutes', region: 'us-central1', timeoutSeconds: 540,
