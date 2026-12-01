@@ -308,15 +308,60 @@ export function initHkmChatWidget() {
 
     @media (max-width: 640px) {
       .hkm-chat-box {
-        bottom: 0 !important;
+        top: var(--hkm-chat-vv-top, 0px) !important;
+        bottom: auto !important;
         right: 0 !important;
-        width: 100vw !important;
-        max-width: 100vw !important;
-        height: 100dvh !important;
-        max-height: 100dvh !important;
+        left: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: var(--hkm-chat-vv-height, 100dvh) !important;
+        max-height: none !important;
         border-radius: 0 !important;
         border: none !important;
+        transform: translateY(24px);
       }
+      .hkm-chat-box .hkm-chat-header {
+        padding-top: max(14px, env(safe-area-inset-top, 0px));
+      }
+      .hkm-chat-box .hkm-chat-footer {
+        padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+      }
+      /* Inputs under 16px make iOS Safari zoom the whole page on focus. */
+      .hkm-chat-box .hkm-chat-input,
+      .hkm-chat-box .hkm-prechat-input {
+        font-size: 16px !important;
+      }
+      .hkm-chat-box .hkm-chip-btn {
+        font-size: 13px;
+        padding: 8px 14px;
+      }
+      /* While the open chat covers the screen, the launcher sits hidden behind it. */
+      html.hkm-chat-mobile-open .hkm-chat-launcher {
+        visibility: hidden;
+      }
+      html.hkm-chat-mobile-open,
+      html.hkm-chat-mobile-open body {
+        overflow: hidden !important;
+        overscroll-behavior: none;
+      }
+    }
+    /* Short visible area (typically the phone keyboard is open): give the conversation the room. */
+    @media (max-width: 640px) and (max-height: 560px) {
+      .hkm-chat-box .hkm-prechat-desc,
+      .hkm-chat-box .hkm-chips-bar {
+        display: none;
+      }
+      .hkm-chat-box .hkm-chat-header {
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+      .hkm-chat-box .hkm-prechat-box {
+        padding: 8px 10px;
+      }
+    }
+    html.hkm-chat-keyboard-open .hkm-chat-box .hkm-prechat-desc,
+    html.hkm-chat-keyboard-open .hkm-chat-box .hkm-chips-bar {
+      display: none;
     }
 
     .dark .hkm-chat-box {
@@ -546,8 +591,11 @@ export function initHkmChatWidget() {
 
     .hkm-chat-body {
       flex: 1;
+      min-height: 0;
       padding: 16px;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1000,16 +1048,86 @@ export function initHkmChatWidget() {
 
   renderPrechatUI();
 
+  // On phones the open chat fills the screen. Keep it sized to the part of the screen
+  // the keyboard leaves visible, and stop the page behind it from scrolling.
+  const mobileQuery = window.matchMedia('(max-width: 640px)');
+  const touchQuery = window.matchMedia('(pointer: coarse)');
+  const htmlEl = document.documentElement;
+  let lockedScrollY = 0;
+  let viewportFrame = 0;
+
+  function syncChatToVisualViewport() {
+    viewportFrame = 0;
+    const vv = window.visualViewport;
+    if (!isOpen || !mobileQuery.matches || !vv) {
+      box.style.removeProperty('--hkm-chat-vv-height');
+      box.style.removeProperty('--hkm-chat-vv-top');
+      htmlEl.classList.remove('hkm-chat-keyboard-open');
+      return;
+    }
+    box.style.setProperty('--hkm-chat-vv-height', `${Math.round(vv.height)}px`);
+    box.style.setProperty('--hkm-chat-vv-top', `${Math.round(vv.offsetTop)}px`);
+    const keyboardOpen = window.innerHeight - vv.height > 120;
+    const wasOpen = htmlEl.classList.contains('hkm-chat-keyboard-open');
+    htmlEl.classList.toggle('hkm-chat-keyboard-open', keyboardOpen);
+    if (keyboardOpen && !wasOpen) {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+  }
+
+  function scheduleViewportSync() {
+    if (!viewportFrame) viewportFrame = requestAnimationFrame(syncChatToVisualViewport);
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleViewportSync);
+    window.visualViewport.addEventListener('scroll', scheduleViewportSync);
+  }
+
+  function lockPageScroll() {
+    if (htmlEl.classList.contains('hkm-chat-mobile-open')) return;
+    lockedScrollY = window.scrollY || 0;
+    htmlEl.classList.add('hkm-chat-mobile-open');
+    // iOS Safari ignores overflow:hidden on body, so pin the body in place as well.
+    Object.assign(document.body.style, {
+      position: 'fixed',
+      top: `-${lockedScrollY}px`,
+      left: '0',
+      right: '0',
+      width: '100%'
+    });
+  }
+
+  function unlockPageScroll() {
+    if (!htmlEl.classList.contains('hkm-chat-mobile-open')) return;
+    htmlEl.classList.remove('hkm-chat-mobile-open');
+    ['position', 'top', 'left', 'right', 'width'].forEach(prop => document.body.style.removeProperty(prop));
+    window.scrollTo(0, lockedScrollY);
+  }
+
+  function applyMobileLayout() {
+    if (isOpen && mobileQuery.matches) lockPageScroll();
+    else unlockPageScroll();
+    syncChatToVisualViewport();
+  }
+
+  if (mobileQuery.addEventListener) mobileQuery.addEventListener('change', applyMobileLayout);
+
   function toggleChat(open) {
     isOpen = typeof open === 'boolean' ? open : !isOpen;
     if (isOpen) {
       initializeChatSession();
       box.classList.add('open');
+      applyMobileLayout();
       launcher.innerHTML = '<svg class="hkm-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-      setTimeout(() => inputEl.focus(), 150);
+      // On touch screens, opening the keyboard straight away hides most of the chat.
+      // Let the visitor read first and tap the field when they are ready.
+      if (!touchQuery.matches) setTimeout(() => inputEl.focus(), 150);
       startPolling();
     } else {
       box.classList.remove('open');
+      if (box.contains(document.activeElement)) document.activeElement.blur();
+      applyMobileLayout();
       launcher.innerHTML = '<svg class="hkm-ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><circle cx="8" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.1" fill="currentColor" stroke="none"/></svg>';
       stopPolling();
     }
