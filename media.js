@@ -1078,6 +1078,17 @@ function formatPodcastDate(dateText, lang) {
     }
 }
 
+function getPodcastRowDescription(html) {
+    const raw = String(html || '').trim();
+    if (!raw) return '';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = raw;
+    const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    const safe = document.createElement('div');
+    safe.textContent = text;
+    return safe.innerHTML;
+}
+
 function formatPodcastDuration(durationStr) {
     const raw = String(durationStr || '').trim();
     if (!raw) return '';
@@ -1152,6 +1163,7 @@ async function initPodcastRSS() {
                                     link: item.link,
                                     description: item.description,
                                     author: item.author || 'His Kingdom Ministry',
+                                    duration: item.enclosure && item.enclosure.duration ? String(item.enclosure.duration) : '',
                                     enclosure: item.enclosure ? { $: { url: item.enclosure.link || item.enclosure } } : null
                                 }))
                             }
@@ -1190,7 +1202,7 @@ async function initPodcastRSS() {
                 categories: getEpisodeCategories(episode),
                 category: getEpisodeCategory(episode),
                 author: asText(episode["itunes:author"]) || asText(episode.author) || "His Kingdom Ministry",
-                duration: formatPodcastDuration(asText(episode["itunes:duration"]))
+                duration: formatPodcastDuration(asText(episode["itunes:duration"]) || asText(episode.duration))
             };
         });
 
@@ -1475,6 +1487,8 @@ function createPodcastCard(episode, indexInView) {
         `;
     }
 
+    const rowDescription = getPodcastRowDescription(episode.description);
+
     card.innerHTML = `
         <div class="podcast-row-main">
             <div class="podcast-row-artwork">
@@ -1483,7 +1497,8 @@ function createPodcastCard(episode, indexInView) {
             <div class="podcast-row-details">
                 <span class="podcast-row-date">${pubDate}</span>
                 <h3 class="podcast-row-title">${episode.title}</h3>
-                <p class="podcast-row-meta">${episode.author} · ${episode.duration}</p>
+                <p class="podcast-row-meta">${[episode.author, episode.duration].filter(Boolean).join(' · ')}</p>
+                ${rowDescription ? `<p class="podcast-row-description">${rowDescription}</p>` : ''}
                 ${(hasSummary || hasVerses || hasQuestions) ? `
                     <button class="podcast-row-accordion-toggle" aria-expanded="false">
                         <span>${t('summaryAndKeyVerses')}</span>
