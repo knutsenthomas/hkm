@@ -1287,8 +1287,88 @@ async function initPodcastRSS() {
     }
 }
 
+const PODCAST_VIEW_STORAGE_KEY = 'hkm_podcast_view';
+
+function getPodcastViewLabels() {
+    const lang = document.documentElement.lang || 'no';
+    const labels = {
+        no: { group: 'Visning', boxes: 'Bokser', list: 'Liste' },
+        en: { group: 'View', boxes: 'Grid', list: 'List' },
+        es: { group: 'Vista', boxes: 'Cuadrícula', list: 'Lista' }
+    };
+    return labels[lang] || labels.no;
+}
+
+function applyPodcastView(view) {
+    const grid = document.getElementById('podcast-grid');
+    if (!grid) return;
+    const isBoxes = view !== 'list';
+    grid.classList.toggle('podcast-grid--boxes', isBoxes);
+    document.querySelectorAll('#podcast-view-toggle button').forEach(btn => {
+        const active = btn.getAttribute('data-view') === (isBoxes ? 'boxes' : 'list');
+        btn.classList.toggle('on', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+}
+
+// Plasser knappene i toppfeltet ved siden av søket (js/hero-band.js flytter søket dit).
+// Finnes ikke toppfeltet, legges de over episodene.
+function placePodcastViewToggle() {
+    const toggle = document.getElementById('podcast-view-toggle');
+    if (!toggle) return;
+    const tools = document.querySelector('.hb-tools .podcast-search-wrap')?.closest('.hb-tools');
+    if (tools) {
+        if (toggle.parentElement !== tools) tools.appendChild(toggle);
+        toggle.classList.remove('podcast-view-toggle--inline');
+        return;
+    }
+    const grid = document.getElementById('podcast-grid');
+    if (grid && toggle.parentElement !== grid.parentNode) {
+        grid.parentNode.insertBefore(toggle, grid);
+    }
+    toggle.classList.add('podcast-view-toggle--inline');
+}
+
+function initPodcastViewToggle() {
+    const grid = document.getElementById('podcast-grid');
+    if (!grid || document.getElementById('podcast-view-toggle')) return;
+
+    let view = 'boxes';
+    try {
+        const saved = localStorage.getItem(PODCAST_VIEW_STORAGE_KEY);
+        if (saved === 'list' || saved === 'boxes') view = saved;
+    } catch (e) { /* ignore */ }
+
+    const labels = getPodcastViewLabels();
+    const toggle = document.createElement('div');
+    toggle.id = 'podcast-view-toggle';
+    toggle.className = 'hb-view podcast-view-toggle';
+    toggle.setAttribute('role', 'group');
+    toggle.setAttribute('aria-label', labels.group);
+    toggle.innerHTML = `
+        <button type="button" data-view="boxes" title="${labels.boxes}" aria-label="${labels.boxes}">
+            <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
+        </button>
+        <button type="button" data-view="list" title="${labels.list}" aria-label="${labels.list}">
+            <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
+        </button>
+    `;
+    toggle.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-view]');
+        if (!btn) return;
+        const next = btn.getAttribute('data-view');
+        try { localStorage.setItem(PODCAST_VIEW_STORAGE_KEY, next); } catch (err) { /* ignore */ }
+        applyPodcastView(next);
+    });
+
+    grid.parentNode.insertBefore(toggle, grid);
+    placePodcastViewToggle();
+    applyPodcastView(view);
+}
+
 function initPodcastControls() {
     ensureDynamicPodcastCategoryButtons();
+    initPodcastViewToggle();
 
     const filterButtons = document.querySelectorAll('#podcast-categories [data-filter]');
     const sortSelect = document.getElementById('podcast-sort-select');
