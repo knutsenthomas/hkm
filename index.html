@@ -828,9 +828,9 @@
                             <button type="button" data-donor-amount="100" aria-pressed="false">100 kr</button>
                             <button type="button" data-donor-amount="250" aria-pressed="true">250 kr</button>
                             <button type="button" data-donor-amount="500" aria-pressed="false">500 kr</button>
+                            <label for="donor-gift-amount" class="sr-only">Beløp i kroner</label>
+                            <input type="number" id="donor-gift-amount" name="amount" min="1" step="1" value="250" required inputmode="numeric">
                         </div>
-                        <label for="donor-gift-amount">Beløp i kroner</label>
-                        <input type="number" id="donor-gift-amount" name="amount" min="1" step="1" value="250" required inputmode="numeric">
                     </fieldset>
                     <label for="donor-gift-fund">Hva ønsker du å støtte?</label>
                     <select id="donor-gift-fund" name="fund">
