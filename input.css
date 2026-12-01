@@ -2396,6 +2396,74 @@ body.hero-animate .slide-buttons {
     color: var(--text-light);
 }
 
+/* Én aktiv innsamlingsaksjon: bredt, sentrert kort med bildet på siden */
+.causes-grid.causes-grid--single {
+    grid-template-columns: 1fr;
+    max-width: 1040px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.causes-grid--single .cause-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+}
+
+.causes-grid--single .cause-card:hover {
+    transform: translateY(-4px);
+}
+
+.causes-grid--single .cause-image {
+    height: auto;
+    min-height: 100%;
+    position: relative;
+}
+
+.causes-grid--single .cause-image img {
+    position: absolute;
+    inset: 0;
+}
+
+.causes-grid--single .cause-card:hover .cause-image img {
+    transform: scale(1.04);
+}
+
+.causes-grid--single .cause-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 44px 48px;
+}
+
+.causes-grid--single .cause-title {
+    font-size: 28px;
+}
+
+.causes-grid--single .cause-description {
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
+
+@media (max-width: 768px) {
+    .causes-grid--single .cause-card {
+        grid-template-columns: 1fr;
+    }
+
+    .causes-grid--single .cause-image {
+        height: 240px;
+        min-height: 0;
+    }
+
+    .causes-grid--single .cause-content {
+        padding: 28px 24px;
+    }
+
+    .causes-grid--single .cause-title {
+        font-size: 24px;
+    }
+}
+
 /* Events */
 /* --- Hero for Arrangement Detaljer --- */
 .page-hero.event-details-hero {

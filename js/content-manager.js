@@ -1288,6 +1288,7 @@ class ContentManager {
         }
 
         section.style.display = 'block';
+        container.classList.toggle('causes-grid--single', causes.length === 1);
 
         const pageContent = (window.HKM_PAGE_CONTENT && this.pageId && window.HKM_PAGE_CONTENT[this.pageId]) || {};
         const fallbackTitle = this.getValueByPath(pageContent, 'causes.card.defaultTitle') || 'Innsamlingsaksjon';
