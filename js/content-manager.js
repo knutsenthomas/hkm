@@ -2520,7 +2520,14 @@ class ContentManager {
                 return aTime - bTime;
             });
 
-            const displayEvents = this.pageId === 'index' ? filteredEvents.slice(0, 3) : filteredEvents;
+            // The events page shows a first batch and a «Vis mer» button for the rest.
+            // 12 fills whole rows in the 3-, 2- and 1-column layouts.
+            const EVENTS_PAGE_SIZE = 12;
+            const isIndexPage = this.pageId === 'index';
+            if (!this._eventsVisibleCount) this._eventsVisibleCount = EVENTS_PAGE_SIZE;
+            const displayEvents = isIndexPage
+                ? filteredEvents.slice(0, 3)
+                : filteredEvents.slice(0, this._eventsVisibleCount);
 
             if (['localhost', '127.0.0.1'].includes(String(window.location.hostname || '').toLowerCase())) {
                 console.info('[ContentManager] renderEvents debug', {
@@ -2599,10 +2606,44 @@ class ContentManager {
 
             container.innerHTML = protectMediaHtml(html);
 
+            if (!isIndexPage) {
+                this.renderEventsLoadMore(container, events, filteredEvents.length, displayEvents.length, EVENTS_PAGE_SIZE);
+            }
+
         } catch (err) {
             if (window.cmsLog) window.cmsLog('CRASH i renderEvents: ' + err.message);
             console.error(err);
         }
+    }
+
+    renderEventsLoadMore(container, events, total, shown, pageSize) {
+        const existing = container.parentNode && container.parentNode.querySelector('.events-load-more');
+        if (existing) existing.remove();
+        if (shown >= total) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'events-load-more';
+
+        const status = document.createElement('p');
+        status.className = 'events-load-more-status';
+        status.textContent = hkmTx(`Viser ${shown} av ${total} arrangementer`, `Showing ${shown} of ${total} events`, `Mostrando ${shown} de ${total} eventos`);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-secondary events-load-more-btn';
+        button.textContent = hkmTx('Vis mer', 'Show more', 'Ver más');
+        button.addEventListener('click', () => {
+            const firstNewIndex = shown;
+            this._eventsVisibleCount = shown + pageSize;
+            this.renderEvents(events);
+            // Move keyboard focus to the first new card so the list continues naturally.
+            const cards = container.querySelectorAll('.event-card');
+            if (cards[firstNewIndex]) cards[firstNewIndex].focus({ preventScroll: true });
+        });
+
+        wrap.appendChild(status);
+        wrap.appendChild(button);
+        container.insertAdjacentElement('afterend', wrap);
     }
 
     renderAgenda(events, selector) {

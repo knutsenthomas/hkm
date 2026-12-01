@@ -2412,6 +2412,20 @@ body.hero-animate .slide-buttons {
     gap: 30px;
 }
 
+.events-load-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 40px;
+}
+
+.events-load-more-status {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #64748b;
+}
+
 .event-card {
     background: white;
     border-radius: 12px;
