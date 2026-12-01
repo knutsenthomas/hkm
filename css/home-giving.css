@@ -12,3 +12,30 @@
   .home-giving-copy p { font-size:16px; line-height:1.65; }
   .home-giving .donor-gift-card :is(input[type="number"],select) { font-size:16px; }
 }
+
+/* Mer kompakt gaveskjema på forsiden, så det står i balanse med teksten ved siden av. */
+@media (min-width: 901px) {
+  .home-giving .container.home-giving-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 80px; max-width: 1120px; margin-left: auto; margin-right: auto; }
+  .home-giving-copy p { max-width: 540px; }
+  .home-giving .donor-gift-card { justify-self: end; width: 100%; }
+}
+.home-giving .donor-gift-card { padding: 28px; border-radius: 20px; box-shadow: 0 12px 32px rgba(44,62,80,.06); }
+.home-giving .donor-gift-card h2 { font-size: 24px; margin: 0 0 6px; }
+.home-giving .donor-gift-card > p { font-size: 15px; line-height: 1.6; margin-bottom: 14px; }
+.home-giving .donor-gift-card .donor-frequency { gap: 18px; margin-top: 0; margin-bottom: 16px; }
+.home-giving .donor-gift-card .donor-frequency label { font-size: 15px; }
+.home-giving .donor-gift-card legend,
+.home-giving .donor-gift-card label { font-size: 15px; margin-bottom: 8px; }
+.home-giving .donor-gift-card fieldset { margin-bottom: 14px; }
+.home-giving .donor-amount-presets { gap: 8px; margin: 0 0 12px; }
+.home-giving .donor-amount-presets button { padding: 10px 6px; border-radius: 10px; font-size: 15px; }
+.home-giving .donor-gift-card input,
+.home-giving .donor-gift-card select { padding: 10px 14px; border-radius: 10px; font-size: 16px; }
+.home-giving .donor-gift-card #donor-gift-fund { margin-bottom: 16px; }
+.home-giving .donor-payment-options { gap: 6px; }
+.home-giving .donor-payment-options span { min-height: 40px; border-radius: 10px; font-size: 14px; }
+.home-giving .donor-gift-card .donor-vipps-button { margin-top: 18px; padding-top: 13px; padding-bottom: 13px; font-size: 16px; }
+@media (max-width: 480px) {
+  .home-giving .donor-gift-card { padding: 22px 18px; }
+  .home-giving .donor-gift-card h2 { font-size: 22px; }
+}
