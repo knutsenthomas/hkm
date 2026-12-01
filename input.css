@@ -4265,6 +4265,17 @@ html[data-theme="dark"] .podcast-row-title {
     margin: 0;
 }
 
+.podcast-row-description {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-light, #7f8c8d);
+    margin: 4px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
 .podcast-row-actions {
     display: flex;
     align-items: center;
@@ -4413,6 +4424,9 @@ html[data-theme="dark"] .podcast-search-input {
     }
     .podcast-row-meta {
         font-size: 12px;
+    }
+    .podcast-row-description {
+        font-size: 13px;
     }
     .podcast-row-play-btn {
         width: 36px;
