@@ -24,18 +24,16 @@
 .home-giving-copy { background: #f1f3f5; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
 .home-giving-copy .section-title { font-size: clamp(32px, 3.2vw, 40px); line-height: 1.12; margin-bottom: 20px; }
 .home-giving-copy p { font-size: 17px; line-height: 1.7; margin-bottom: 24px; }
-/* «Les mer» som tydelig knapp med god høyde */
-.home-giving-copy .feature-link { margin-top: 4px; padding: 14px 28px; min-height: 50px; border-radius: 999px; background: #2c3e50; border: 0; color: #fff; box-shadow: none; transform: none; }
-.home-giving-copy .feature-link i { color: currentColor; }
+/* «Les mer» som tekstlenke med oransje pil */
+.home-giving-copy .feature-link { margin-top: 4px; padding: 6px 0; min-height: 0; border-radius: 0; background: transparent !important; border: 0; color: #2c3e50; font-size: 18px; gap: 10px; box-shadow: none !important; transform: none !important; }
+.home-giving-copy .feature-link i { color: var(--primary-orange); font-size: 16px; }
 .home-giving-copy .feature-link:hover,
-.home-giving-copy .feature-link:focus-visible { background: #1f2d3a; color: #fff !important; box-shadow: none; transform: none; }
+.home-giving-copy .feature-link:focus-visible { color: var(--primary-orange) !important; gap: 14px; }
 .home-giving-copy .feature-link:hover i,
-.home-giving-copy .feature-link:focus-visible i { color: #fff !important; }
-html[data-theme="dark"] .home-giving-copy .feature-link { background: #f1f5f9; color: #0f172a; }
+.home-giving-copy .feature-link:focus-visible i { color: var(--primary-orange) !important; }
+html[data-theme="dark"] .home-giving-copy .feature-link { color: #f8fafc; }
 html[data-theme="dark"] .home-giving-copy .feature-link:hover,
-html[data-theme="dark"] .home-giving-copy .feature-link:focus-visible { background: #fff; color: #0f172a !important; }
-html[data-theme="dark"] .home-giving-copy .feature-link:hover i,
-html[data-theme="dark"] .home-giving-copy .feature-link:focus-visible i { color: #0f172a !important; }
+html[data-theme="dark"] .home-giving-copy .feature-link:focus-visible { color: #f3b27a !important; }
 .home-giving .donor-gift-card { border: 0; border-radius: 0; box-shadow: none; padding: 40px 44px; }
 .home-giving .donor-gift-card h2 { font-size: 22px; margin: 0 0 4px; }
 .home-giving .donor-gift-card > p { font-size: 15px; line-height: 1.6; margin-bottom: 14px; }
