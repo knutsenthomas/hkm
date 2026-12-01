@@ -4373,55 +4373,10 @@ html[data-theme="dark"] .podcast-row-accordion-toggle {
     transform: rotate(180deg);
 }
 
-/* Podcast: valg mellom bokser og liste */
-.podcast-view-toggle {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    max-width: 1200px;
-    margin: 0 auto 16px auto;
-    width: 100%;
-}
-
-.podcast-view-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    border: 1px solid var(--border-color, #e2e8f0);
-    background: var(--bg-card, #ffffff);
-    color: var(--text-light, #7f8c8d);
-    font-size: 14px;
-    font-family: inherit;
-    cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.podcast-view-btn .material-symbols-outlined {
-    font-size: 18px;
-}
-
-.podcast-view-btn:hover,
-.podcast-view-btn.active {
-    color: var(--primary-orange, #d17d39);
-    border-color: var(--primary-orange, #d17d39);
-}
-
-.podcast-view-btn.active {
-    background: rgba(209, 125, 57, 0.08);
-}
-
-html[data-theme="dark"] .podcast-view-btn {
-    background: #1e293b;
-    border-color: #334155;
-    color: rgba(255, 255, 255, 0.6);
-}
-
-html[data-theme="dark"] .podcast-view-btn.active,
-html[data-theme="dark"] .podcast-view-btn:hover {
-    color: var(--primary-orange, #d17d39);
-    border-color: var(--primary-orange, #d17d39);
+/* Podcast: valg mellom bokser og liste (stil fra .hb-view i css/hero-band.css) */
+.podcast-view-toggle--inline {
+    width: fit-content;
+    margin: 0 0 16px auto;
 }
 
 .podcast-grid.podcast-grid--boxes {

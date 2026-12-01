@@ -1304,11 +1304,29 @@ function applyPodcastView(view) {
     if (!grid) return;
     const isBoxes = view !== 'list';
     grid.classList.toggle('podcast-grid--boxes', isBoxes);
-    document.querySelectorAll('.podcast-view-btn').forEach(btn => {
+    document.querySelectorAll('#podcast-view-toggle button').forEach(btn => {
         const active = btn.getAttribute('data-view') === (isBoxes ? 'boxes' : 'list');
-        btn.classList.toggle('active', active);
+        btn.classList.toggle('on', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+}
+
+// Plasser knappene i toppfeltet ved siden av søket (js/hero-band.js flytter søket dit).
+// Finnes ikke toppfeltet, legges de over episodene.
+function placePodcastViewToggle() {
+    const toggle = document.getElementById('podcast-view-toggle');
+    if (!toggle) return;
+    const tools = document.querySelector('.hb-tools .podcast-search-wrap')?.closest('.hb-tools');
+    if (tools) {
+        if (toggle.parentElement !== tools) tools.appendChild(toggle);
+        toggle.classList.remove('podcast-view-toggle--inline');
+        return;
+    }
+    const grid = document.getElementById('podcast-grid');
+    if (grid && toggle.parentElement !== grid.parentNode) {
+        grid.parentNode.insertBefore(toggle, grid);
+    }
+    toggle.classList.add('podcast-view-toggle--inline');
 }
 
 function initPodcastViewToggle() {
@@ -1324,29 +1342,27 @@ function initPodcastViewToggle() {
     const labels = getPodcastViewLabels();
     const toggle = document.createElement('div');
     toggle.id = 'podcast-view-toggle';
-    toggle.className = 'podcast-view-toggle';
+    toggle.className = 'hb-view podcast-view-toggle';
     toggle.setAttribute('role', 'group');
     toggle.setAttribute('aria-label', labels.group);
     toggle.innerHTML = `
-        <button type="button" class="podcast-view-btn" data-view="boxes" title="${labels.boxes}">
+        <button type="button" data-view="boxes" title="${labels.boxes}" aria-label="${labels.boxes}">
             <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>
-            <span class="podcast-view-label">${labels.boxes}</span>
         </button>
-        <button type="button" class="podcast-view-btn" data-view="list" title="${labels.list}">
+        <button type="button" data-view="list" title="${labels.list}" aria-label="${labels.list}">
             <span class="material-symbols-outlined" aria-hidden="true">view_list</span>
-            <span class="podcast-view-label">${labels.list}</span>
         </button>
     `;
-    grid.parentNode.insertBefore(toggle, grid);
-
-    toggle.querySelectorAll('.podcast-view-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const next = btn.getAttribute('data-view');
-            try { localStorage.setItem(PODCAST_VIEW_STORAGE_KEY, next); } catch (e) { /* ignore */ }
-            applyPodcastView(next);
-        });
+    toggle.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-view]');
+        if (!btn) return;
+        const next = btn.getAttribute('data-view');
+        try { localStorage.setItem(PODCAST_VIEW_STORAGE_KEY, next); } catch (err) { /* ignore */ }
+        applyPodcastView(next);
     });
 
+    grid.parentNode.insertBefore(toggle, grid);
+    placePodcastViewToggle();
     applyPodcastView(view);
 }
 

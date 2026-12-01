@@ -82,6 +82,9 @@
             tools.appendChild(wrap); host.appendChild(tools);
             const cats = document.getElementById('podcast-categories');
             if (cats) { cats.classList.add('hb-filters'); host.appendChild(cats); }
+            // Bokser/Liste-knappene på podkastsiden (lages i media.js) står ved siden av søket
+            const podView = document.getElementById('podcast-view-toggle');
+            if (podView) { podView.classList.remove('podcast-view-toggle--inline'); tools.appendChild(podView); }
             const ctr = document.querySelector('.podcast-controls');
             if (ctr && !ctr.querySelector('input, button, a')) ctr.style.display = 'none';
             return true;
