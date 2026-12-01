@@ -15,8 +15,9 @@
 
 /* Mer kompakt gaveskjema på forsiden, så det står i balanse med teksten ved siden av. */
 @media (min-width: 901px) {
-  .home-giving .container.home-giving-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 80px; max-width: 1120px; margin-left: auto; margin-right: auto; }
-  .home-giving-copy p { max-width: 540px; }
+  .home-giving .container.home-giving-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 56px; max-width: 1040px; margin-left: auto; margin-right: auto; }
+  .home-giving-copy { max-width: 520px; justify-self: end; }
+  .home-giving-copy .section-title { font-size: clamp(36px, 3.6vw, 48px); line-height: 1.1; }
   .home-giving .donor-gift-card { justify-self: end; width: 100%; }
 }
 .home-giving .donor-gift-card { padding: 28px; border-radius: 20px; box-shadow: 0 12px 32px rgba(44,62,80,.06); }
@@ -39,3 +40,7 @@
   .home-giving .donor-gift-card { padding: 22px 18px; }
   .home-giving .donor-gift-card h2 { font-size: 22px; }
 }
+
+/* Mørk modus: valgt betalingsmåte skal ikke lyse hvitt */
+html[data-theme="dark"] .donor-payment-options span { border-color: #475569; }
+html[data-theme="dark"] .donor-payment-options input:checked + span { background: rgba(197,103,40,.18); border-color: #e8a66f; color: #ffcfaa; }
