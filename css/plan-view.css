@@ -600,3 +600,4 @@ html:has(#plan-view),html:has(#plan-view) body{overflow-x:clip!important;overflo
  #plan-view .asave{font-size:13px;margin:12px 0 0}
  #plan-view .asave.on{display:none}
 }
+#plan-view .hstart[hidden]{display:none}
