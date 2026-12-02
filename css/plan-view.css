@@ -589,7 +589,7 @@ html:has(#plan-view),html:has(#plan-view) body{overflow-x:clip!important;overflo
 #plan-view .acheck svg{width:9px;height:9px}
 #plan-view .ahead{align-items:center}
 #plan-view .ahead .ameta{font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink);background:none;padding:0}
-#plan-view .adonepill{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#237a49;background:rgba(47,158,95,.1);border:1px solid rgba(47,158,95,.25);border-radius:999px;padding:3px 9px}
+#plan-view .ahead .adonepill{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#237a49;background:rgba(47,158,95,.1);border:1px solid rgba(47,158,95,.25);border-radius:999px;padding:3px 9px}
 @media (max-width:600px){
  #plan-view .achip{width:62px;height:62px;border-radius:16px}
  #plan-view .achip b{font-size:17px}
@@ -597,6 +597,6 @@ html:has(#plan-view),html:has(#plan-view) body{overflow-x:clip!important;overflo
  #plan-view .ahead{margin-top:20px}
  #plan-view .ahead .ameta{font-size:16px;color:var(--ink);font-weight:800}
  #plan-view h2.atitle{margin-top:6px}
- #plan-view .asave{font-size:13px;margin:12px 0 0;text-align:center}
+ #plan-view .asave{font-size:13px;margin:12px 0 0}
  #plan-view .asave.on{display:none}
 }
