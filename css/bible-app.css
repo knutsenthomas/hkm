@@ -9,7 +9,8 @@ html.hkr body.hkapp .bible-app-container,
 html.hkr body.hkapp .bible-reading-area,
 html.hkr body.hkapp .bible-content-pane{background:var(--hka-bg)!important}
 html.hkr body.hkapp .bible-text-container{max-width:none!important;width:100%!important;margin:0!important;padding:88px 24px 160px!important;box-sizing:border-box}
-@media (max-width:767px){html.hkr body.hkapp .bible-text-container{padding:64px 20px 150px!important}}
+/* samme sidemarg som appen på mobil (main px-5 + px-0.5) */
+@media (max-width:767px){html.hkr body.hkapp .bible-content-pane{padding-left:0!important;padding-right:0!important}html.hkr body.hkapp .bible-text-container{padding:64px 22px 150px!important}}
 
 /* høyre panel blir en skuff som åpnes fra Bokmerker / verktøymenyen */
 @media (min-width:768px){
@@ -28,11 +29,12 @@ html.hkr body.hkapp .hka-hide{display:none!important}
 html.hkr body.hkapp .reference-header{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;gap:6px!important;margin:0 auto 36px!important}
 html.hkr body.hkapp #current-book-badge{display:inline-flex!important;align-items:center;padding:6px 16px!important;border-radius:999px!important;background:var(--hka-c)!important;color:var(--hka-ink)!important;border:0!important;font:800 13px/1.2 Inter,system-ui,sans-serif!important;letter-spacing:.12em!important;text-transform:uppercase!important;box-shadow:none!important}
 html.hkr body.hkapp #current-chapter-number{display:block!important;margin:0!important;color:var(--hka-ink)!important;font:700 clamp(56px,6vw,72px)/1.05 Merriweather,Georgia,serif!important;letter-spacing:-.01em!important;background:none!important;-webkit-text-fill-color:currentColor!important}
+html.hkr body.hkapp.bible-theme-dark #current-book-badge{background:#1b2028!important;border:1px solid #2f3640!important;color:#d88b4e!important}
 html.hkr body.hkapp #hkr-plan{max-width:34em;margin:0 auto 28px!important;background:var(--hka-c)!important}
 
 /* bibelteksten */
 html.hkr body.hkapp #bible-reading-pane{max-inline-size:min(100%,34em)!important;margin-inline:auto!important;color:var(--hka-ink)!important}
-html.hkr body.hkapp #bible-reading-pane p{letter-spacing:0!important;color:var(--hka-ink)!important;margin:0 0 1rem!important;padding:0!important;border-radius:0!important}
+html.hkr body.hkapp #bible-reading-pane p{line-height:inherit!important;letter-spacing:0!important;color:var(--hka-ink)!important;margin:0 0 1rem!important;padding:0!important;border-radius:0!important}
 html.hkr body.hkapp #bible-reading-pane sup.v,
 html.hkr body.hkapp #bible-reading-pane .v,
 html.hkr body.hkapp #bible-reading-pane .verse-num,
