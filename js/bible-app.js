@@ -283,7 +283,7 @@
       <div class="hka-books"></div></div>`;
     s.body.querySelector('.hka-tr-btn').addEventListener('click', () => { closeSheet(s.root); setTimeout(() => r.openTranslationModal(), 220); });
     const lastBtn = s.body.querySelector('.hka-last');
-    if (lastBtn) lastBtn.addEventListener('click', () => go(s.root, lastBtn.dataset.book, lastBtn.dataset.chapter));
+    if (lastBtn) lastBtn.addEventListener('click', () => go(s.root, last.bookId, last.chapterId));
     const list = s.body.querySelector('.hka-books');
     const books = r.books, current = r.selectedBookId, curCh = String(r.selectedChapterId || '').split('_')[1];
     const split = books.length === 66 ? 39 : books.findIndex(b => +b.id === 40);
@@ -329,6 +329,9 @@
   async function go(root, bookId, chapterId) {
     closeSheet(root);
     const r = br(); if (!r || !bookId || !chapterId) return;
+    const book = (r.books || []).find(b => String(b.id) === String(bookId));
+    if (!book || !/^[\w.-]+$/.test(String(chapterId))) return;
+    bookId = book.id; chapterId = String(chapterId);
     if (r.selectedBookId !== bookId || !(r.chapters || []).length) await r.selectBook(bookId);
     await r.selectChapter(chapterId);
     const pane = $('.bible-content-pane'); if (pane) pane.scrollTop = 0;

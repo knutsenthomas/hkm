@@ -43,12 +43,12 @@ html.hkr body.hkapp #bible-reading-pane h3,html.hkr body.hkapp #bible-reading-pa
 html.hkr body.hkapp #chapter-cross-references-section{max-width:34em;margin-left:auto!important;margin-right:auto!important}
 
 /* knapper øverst til høyre */
-html.hkr body.hkapp #hka-top{position:absolute;top:18px;right:36px;z-index:20;display:flex;gap:10px}
+html.hkr body.hkapp #hka-top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-content:flex-end;gap:10px;padding:18px 36px 10px;background:var(--hka-bg)}
 html.hkr body.hkapp .hka-round,html.hkr body.hkapp .hka-search-pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;min-width:50px;padding:0;border:0;border-radius:999px;background:var(--hka-low);color:var(--hka-ink);font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:none}
 html.hkr body.hkapp .hka-search-pill{padding:0 20px 0 18px}
 html.hkr body.hkapp .hka-round:hover,html.hkr body.hkapp .hka-search-pill:hover{background:var(--hka-c)}
 @media (max-width:767px){
-  html.hkr body.hkapp #hka-top{top:10px;right:12px;gap:6px}
+  html.hkr body.hkapp #hka-top{padding:8px 12px 6px;gap:6px}
   html.hkr body.hkapp .hka-round,html.hkr body.hkapp .hka-search-pill{height:42px;min-width:42px;background:transparent}
   html.hkr body.hkapp .hka-search-pill{padding:0}
   html.hkr body.hkapp .hka-search-pill span{display:none}
@@ -76,8 +76,6 @@ html.hkr body.hkapp #hka-pill-tr{max-width:100%;overflow:hidden;text-overflow:el
   html.hkr body.hkapp .floating-nav-info{height:48px!important}
 }
 html.hkr body.hkapp.reading-mode-active .floating-bible-nav{opacity:1!important;pointer-events:auto!important}
-/* chatboblen skal ikke ligge over bunnlinjen */
-html.hkr body.hkapp .hkm-chat-launcher,html.hkr body.hkapp #hkm-chat-launcher{bottom:104px!important}
 
 /* versmeny som appens kort */
 html.hkr body.hkapp #verse-context-toolbar{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:24px!important;transform:translateX(-50%)!important;width:min(92vw,440px)!important;max-width:none!important;flex-direction:column!important;gap:12px!important;padding:14px!important;border-radius:24px!important;background:var(--hka-bg)!important;border:1px solid var(--hka-high)!important;box-shadow:var(--hka-shadow)!important;z-index:9100!important;animation:hka-pop .18s ease-out}
@@ -188,6 +186,7 @@ html body.hkapp .hka-ch.on{background:#cc712b;color:#fff}
 /* mørkt tema for ark og meny (de ligger utenfor .bible-app-container) */
 body.hkapp.bible-theme-dark .hka-sheet-root,body.hkapp.bible-theme-dark #hka-tools{--hka-bg:#151a21;--hka-low:#1f252e;--hka-c:#262c35;--hka-high:#2f3640;--hka-ink:#f1f0ea;--hka-sec:#b9bcc2;--hka-acc-fg:#e3a676;--hka-white:#1b2028}
 body.hkapp.bible-theme-cream .hka-sheet-root,body.hkapp.bible-theme-cream #hka-tools{--hka-bg:#f6efe0;--hka-low:#fbf6ea;--hka-c:#ece3cf;--hka-high:#e0d5bd}
-html.hkr body.hkapp.hka-verse-open #hkm-chat-launcher,html.hkr body.hkapp.hka-sheet-open #hkm-chat-launcher{opacity:0!important;pointer-events:none!important}
-@media (max-width:767px){html.hkr body.hkapp #hkm-chat-launcher{bottom:calc(96px + env(safe-area-inset-bottom))!important;width:50px!important;height:50px!important}}
 html.hkr body.hkapp.reading-mode-active #hka-top{display:none!important}
+
+/* chatten vises ikke i bibelleseren */
+html body.hkapp #hkm-chat-launcher,html body.hkapp .hkm-chat-launcher,html body.hkapp #hkm-chat-box,html body.hkapp #hkm-chat-widget-root{display:none!important}
