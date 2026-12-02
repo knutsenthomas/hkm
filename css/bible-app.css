@@ -15,9 +15,8 @@ html.hkr body.hkapp .bible-text-container{max-width:none!important;width:100%!im
 @media (min-width:768px){
   html.hkr body.hkapp .bible-nav-right{position:fixed!important;top:80px!important;right:0!important;bottom:0!important;width:min(380px,92vw)!important;height:auto!important;z-index:10050!important;transform:translateX(105%)!important;transition:transform .25s ease!important;box-shadow:var(--hka-shadow)!important;background:var(--hka-bg)!important;border-left:1px solid var(--hka-high)!important;display:flex!important}
   html.hkr body.hkapp .bible-nav-right.active{transform:none!important}
+  html.hkr body.hkapp .bible-nav-right .close-sidebar-btn{display:inline-flex!important}
 }
-html.hkr body.hkapp .hka-panel-close{position:absolute;top:10px;right:10px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:var(--hka-sec);cursor:pointer}
-html.hkr body.hkapp .hka-panel-close:hover{background:var(--hka-c)}
 
 /* kapitteltopp: bokpille + stort kapittelnummer, som appen */
 html.hkr body.hkapp #hkr-head,

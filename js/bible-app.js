@@ -187,11 +187,9 @@
     const panel = $('#bible-nav-right'); if (!panel) return;
     const t = document.getElementById('tab-btn-' + tab); if (t) t.click();
     setTimeout(() => panel.classList.add('active'), 0);
-    if (!panel.querySelector('.hka-panel-close')) {
-      const c = el('button', { type: 'button', class: 'hka-panel-close', 'aria-label': T.close }, svg('x', 18));
-      c.addEventListener('click', e => { e.stopPropagation(); panel.classList.remove('active'); showBar(); });
-      panel.prepend(c);
-    }
+    // panelet har sin egen lukkeknapp (.close-sidebar-btn); vi viser bunnlinjen igjen når den brukes
+    const c = panel.querySelector('.close-sidebar-btn');
+    if (c && !c.dataset.hka) { c.dataset.hka = '1'; c.setAttribute('aria-label', T.close); c.addEventListener('click', showBar); }
   }
   function chapterNote() {
     const r = br(); if (!r) return;
