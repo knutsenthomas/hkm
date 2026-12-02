@@ -612,3 +612,5 @@ html[data-theme=dark] #plan-view :is(h1,h2,h3,h4){color:var(--ink)!important}
 @media (max-width:600px){#plan-view .ahead .ameta{font-size:13px;font-weight:600;color:var(--sec)} #plan-view h2.atitle{margin-top:4px}}
 /* litt høyere planbilde på mobil */
 @media (max-width:600px){#plan-view .acard{min-height:150px}}
+/* litt mer luft i tittellinjen og over planbildet på mobil */
+@media (max-width:600px){#plan-view .abar{padding:16px 0}#plan-view .acard{margin-top:20px}}
