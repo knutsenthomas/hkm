@@ -603,3 +603,10 @@ html:has(#plan-view),html:has(#plan-view) body{overflow-x:clip!important;overflo
 #plan-view .hstart[hidden]{display:none}
 /* leseplanen er alltid lys: mørkt tema på resten av siden skal ikke gjøre overskriftene hvite */
 html[data-theme=dark] #plan-view :is(h1,h2,h3,h4){color:var(--ink)!important}
+/* «Dag N av M · Fullført ✓» som en liten, dempet linje over dagens overskrift */
+#plan-view .ahead{justify-content:flex-start;gap:6px}
+#plan-view .ahead .ameta{font-size:13px;font-weight:600;letter-spacing:0;color:var(--sec)}
+#plan-view .ahead .adonepill{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#237a49;background:none;border:0;padding:0;border-radius:0}
+#plan-view .ahead .adonepill span{color:var(--sec);background:none;padding:0;font-size:inherit;font-weight:inherit}
+#plan-view h2.atitle{margin-top:4px}
+@media (max-width:600px){#plan-view .ahead .ameta{font-size:13px;font-weight:600;color:var(--sec)} #plan-view h2.atitle{margin-top:4px}}
