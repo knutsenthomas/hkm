@@ -67,6 +67,10 @@
     image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
     eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>',
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', down: '<path d="m6 9 6 6 6-6"/>', up: '<path d="m18 15-6-6-6 6"/>',
+    sparkles: '<path d="M9.9 15.5A2 2 0 0 0 8.5 14.1l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+    bookMarked: '<path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', refresh: '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
     globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'
   };
   const svg = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
@@ -152,7 +156,7 @@
       { label: T.search, icon: 'search', run: openSearch },
       { label: T.bookmarks, icon: 'booked', run: () => openPanel('bookmarks') },
       { label: reading ? T.exitReading : T.readingMode, icon: reading ? 'eyeOff' : 'eye', run: () => { const b = $('#floating-reading-mode-btn') || $('#btn-toggle-reading-mode'); if (b) b.click(); } },
-      { label: T.dict, icon: 'book', run: () => { const b = $('#dict-manual-trigger'); if (b) b.click(); } },
+      { label: T.dict, icon: 'book', run: () => { if (window.hkaDict) window.hkaDict.open(); else { const b = $('#dict-manual-trigger'); if (b) b.click(); } } },
       { label: T.chapterNote, icon: 'edit', run: chapterNote },
       { label: T.intro, icon: 'info', run: () => { const r = br(); if (r && r.selectedBookId) r.openBookIntroModal(r.selectedBookId); } },
       { label: T.refs, icon: 'link', run: () => { const b = $('#btn-crossref-chapter-dynamic'); if (b) b.click(); else { const s = $('#chapter-cross-references-section'); if (s) s.scrollIntoView({ behavior: 'smooth' }); } } },
@@ -198,6 +202,7 @@
 
   /* ---------- søk / gå til vers ---------- */
   function openSearch() {
+    if (window.hkaDict && window.hkaDict.openSearch) return window.hkaDict.openSearch();
     const s = sheet('hka-search', T.search, 'search');
     s.body.innerHTML = `<form class="hka-search-form"><span class="hka-search-ic">${svg('search', 18)}</span><input type="search" enterkeyhint="search" placeholder="${esc(T.searchPh)}" aria-label="${esc(T.search)}"><button type="submit">${esc(T.go)}</button></form>`;
     const f = s.body.querySelector('form'), i = f.querySelector('input');
@@ -426,5 +431,7 @@
     });
     document.addEventListener('click', () => setTimeout(syncAudio, 400));
   }
+  // delt med js/bible-app-dict.js (Bibelordbok og søk)
+  window.__hka = { LANG, T, svg, esc, el, br, sheet, closeSheet, showBar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

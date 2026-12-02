@@ -193,3 +193,197 @@ html.hkr body.hkapp.reading-mode-active #hka-top{display:none!important}
 
 /* chatten vises ikke i bibelleseren */
 html body.hkapp #hkm-chat-launcher,html body.hkapp .hkm-chat-launcher,html body.hkapp #hkm-chat-box,html body.hkapp #hkm-chat-widget-root{display:none!important}
+
+/* ===== Bibelordbok (bygger om #dictionary-drawer, se js/bible-app-dict.js) – som i HKM-appen/Selah ===== */
+html body.hkapp #dictionary-drawer.hkd{top:0!important;bottom:0!important;left:auto!important;right:0!important;height:100dvh!important;width:min(760px,100vw)!important;max-width:100vw!important;display:flex!important;flex-direction:column!important;background:var(--hka-bg)!important;color:var(--hka-ink);border:0!important;border-left:1px solid var(--hka-high)!important;border-radius:28px 0 0 28px;box-shadow:-20px 0 50px rgba(0,0,0,.14)!important;font-family:Inter,system-ui,sans-serif;overflow:hidden;transform:translateX(105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s linear .3s!important}
+html body.hkapp #dictionary-drawer.hkd.active{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s!important}
+@media (max-width:767px){html body.hkapp #dictionary-drawer.hkd{width:100vw!important;border-left:0!important;border-radius:0;transform:translateY(100%)}}
+html body.hkapp .hkd-header{flex:none;display:block!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--hka-high)!important}
+html body.hkapp .hkd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 24px 16px}
+html body.hkapp .hkd-brand{display:flex;align-items:center;gap:14px;min-width:0}
+html body.hkapp .hkd-tile{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(204,113,43,.1);color:#cc712b;border:1px solid rgba(204,113,43,.2);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+html body.hkapp .hkd-brand h2{margin:0;font:900 20px/1 Merriweather,Georgia,serif;letter-spacing:-.01em;color:var(--hka-ink)}
+html body.hkapp .hkd-brand p{margin:5px 0 0;font:400 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.02em;color:var(--hka-sec)}
+html.hkr body.hkapp #dictionary-drawer .hkd-x{flex:none;display:grid!important;place-items:center;width:44px!important;height:44px!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--hka-sec)!important;cursor:pointer;box-shadow:none!important;transform:none!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-x:hover{background:var(--hka-c)!important}
+html body.hkapp .hkd-tabs{display:flex;gap:16px;padding:4px 24px 0;border-top:1px solid var(--hka-high);overflow-x:auto;scrollbar-width:none}
+html body.hkapp .hkd-tab{display:flex;align-items:center;gap:8px;flex:none;padding:14px 0 11px;border:0;border-bottom:3px solid transparent;background:none;color:#71717a;font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer;border-radius:0}
+html body.hkapp .hkd-tab:hover{color:var(--hka-ink)}
+html body.hkapp .hkd-tab.on{color:#cc712b;border-bottom-color:#cc712b}
+html body.hkapp .hkd-pane{flex:1;overflow-y:auto;padding:20px 20px 120px!important;background:var(--hka-bg)!important}
+html body.hkapp .hkd-pane[hidden]{display:none!important}
+html body.hkapp #dict-welcome-state,html body.hkapp #toggle-expand-dict-btn{display:none!important}
+html body.hkapp .hkd-form{display:flex!important;gap:12px;margin:0!important}
+html body.hkapp .hkd-inp{position:relative;flex:1;min-width:0}
+html.hkr body.hkapp #dictionary-drawer .hkd-inp #dict-search-input{width:100%!important;height:auto!important;min-height:52px;box-sizing:border-box;padding:14px 40px 14px 44px!important;border:1px solid var(--hka-high)!important;border-radius:16px!important;background:var(--hka-low)!important;color:var(--hka-ink)!important;font:400 15px/1.3 Inter,system-ui,sans-serif;outline:none;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+html.hkr body.hkapp #dictionary-drawer .hkd-inp #dict-search-input:focus{border-color:transparent!important;box-shadow:0 0 0 2px #cc712b}
+html body.hkapp .hkd-inp-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:flex;color:#71717a;pointer-events:none}
+html body.hkapp .hkd-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;background:none;color:#71717a;cursor:pointer}
+html body.hkapp .hkd-clear[hidden]{display:none}
+html.hkr body.hkapp #dictionary-drawer .hkd-form>#dict-search-submit-btn{flex:none;height:auto!important;min-height:52px;padding:0 24px!important;border:0!important;border-radius:16px!important;background:#cc712b!important;color:#fff!important;font:600 15px/1 Inter,system-ui,sans-serif!important;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html.hkr body.hkapp #dictionary-drawer .hkd-form>#dict-search-submit-btn:hover{background:#b05e20!important}
+html body.hkapp #hkd-suggest{display:flex;flex-direction:column;gap:20px;padding-top:16px}
+html body.hkapp #hkd-suggest[hidden]{display:none}
+html body.hkapp .hkd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html body.hkapp .hkd-chips-label{margin-right:4px;font:700 12px/1 Inter,system-ui,sans-serif;color:#71717a}
+html body.hkapp .hkd-chip{padding:7px 14px;border:1px solid var(--hka-high);border-radius:999px;background:var(--hka-white);color:var(--hka-sec);font:500 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+html body.hkapp .hkd-chip:hover{border-color:#cc712b;color:#cc712b}
+html body.hkapp .hkd-recent-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-bottom:12px}
+html body.hkapp .hkd-recent-head span{font:700 12px/1 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#71717a}
+html body.hkapp .hkd-recent-clear{padding:4px;border:0;background:none;color:#71717a;font:500 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp .hkd-recent-clear:hover{color:#ea580c}
+html body.hkapp.hkd-open #dict-content-wrap{margin-top:24px}
+html.hkr body.hkapp #dictionary-drawer.hkd #dict-category{display:inline-block;max-width:100%;margin:0 0 6px!important;padding:4px 10px!important;border:1px solid rgba(204,113,43,.18)!important;border-radius:8px!important;background:rgba(204,113,43,.08)!important;color:#cc712b!important;font:700 11px/1.3 Inter,system-ui,sans-serif!important;text-transform:uppercase;letter-spacing:.03em}
+html.hkr body.hkapp #dictionary-drawer.hkd #dict-word-title{margin:4px 0 20px!important;font:900 28px/1.2 Merriweather,Georgia,serif!important;color:var(--hka-ink)!important}
+html.hkr body.hkapp #dictionary-drawer.hkd .dict-section-title{margin:0 0 14px!important;padding-bottom:8px;border-bottom:1px solid var(--hka-high);font:800 12px/1.3 Inter,system-ui,sans-serif!important;text-transform:uppercase;letter-spacing:.1em;color:#cc712b!important}
+html body.hkapp .hkd-card{margin-bottom:20px;padding:24px;border:1px solid var(--hka-high);border-radius:24px;background:var(--hka-white);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+html.hkr body.hkapp #dictionary-drawer.hkd #dict-definition{font:400 16px/1.7 Inter,system-ui,sans-serif!important;color:var(--hka-ink)!important}
+html.hkr body.hkapp #dictionary-drawer.hkd #dict-extended-btn{padding:14px 16px!important;border-radius:16px!important;background:#cc712b!important;color:#fff!important;font:700 13px/1.2 Inter,system-ui,sans-serif!important}
+/* leksikon og personer */
+html body.hkapp .hkd-filter{position:relative;display:block;margin-bottom:12px}
+html body.hkapp .hkd-filter svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#71717a;pointer-events:none}
+html body.hkapp .hkd-filter input{width:100%;box-sizing:border-box;height:auto!important;padding:9px 16px 9px 36px!important;border:1px solid var(--hka-high)!important;border-radius:12px!important;background:var(--hka-white)!important;color:var(--hka-ink)!important;font:400 14px/1.3 Inter,system-ui,sans-serif;outline:none}
+html body.hkapp .hkd-filter input:focus{border-color:#cc712b!important}
+html body.hkapp .hkd-seg{display:flex;gap:4px;padding:4px;margin-bottom:16px;border-radius:8px;background:var(--hka-c)}
+html body.hkapp .hkd-seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 4px;border:0;border-radius:6px;background:none;color:#71717a;font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp .hkd-seg button.on{background:#cc712b;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html body.hkapp .hkd-list{display:flex;flex-direction:column;gap:10px}
+html body.hkapp .hkd-item{display:block;width:100%;padding:16px;text-align:left;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-white);color:var(--hka-ink);cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+html body.hkapp .hkd-item:hover,html body.hkapp .hkd-person:hover{border-color:rgba(204,113,43,.45)}
+html body.hkapp .hkd-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+html body.hkapp .hkd-tags{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+html body.hkapp .hkd-tags i{font:500 10px/1 ui-monospace,Menlo,monospace;color:#71717a}
+html body.hkapp .hkd-code{padding:2px 6px;border:1px solid rgba(204,113,43,.18);border-radius:3px;background:rgba(204,113,43,.07);color:#cc712b;font:700 9px/1.2 ui-monospace,Menlo,monospace}
+html body.hkapp .hkd-lang{padding:2px 6px;border:1px solid;border-radius:3px;font:700 9px/1.2 Inter,system-ui,sans-serif}
+html body.hkapp .hkd-lang.greek{background:#ecfdf5;color:#047857;border-color:#d1fae5}
+html body.hkapp .hkd-lang.hebrew{background:#f0f9ff;color:#0369a1;border-color:#e0f2fe}
+html body.hkapp.bible-theme-dark .hkd-lang.greek{background:rgba(16,185,129,.1);color:#34d399;border-color:rgba(16,185,129,.2)}
+html body.hkapp.bible-theme-dark .hkd-lang.hebrew{background:rgba(14,165,233,.1);color:#38bdf8;border-color:rgba(14,165,233,.2)}
+html body.hkapp .hkd-code.big,html body.hkapp .hkd-lang.big{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.03em}
+html body.hkapp .hkd-more{flex:none;font:700 10px/1 Inter,system-ui,sans-serif;color:#a1a1aa}
+html body.hkapp .hkd-word{display:block;margin-top:6px;font:900 18px/1.25 Merriweather,Georgia,serif}
+html body.hkapp .hkd-def{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;padding-top:8px;border-top:1px solid var(--hka-high);font:400 13.5px/1.6 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html body.hkapp .hkd-none{display:flex;flex-direction:column;align-items:center;gap:4px;padding:48px 16px;text-align:center;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-white);color:#71717a}
+html body.hkapp .hkd-none b{font:700 12px/1.3 Inter,system-ui,sans-serif}
+html body.hkapp .hkd-none span{max-width:20rem;font:400 11px/1.4 Inter,system-ui,sans-serif}
+html body.hkapp .hkd-none.plain{border:0;background:none;font:400 12px/1.4 Inter,system-ui,sans-serif;grid-column:1/-1}
+html body.hkapp .hkd-back{display:flex;align-items:center;gap:6px;margin:0 0 16px;padding:0;border:0;background:none;color:#71717a;font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp .hkd-back:hover{color:#cc712b}
+html body.hkapp .hkd-box{margin-bottom:16px;padding:20px;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-white);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+html body.hkapp .hkd-box.round{border-radius:24px}
+html body.hkapp .hkd-box.flush{padding:0;overflow:hidden;border-radius:24px}
+html body.hkapp .hkd-box.warm{background:#fbf9f4}
+html body.hkapp .hkd-box.warm2{background:#fffaf4}
+html body.hkapp .hkd-box.green{background:#f5fbf8}
+html body.hkapp.bible-theme-dark .hkd-box.warm,html body.hkapp.bible-theme-dark .hkd-box.warm2,html body.hkapp.bible-theme-dark .hkd-box.green{background:var(--hka-white)}
+html body.hkapp .hkd-h-word{margin:8px 0 4px;font:900 30px/1.15 Merriweather,Georgia,serif;letter-spacing:-.01em}
+html body.hkapp .hkd-translit{margin:0;font:400 12px/1.5 ui-monospace,Menlo,monospace;color:#71717a}
+html body.hkapp .hkd-translit b{color:var(--hka-ink)}
+html body.hkapp .hkd-pos{margin:6px 0 0;font:900 10px/1.3 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#71717a}
+html body.hkapp .hkd-sep{margin-top:14px;padding-top:14px;border-top:1px solid var(--hka-high)}
+html body.hkapp .hkd-h{display:flex;align-items:center;gap:6px;margin:0 0 10px;font:800 11px/1.3 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#cc712b}
+html body.hkapp .hkd-h.muted{color:#71717a}
+html body.hkapp .hkd-h.green{color:#009866}
+html body.hkapp .hkd-h.orange{color:#ea580c}
+html body.hkapp.bible-theme-dark .hkd-h.green{color:#34d399}
+html body.hkapp.bible-theme-dark .hkd-h.orange{color:#fb923c}
+html body.hkapp .hkd-p{margin:0;font:400 16px/1.7 Inter,system-ui,sans-serif;color:var(--hka-ink)}
+html body.hkapp .hkd-p.i{font-style:italic}
+html body.hkapp .hkd-p.strong{font-weight:500}
+html body.hkapp .hkd-p.pre{white-space:pre-line;font-size:15.5px}
+html body.hkapp .hkd-refs{display:flex;flex-wrap:wrap;gap:8px}
+html body.hkapp .hkd-ref{padding:6px 12px;border:1px solid #d1fae5;border-radius:10px;background:var(--hka-white);color:#047857;font:700 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp.bible-theme-dark .hkd-ref{border-color:#2f3640;color:#6ee7b7}
+html body.hkapp .hkd-ref:hover{border-color:#047857}
+html body.hkapp .hkd-dark-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border:0;border-radius:12px;background:#18181b;color:#fff;font:700 12px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp.bible-theme-dark .hkd-dark-btn{background:#2f3640}
+html body.hkapp .hkd-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:640px){html body.hkapp .hkd-grid{grid-template-columns:1fr 1fr}}
+html body.hkapp .hkd-person{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-white);color:var(--hka-ink);cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+html body.hkapp .hkd-person-img{display:block;height:96px;overflow:hidden;background:var(--hka-c)}
+html body.hkapp .hkd-person-img img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+html body.hkapp .hkd-person:hover img{transform:scale(1.05)}
+html body.hkapp .hkd-person-body{display:flex;flex-direction:column;padding:16px}
+html body.hkapp .hkd-person-body small{font:700 9px/1.2 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#71717a}
+html body.hkapp .hkd-person-body b{margin-top:6px;font:900 16px/1.3 Merriweather,Georgia,serif}
+html body.hkapp .hkd-person-body span{margin-top:2px;font:600 11.5px/1.3 Inter,system-ui,sans-serif;color:#71717a}
+html body.hkapp .hkd-person-body em{margin-top:12px;text-align:right;font:700 10px/1 Inter,system-ui,sans-serif;font-style:normal;color:#a1a1aa}
+html body.hkapp .hkd-hero{position:relative;height:192px}
+html body.hkapp .hkd-hero img{width:100%;height:100%;object-fit:cover}
+html body.hkapp .hkd-hero>div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;background:linear-gradient(to top,rgba(0,0,0,.62),transparent);color:#fff}
+html body.hkapp .hkd-hero small,html body.hkapp .hkd-noimg small{font:700 10px/1.2 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#f3c7a3}
+html body.hkapp .hkd-noimg small{color:#cc712b}
+html body.hkapp .hkd-hero h3,html body.hkapp .hkd-noimg h3{margin:4px 0 0;font:900 24px/1.2 Merriweather,Georgia,serif;color:#fff}
+html body.hkapp .hkd-noimg h3{color:var(--hka-ink)}
+html body.hkapp .hkd-hero span{margin-top:2px;font:400 12px/1.3 Inter,system-ui,sans-serif;color:#e4e4e7}
+html body.hkapp .hkd-facts{display:grid;grid-template-columns:1fr;gap:14px;padding:20px}
+@media (min-width:640px){html body.hkapp .hkd-facts{grid-template-columns:1fr 1fr}}
+html body.hkapp .hkd-noimg{grid-column:1/-1;padding-bottom:12px;border-bottom:1px solid var(--hka-high)}
+html body.hkapp .hkd-fact{padding:12px;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-low)}
+html body.hkapp .hkd-fact small{display:block;font:700 10px/1.3 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#71717a}
+html body.hkapp .hkd-fact b{display:block;margin-top:3px;font:600 14px/1.45 Inter,system-ui,sans-serif}
+html body.hkapp .hkd-empty{padding:48px 16px;text-align:center;color:#71717a;font:400 12px/1.4 Inter,system-ui,sans-serif}
+html body.hkapp .hkd-empty p{margin:12px 0 0}
+html body.hkapp .hkd-spin{display:inline-block;width:32px;height:32px;box-sizing:border-box;border:2px solid #d4d4d8;border-top-color:#cc712b;border-radius:50%;animation:hkd-spin .9s linear infinite}
+html body.hkapp .hkd-spin.sm{width:16px;height:16px;border-color:rgba(255,255,255,.45);border-top-color:#fff;vertical-align:middle}
+@keyframes hkd-spin{to{transform:rotate(360deg)}}
+
+/* ===== Søk i Bibelen (som appens søkeark) ===== */
+html body.hkapp .hka-sheet-root.appsheet{background:rgba(9,9,11,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html body.hkapp .hka-sheet-root.appsheet .hka-sheet{left:50%;bottom:0;width:100%;max-width:672px;height:calc(100dvh - 68px);border:1px solid var(--hka-high);border-bottom:0;border-radius:24px 24px 0 0;transform:translate(-50%,30px)}
+@media (min-width:640px){html body.hkapp .hka-sheet-root.appsheet .hka-sheet{height:calc(100dvh - 76px);border-radius:32px 32px 0 0}}
+html body.hkapp .hka-sheet-root.appsheet.open .hka-sheet{transform:translate(-50%,0)}
+html body.hkapp .hka-sheet-root.appsheet .hka-sheet-head>span{display:flex;align-items:center;gap:10px}
+html body.hkapp .hkd-stile{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:rgba(204,113,43,.08);color:#cc712b}
+html body.hkapp .hka-sheet-root.appsheet .hka-sheet-body{padding:0 20px 24px}
+html body.hkapp .hkd-bs-form{position:sticky;top:0;z-index:1;display:flex;gap:10px;padding:12px 0;background:var(--hka-bg)}
+html body.hkapp .hkd-bs-inp{position:relative;flex:1;min-width:0}
+html body.hkapp .hkd-bs-ic{position:absolute;left:16px;top:0;bottom:0;display:flex;align-items:center;color:#cc712b;pointer-events:none}
+html body.hkapp .hkd-bs-inp input{width:100%;box-sizing:border-box;min-height:44px;height:auto!important;padding:12px 40px 12px 44px!important;border:1px solid var(--hka-high)!important;border-radius:999px!important;background:var(--hka-low)!important;color:var(--hka-ink)!important;font:400 14px/1.2 Inter,system-ui,sans-serif;outline:none}
+html body.hkapp .hkd-bs-inp input:focus{border-color:#cc712b!important;box-shadow:0 0 0 2px rgba(204,113,43,.3)}
+html body.hkapp .hkd-bs-clear{position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center;padding:0 4px;border:0;background:none;color:#71717a;cursor:pointer}
+html body.hkapp .hkd-bs-clear[hidden]{display:none}
+html body.hkapp .hkd-bs-go{display:flex;align-items:center;justify-content:center;flex:none;min-width:72px;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#cc712b;color:#fff;font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp .hkd-bs-go:disabled{background:var(--hka-c);color:var(--hka-sec);cursor:default}
+html body.hkapp .hkd-bs-intro{padding:24px 16px 0;text-align:center}
+html body.hkapp .hkd-bs-circle{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 4px;border-radius:999px;background:rgba(204,113,43,.07);color:#cc712b}
+html body.hkapp .hkd-bs-circle.muted{background:var(--hka-low);border:1px solid var(--hka-high);color:#a1a1aa}
+html body.hkapp .hkd-bs-intro p,html body.hkapp .hkd-bs-none p{max-width:24rem;margin:8px auto 0;font:400 14px/1.6 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html body.hkapp .hkd-bs-h{margin:28px 0 12px;font:600 14px/1.3 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html body.hkapp .hkd-bs-tags{display:flex;flex-wrap:wrap;gap:8px}
+html body.hkapp .hkd-bs-tags button{min-height:44px;padding:8px 16px;border:0;border-radius:999px;background:var(--hka-low);color:var(--hka-ink);font:500 14px/1 Inter,system-ui,sans-serif;cursor:pointer}
+html body.hkapp .hkd-bs-tags button:hover{background:rgba(204,113,43,.1);color:#cc712b}
+html body.hkapp .hkd-bs-count{margin:4px 0 10px;font:400 12px/1 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html body.hkapp .hkd-bs-list{display:flex;flex-direction:column;gap:10px}
+html body.hkapp .hkd-bs-hit{display:flex;flex-direction:column;gap:8px;width:100%;padding:16px;text-align:left;border:1px solid var(--hka-high);border-radius:16px;background:var(--hka-white);color:var(--hka-ink);cursor:pointer;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+html body.hkapp .hkd-bs-hit-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html body.hkapp .hkd-bs-ref{padding:3px 8px;border-radius:6px;background:rgba(204,113,43,.08);color:#cc712b;font:900 10px/1.2 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+html body.hkapp .hkd-bs-goto{font:900 9px/1 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#71717a;opacity:0;transition:opacity .15s}
+html body.hkapp .hkd-bs-hit:hover .hkd-bs-goto{opacity:1}
+html body.hkapp .hkd-bs-text{font:500 14px/1.6 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html body.hkapp .hkd-bs-none{padding:48px 16px;text-align:center}
+html body.hkapp .hkd-bs-none h3{margin:8px 0 0;font:600 16px/1.3 Inter,system-ui,sans-serif;color:var(--hka-ink)}
+@media (max-width:767px){html.hkr body.hkapp #dictionary-drawer .hkd-inp #dict-search-input,html body.hkapp .hkd-filter input,html body.hkapp .hkd-bs-inp input{font-size:16px!important}}
+html.hkr body.hkapp #dictionary-drawer .hkd-inp #dict-search-input{width:100%!important;height:auto!important;border-radius:16px!important;padding:14px 40px 14px 44px!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-form>#dict-search-submit-btn{height:auto!important;border-radius:16px!important;background:#cc712b!important;padding:0 24px!important;font-size:15px!important}
+/* serif-titler som i appen (bible-restyle.css setter Inter på alt i ordboken) */
+html.hkr body.hkapp #dictionary-drawer .hkd-brand h2,html.hkr body.hkapp #dictionary-drawer #dict-word-title,html.hkr body.hkapp #dictionary-drawer .hkd-word,html.hkr body.hkapp #dictionary-drawer .hkd-h-word,
+html.hkr body.hkapp #dictionary-drawer .hkd-person-body b,html.hkr body.hkapp #dictionary-drawer .hkd-hero h3,html.hkr body.hkapp #dictionary-drawer .hkd-noimg h3{font-family:Merriweather,Georgia,serif!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-translit,html.hkr body.hkapp #dictionary-drawer .hkd-code,html.hkr body.hkapp #dictionary-drawer .hkd-tags i{font-family:ui-monospace,Menlo,monospace!important}
+html.hkr body.hkapp #dictionary-drawer #dict-word-title{font-size:28px!important;font-weight:900!important;letter-spacing:0!important;line-height:1.2!important;color:var(--hka-ink)!important}
+html.hkr body.hkapp #dictionary-drawer .dict-category-badge{background:rgba(204,113,43,.08)!important;padding:4px 10px!important;color:#cc712b!important;font-size:11px!important;font-weight:700!important;border-radius:8px!important}
+html.hkr body.hkapp #dictionary-drawer .dict-section-title{color:#cc712b!important;text-transform:uppercase!important;letter-spacing:.1em!important;font-size:12px!important;font-weight:800!important}
+html.hkr body.hkapp #dictionary-drawer .dict-extended-btn{border-radius:16px!important;border:0!important;background:#cc712b!important;color:#fff!important}
+html.hkr body.hkapp #dictionary-drawer .close-dict-btn{border:0!important;background:transparent!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-brand p{font-size:12px!important;color:var(--hka-sec)!important;line-height:1.3!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-h{color:#cc712b!important;font-size:11px!important;font-weight:800!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-h.muted{color:#71717a!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-h.green{color:#009866!important}
+html.hkr body.hkapp #dictionary-drawer .hkd-h.orange{color:#ea580c!important}
+html.hkr body.hkapp.bible-theme-dark #dictionary-drawer .hkd-h.green{color:#34d399!important}
+html.hkr body.hkapp.bible-theme-dark #dictionary-drawer .hkd-h.orange{color:#fb923c!important}
+html.hkr body.hkapp #dictionary-drawer .dict-note-box{border-radius:16px!important;border:1px solid var(--hka-high)!important;background:var(--hka-white)!important;color:var(--hka-ink)!important}
+html body.hkapp .hkd-bs-inp input::-webkit-search-cancel-button,html body.hkapp .hkd-filter input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+html body.hkapp .hkd-bs-inp input:focus,html body.hkapp .hkd-filter input:focus,html.hkr body.hkapp #dictionary-drawer #dict-search-input:focus{outline:none!important;outline-offset:0!important}
+html.hkr body.hkapp .hkd-bs-inp input:focus,html.hkr body.hkapp .hkd-bs-inp input:focus-visible,html.hkr body.hkapp .hkd-filter input:focus-visible{outline:none!important;box-shadow:0 0 0 2px rgba(204,113,43,.3)!important}
+html body.hkapp .hkd-bs-text,html body.hkapp .hkd-p,html body.hkapp .hkd-def{hyphens:manual;-webkit-hyphens:manual}

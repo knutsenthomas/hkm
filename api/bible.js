@@ -540,6 +540,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ data: defaultBibles });
     }
 
+    // Fritekstsøk i en oversettelse (bolls.life). OTB-NB søkes i nettleseren fra /data/openbible-nb-search.json.
+    if (pathname === '/api/bible/search') {
+      const query = (urlObj.searchParams.get('query') || '').trim();
+      let translation = urlObj.searchParams.get('translation') || 'DNB';
+      if (!query || query.length > 200) {
+        return res.status(400).json({ error: 'Skriv inn et søkeord på maksimalt 200 tegn.' });
+      }
+      if (!/^[A-Za-z0-9_]{1,40}$/.test(translation)) {
+        return res.status(400).json({ error: 'Ugyldig bibeloversettelse.' });
+      }
+      if (translation === 'NOR1921' || translation.startsWith('OPENBIBLE_')) translation = 'DNB';
+      if (translation === 'RVR1960') translation = 'RV1960';
+      const apiUrl = `https://bolls.life/search/${translation}/?search=${encodeURIComponent(query)}&match_case=false&match_whole=false`;
+      const data = await fetchWithServerCache(`bible_search_${translation}_${query.toLowerCase()}`, apiUrl);
+      const list = (Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])).slice(0, 100)
+        .map(v => ({ book: v.book, chapter: v.chapter, verse: v.verse, text: String(v.text || '').replace(/<[^>]*>/g, '') }));
+      res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
+      return res.status(200).json({ data: list });
+    }
+
     // 2. GET /api/bible/dictionary
     if (pathname === '/api/bible/dictionary') {
       const word = urlObj.searchParams.get('word');
