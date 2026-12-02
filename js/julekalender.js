@@ -108,7 +108,8 @@
       share: 'Del luken', shared: 'Lenken er kopiert',
       lockedMsg: 'Denne luken åpner {d}. desember. Kom tilbake da!',
       before: 'Vi starter om', beforeUnit: ['dag', 'dager'], running: 'Dagens luke', of: 'av 24', after: 'God jul!', afterUnit: 'Alle 24 lukene er åpne',
-      close: 'Lukk', open: 'Åpne luke {d}', planUrl: '/leseplan-detaljer?id=' + PLAN_ID
+      close: 'Lukk', open: 'Åpne luke {d}', planUrl: '/leseplan-detaljer?id=' + PLAN_ID,
+      back: 'Tilbake til kalenderen', langLabel: 'Språk', prev: 'Forrige luke', next: 'Neste luke', noEnVideo: 'Den engelske videoen er ikke ute ennå. Her er den norske.', noVideo: 'Videoen kommer snart. Se etter den på YouTube-kanalen vår.', podcastNo: '«Tro og Liv» på Spotify (norsk)'
     },
     en: {
       months: 'December', short: 'Dec', chapter: 'Luke', today: 'Today', opens: 'Opens',
@@ -118,7 +119,8 @@
       share: 'Share this door', shared: 'Link copied',
       lockedMsg: 'This door opens on {d} December. Come back then!',
       before: 'We start in', beforeUnit: ['day', 'days'], running: "Today's door", of: 'of 24', after: 'Merry Christmas!', afterUnit: 'All 24 doors are open',
-      close: 'Close', open: 'Open door {d}', planUrl: '/en/reading-plan-details?id=' + PLAN_ID
+      close: 'Close', open: 'Open door {d}', planUrl: '/en/reading-plan-details?id=' + PLAN_ID,
+      back: 'Back to the calendar', langLabel: 'Language', prev: 'Previous door', next: 'Next door', noEnVideo: 'The English video is not out yet. Here is the Norwegian one.', noVideo: 'The video is coming soon. Look for it on our YouTube channel.', podcastNo: '"Tro og Liv" on Spotify (Norwegian)'
     },
     es: {
       months: 'diciembre', short: 'dic.', chapter: 'Lucas', today: 'Hoy', opens: 'Abre el',
@@ -128,7 +130,8 @@
       share: 'Compartir', shared: 'Enlace copiado',
       lockedMsg: 'Esta casilla se abre el {d} de diciembre. ¡Vuelve entonces!',
       before: 'Empezamos en', beforeUnit: ['día', 'días'], running: 'Casilla de hoy', of: 'de 24', after: '¡Feliz Navidad!', afterUnit: 'Las 24 casillas están abiertas',
-      close: 'Cerrar', open: 'Abrir casilla {d}', planUrl: '/es/detalles-plan-lectura?id=' + PLAN_ID
+      close: 'Cerrar', open: 'Abrir casilla {d}', planUrl: '/es/detalles-plan-lectura?id=' + PLAN_ID,
+      back: 'Volver al calendario', langLabel: 'Idioma', prev: 'Casilla anterior', next: 'Casilla siguiente', noEnVideo: 'El vídeo en inglés aún no está disponible. Aquí está el noruego.', noVideo: 'El vídeo llegará pronto. Búscalo en nuestro canal de YouTube.', podcastNo: '«Tro og Liv» en Spotify (en noruego)'
     }
   };
 
@@ -168,31 +171,28 @@
     book: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
     share: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>',
     arrow: '<svg class="jk-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+    back: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
+    left: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
     close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>'
   };
 
   /* ---------- Videoer og podkast ---------- */
-  var media = { video: {}, podcast: {} };
-  Object.keys(VIDEOS.no).forEach(function (d) { media.video[d] = VIDEOS.no[d]; });
-  if (lang !== 'no') Object.keys(VIDEOS.en).forEach(function (d) { media.video[d] = VIDEOS.en[d]; });
+  // Videoer finnes både på norsk og engelsk. Podkasten finnes bare på norsk.
+  var media = { no: {}, en: {}, podcast: {} };
+  Object.keys(VIDEOS.no).forEach(function (d) { media.no[d] = VIDEOS.no[d]; });
+  Object.keys(VIDEOS.en).forEach(function (d) { media.en[d] = VIDEOS.en[d]; });
 
   function loadVideos() {
     return fetch('/api/youtube?action=channel&channelId=' + CHANNEL_ID + '&maxResults=50').then(function (r) { return r.json(); }).then(function (data) {
       var items = (data && data.items) || [];
-      var found = { no: {}, en: {} };
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
         var m = title.match(/Advent\s*Calendar\s*[:–-]\s*Luke\s+(\d{1,2})\b/i);
-        if (m) { if (!found.en[+m[1]]) found.en[+m[1]] = id; return; }
+        if (m) { if (!media.en[+m[1]]) media.en[+m[1]] = id; return; }
         m = title.match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
-        if (m && !found.no[+m[1]]) found.no[+m[1]] = id;
+        if (m && !media.no[+m[1]]) media.no[+m[1]] = id;
       });
-      for (var d = 1; d <= 24; d++) {
-        var pick = (lang !== 'no' && found.en[d]) || found.no[d];
-        if (pick && !media.video[d]) media.video[d] = pick;
-        if (lang !== 'no' && found.en[d]) media.video[d] = found.en[d];
-      }
     }).catch(function () { /* faller tilbake til YouTube-kanalen */ });
   }
   function loadPodcast() {
@@ -254,88 +254,131 @@
     }
   }
 
-  /* ---------- Vinduet som åpnes ---------- */
-  var dlg = document.getElementById('jk-dialog');
-  var body = document.getElementById('jk-dlg-body');
-  var lastFocus = null;
+  /* ---------- Luken som egen side (#luke-N) ---------- */
+  var LANG_KEY = 'hkm_julekalender_lang';
+  var LANG_NAMES = { no: 'Norsk', en: 'English', es: 'Español' };
+  var langChoices = lang === 'es' ? ['es', 'en', 'no'] : ['no', 'en'];
+  var readLang = lang === 'es' ? 'es' : lang;
+  try { var saved = localStorage.getItem(LANG_KEY); if (saved && langChoices.indexOf(saved) > -1) readLang = saved; } catch (e) { /* valgfritt */ }
 
-  function btn(href, cls, icon, title, sub, external) {
-    return '<a class="jk-dlg-btn' + (cls ? ' ' + cls : '') + '" href="' + esc(href) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>' + icon +
-      '<span>' + esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></a>';
+  var dayView = document.getElementById('jk-day');
+  var calendarParts = document.querySelectorAll('[data-jk-calendar]');
+  var currentDay = 0;
+  var pushedByUs = false;
+
+  function card(href, icon, title, sub, external) {
+    return '<a class="jk-action" href="' + esc(href) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>' + icon +
+      '<span><strong>' + esc(title) + '</strong>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></a>';
   }
-  function fill(d) {
-    var day = days[d - 1];
+  function videoBlock(d, tt) {
+    var videoLang = readLang === 'no' ? 'no' : 'en';
+    var id = media[videoLang][d]; var note = '';
+    if (!id && videoLang === 'en' && media.no[d]) { id = media.no[d]; note = tt.noEnVideo; }
+    if (!id) return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noVideo) + '</p><a class="fst-btn fst-btn-primary" href="' + CHANNEL_URL + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + '</a></div>';
+    return (note ? '<p class="jk-note">' + esc(note) + '</p>' : '') +
+      '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>' +
+      '<a class="jk-yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + ' ' + ICON.arrow + '</a>';
+  }
+  function renderDay(d) {
     var locked = d > openCount;
-    var html = '<div class="jk-dlg-num">' + d + '</div>' +
-      '<span class="jk-dlg-over">' + d + '. ' + t.months + ' · ' + t.chapter + ' ' + d + '</span>';
+    var text = DAYS[readLang][d - 1];
+    var tt = TEXT[readLang]; // innholdet følger valgt språk
+    var html = '<div class="jk-day-top"><div class="fst-wrap jk-day-wrap">' +
+      '<a class="jk-back" href="#luker" id="jk-back">' + ICON.back + '<span>' + esc(t.back) + '</span></a>' +
+      '<span class="fst-overline">' + (readLang === 'en' ? TEXT.en.months + ' ' + d : d + '. ' + TEXT[readLang].months) + ' · ' + TEXT[readLang].chapter + ' ' + d + '</span>';
     if (locked) {
-      html += '<h3>' + esc(fmt(t.lockedMsg, d)) + '</h3>';
-      body.innerHTML = html; return;
+      html += '<h1>' + esc(fmt(t.lockedMsg, d)) + '</h1></div></div>';
+      dayView.innerHTML = html; return;
     }
-    html += '<h3 id="jk-dlg-title">' + esc(day[0]) + '</h3>';
-    var vid = media.video[d];
-    if (vid) {
-      html += '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>';
-    }
-    html += '<p>' + esc(day[1]) + '</p>';
-    if (vid) html += '<a class="jk-dlg-yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(vid) + '" target="_blank" rel="noopener">' + esc(t.watchYt) + ' ' + ICON.arrow + '</a>';
-    html += '<div class="jk-dlg-actions">';
-    if (!vid) html += btn(CHANNEL_URL, '', ICON.play, t.watchYt, t.watchYtSub, true);
-    html += btn(media.podcast[d] || SPOTIFY_SHOW, '', ICON.audio, t.listen, t.listenSub, true);
-    html += btn(t.planUrl, '', ICON.book, t.read, t.readSub, false);
-    if (vid) html += '<button type="button" class="jk-dlg-btn" id="jk-share">' + ICON.share + '<span>' + esc(t.share) + '<small id="jk-share-msg"></small></span></button>';
-    html += '</div>';
-    body.innerHTML = html;
+    html += '<h1 id="jk-day-title">' + esc(text[0]) + '</h1>';
+    html += '<div class="jk-lang" role="group" aria-label="' + esc(t.langLabel) + '">' + langChoices.map(function (l) {
+      return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === readLang) + '">' + LANG_NAMES[l] + '</button>';
+    }).join('') + '</div></div></div>';
+    html += '<div class="fst-wrap jk-day-wrap jk-day-body">' + videoBlock(d, tt) +
+      '<p class="jk-text" lang="' + readLang + '">' + esc(text[1]) + '</p>' +
+      '<div class="jk-actions">' +
+      card(media.podcast[d] || SPOTIFY_SHOW, ICON.audio, tt.listen, tt.podcastNo, true) +
+      card(tt.planUrl, ICON.book, tt.read, tt.readSub, false) +
+      '<button type="button" class="jk-action" id="jk-share">' + ICON.share + '<span><strong>' + esc(tt.share) + '</strong><small id="jk-share-msg"></small></span></button>' +
+      '</div><nav class="jk-pager">' +
+      (d > 1 ? '<a href="#luke-' + (d - 1) + '" data-go="' + (d - 1) + '">' + ICON.left + esc(tt.prev) + '</a>' : '<span></span>') +
+      (d < openCount ? '<a href="#luke-' + (d + 1) + '" data-go="' + (d + 1) + '">' + esc(tt.next) + ICON.arrow + '</a>' : '<span></span>') +
+      '</nav></div>';
+    dayView.innerHTML = html;
+
+    dayView.querySelectorAll('.jk-lang button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        readLang = b.dataset.lang;
+        try { localStorage.setItem(LANG_KEY, readLang); } catch (e) { /* valgfritt */ }
+        renderDay(d);
+        var nb = dayView.querySelector('.jk-lang button[data-lang="' + readLang + '"]'); if (nb) nb.focus();
+      });
+    });
     var share = document.getElementById('jk-share');
-    if (share) share.addEventListener('click', function () {
+    share.addEventListener('click', function () {
       var url = location.origin + location.pathname + '#luke-' + d;
-      var data = { title: day[0], url: url };
-      if (navigator.share) { navigator.share(data).catch(function () {}); return; }
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById('jk-share-msg').textContent = t.shared; });
+      if (navigator.share) { navigator.share({ title: text[0], url: url }).catch(function () {}); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById('jk-share-msg').textContent = tt.shared; });
     });
   }
-  function openDoor(d) {
-    if (!dlg || d < 1 || d > 24) return;
-    lastFocus = document.activeElement;
-    fill(d);
+  function showDay(d) {
+    currentDay = d;
+    calendarParts.forEach(function (n) { n.hidden = true; });
+    dayView.hidden = false;
+    document.body.classList.add('jk-day-open');
+    renderDay(d);
+    window.scrollTo(0, 0);
+    var h = document.getElementById('jk-day-title'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
     if (d <= openCount) {
-      remember(d);
-      var door = document.getElementById('jk-door-' + d);
-      if (door) { door.classList.add('is-opened'); var s = door.querySelector('.jk-state'); if (s) s.innerHTML = ICON.check; else door.insertAdjacentHTML('beforeend', '<span class="jk-state">' + ICON.check + '</span>'); }
-      // Vis video/podkast-lenker så snart de er hentet
-      mediaReady.then(function () { if (dlg.open && dlg.dataset.day == d && !body.querySelector('.jk-video iframe[src], .jk-video iframe[data-privacy-src]')) fill(d); });
+      remember(d); renderDoors();
+      mediaReady.then(function () { if (currentDay === d && !dayView.hidden) renderDay(d); });
     }
-    dlg.dataset.day = d;
-    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
-    if (history.replaceState) history.replaceState(null, '', '#luke-' + d);
   }
-  function closeDoor() {
-    if (!dlg) return;
-    var v = body.querySelector('iframe'); if (v) v.remove();
-    if (dlg.open && typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+  function showCalendar(scrollToDoor) {
+    var last = currentDay; currentDay = 0;
+    dayView.hidden = true; dayView.innerHTML = '';
+    document.body.classList.remove('jk-day-open');
+    calendarParts.forEach(function (n) { n.hidden = false; });
+    var door = last && document.getElementById('jk-door-' + last);
+    if (scrollToDoor && door) { door.scrollIntoView({ block: 'center' }); door.focus({ preventScroll: true }); }
   }
-  if (dlg) {
-    dlg.addEventListener('close', function () {
-      var v = body.querySelector('iframe'); if (v) v.remove();
-      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
-      if (lastFocus && lastFocus.focus) lastFocus.focus();
-    });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDoor(); });
-    var c = document.getElementById('jk-close'); if (c) c.addEventListener('click', closeDoor);
+  function route() {
+    var m = location.hash.match(/^#luke-(\d{1,2})$/);
+    var d = m ? +m[1] : 0;
+    if (d >= 1 && d <= 24) showDay(d); else if (currentDay) showCalendar(true);
   }
+  function go(d) {
+    pushedByUs = true;
+    history.pushState({ jk: d }, '', '#luke-' + d);
+    showDay(d);
+  }
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', route);
+  if (dayView) dayView.addEventListener('click', function (e) {
+    var back = e.target.closest('#jk-back');
+    if (back) {
+      e.preventDefault();
+      if (pushedByUs && history.state && history.state.jk) history.back();
+      else { history.pushState(null, '', location.pathname + location.search); showCalendar(true); }
+      return;
+    }
+    var pg = e.target.closest('[data-go]');
+    if (pg) { e.preventDefault(); history.replaceState({ jk: +pg.dataset.go }, '', '#luke-' + pg.dataset.go); showDay(+pg.dataset.go); }
+  });
   if (grid) grid.addEventListener('click', function (e) {
     var b = e.target.closest('.jk-door'); if (!b) return;
-    openDoor(+b.dataset.day);
+    var d = +b.dataset.day;
+    if (d > openCount) return;
+    go(d);
   });
   document.querySelectorAll('[data-jk-today]').forEach(function (a) {
     if (!openCount) { a.setAttribute('href', '#luker'); return; }
-    a.addEventListener('click', function (e) { e.preventDefault(); openDoor(todayDoor || 24); });
+    a.addEventListener('click', function (e) { e.preventDefault(); go(todayDoor || 24); });
   });
 
   renderCount();
   renderDoors();
-  var hash = location.hash.match(/^#luke-(\d{1,2})$/);
-  if (hash) openDoor(+hash[1]);
+  route();
 
   // Topp-luft under den faste menyen (samme som faste-siden)
   var page = document.querySelector('.fst-page');
