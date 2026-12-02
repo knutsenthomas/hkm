@@ -110,9 +110,8 @@
   const DEFAULT_START = { '21-dager-bonn-og-faste': '2027-01-04' };
   /* Planer som følger kalenderen: dag 1 er alltid samme dato, uansett når du begynte.
      Jul med Lukas: dag 1 = 1. desember (fra januar til juni gjelder forrige jul). */
-  const FIXED_START = {
-    'o4mqjq87Ld4e1GYtlMM2': () => { const t = new Date(); return (t.getMonth() < 6 ? t.getFullYear() - 1 : t.getFullYear()) + '-12-01'; }
-  };
+  const DECEMBER_PLANS = new Set(['o4mqjq87Ld4e1GYtlMM2']);
+  const decemberStart = () => { const t = new Date(); return (t.getMonth() < 6 ? t.getFullYear() - 1 : t.getFullYear()) + '-12-01'; };
   const BIBLE = { no: { id: 'OPENBIBLE_NB', name: 'Open Translation Bible (OTB)', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
     en: { id: 'WEB', name: 'World English Bible (WEB)', lic: 'Public domain', licUrl: '' },
     es: { id: 'RV1960', name: 'Reina-Valera 1960', lic: '', licUrl: '' } }[LANG];
@@ -409,7 +408,7 @@
   }
   let done = new Set(loadDone().filter(n => n >= 1 && n <= N));
   const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const fixedStart = Object.prototype.hasOwnProperty.call(FIXED_START, plan.id) && typeof FIXED_START[plan.id] === 'function' ? FIXED_START[plan.id]() : null;
+  const fixedStart = DECEMBER_PLANS.has(plan.id) ? decemberStart() : null;
   let start = fixedStart || S.get('start') || DEFAULT_START[plan.id] || null;
   if (!start) { start = isoToday(); S.set('start', start); }
   function saveLocal() {
