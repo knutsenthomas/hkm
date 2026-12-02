@@ -432,7 +432,8 @@
     } catch (e) { console.warn('Kunne ikke lagre fremgang på Min side:', e); }
   }
   let authed = null;
-  const LOGIN = '/minside/index.html';
+  /* etter innlogging skal du komme tilbake til samme leseplan og dag, ikke til Min side */
+  const loginUrl = () => '/minside/login.html?redirect=' + encodeURIComponent(location.pathname + location.search + '#dag-' + cur);
   function saveStatus() {
     const ok = !!userRef;
     document.querySelectorAll('#plan-view .pv-save').forEach(el => {
@@ -440,7 +441,7 @@
       el.classList.toggle('on', ok);
       el.innerHTML = ok
         ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>' + esc(T.savedOn)
-        : esc(T.savedOff) + ' <a href="' + LOGIN + '">' + esc(T.login) + '</a>';
+        : esc(T.savedOff) + ' <a href="' + esc(loginUrl()) + '">' + esc(T.login) + '</a>';
     });
   }
   const ensureRemote = () => { if (userRef && !remote) saveRemote(); };
