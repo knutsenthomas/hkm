@@ -476,6 +476,17 @@ async function setCachedDefinition(lang, cleanWord, data) {
   }
 }
 
+function stripTags(value) {
+  let out = '';
+  let inTag = false;
+  for (const ch of String(value || '')) {
+    if (ch === '<') { inTag = true; continue; }
+    if (ch === '>') { inTag = false; continue; }
+    if (!inTag) out += ch;
+  }
+  return out;
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
@@ -555,7 +566,7 @@ export default async function handler(req, res) {
       const apiUrl = `https://bolls.life/search/${translation}/?search=${encodeURIComponent(query)}&match_case=false&match_whole=false`;
       const data = await fetchWithServerCache(`bible_search_${translation}_${query.toLowerCase()}`, apiUrl);
       const list = (Array.isArray(data) ? data : (data && Array.isArray(data.results) ? data.results : [])).slice(0, 100)
-        .map(v => ({ book: v.book, chapter: v.chapter, verse: v.verse, text: String(v.text || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '') }));
+        .map(v => ({ book: v.book, chapter: v.chapter, verse: v.verse, text: stripTags(v.text) }));
       res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
       return res.status(200).json({ data: list });
     }
