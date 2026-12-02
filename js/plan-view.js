@@ -17,7 +17,7 @@
       over: 'Planen er fullført i kalenderen', doneOf: (a, b) => a + ' av ' + b + ' dager fullført',
       stillRead: 'Du kan fortsatt lese og fullføre dagene.', today: d => 'I dag · ' + d, dayT: (n, t) => 'Dag ' + n + ': ' + t,
       todayDone: 'Dagens dag er fullført. Godt jobbet!', tapDay: 'Trykk på dagen for å lese.', of: n => 'av ' + n,
-      myStart: 'Min startdato', savedOn: 'Fremgangen og notatene dine lagres på profilen din.', savedOff: 'Lagres bare i denne nettleseren.', login: 'Logg inn for å lagre på profilen', startShort: d => 'Start ' + d + ' · Endre', devotional: 'Andakt', min: m => m + ' min', startReading: 'Start lesing', contReading: 'Fortsett lesingen', pct: p => p + '% fullført', nextS: 'Neste', prevS: 'Forrige', finishDay: 'Fullfør dagen', close: 'Lukk', dayDoneS: 'Dagen er fullført', week: 'Uke', dayRange: (a, b) => 'Dag ' + a + '–' + b, selected: 'Valgt dag', todayL: 'I dag', doneL: 'Fullført',
+      myStart: 'Min startdato', savedOn: 'Fremgangen og notatene dine lagres på profilen din.', savedOff: 'Lagres bare i denne nettleseren.', login: 'Logg inn for å lagre på profilen', startShort: d => 'Start ' + d + ' · Endre', devotional: 'Andakt', min: m => m + ' min', startReading: 'Start lesing', readAgain: 'Les dagen igjen', readAgain: 'Les dagen igjen', contReading: 'Fortsett lesingen', pct: p => p + '% fullført', nextS: 'Neste', prevS: 'Forrige', finishDay: 'Fullfør dagen', close: 'Lukk', dayDoneS: 'Dagen er fullført', week: 'Uke', dayRange: (a, b) => 'Dag ' + a + '–' + b, selected: 'Valgt dag', todayL: 'I dag', doneL: 'Fullført',
       allDays: 'Alle dager', readOf: (a, b) => a + ' av ' + b + ' fullført', dayOf: (n, m) => 'Dag ' + n + ' av ' + m,
       verses: 'Dagens bibelvers', readAll: n => n === 2 ? 'Les begge' : 'Les alle ' + (['', '', '', 'tre', 'fire', 'fem', 'seks'][n] || n), copy: 'Kopier', nextV: 'Neste vers →', firstV: 'Første vers ↺',
       openBible: 'Les i Bibelen', showAll: 'Vis hele teksten', step: 'Dagens steg', prayFor: 'Be for', prayer: 'Bønn', notes: n => 'Mine notater for dag ' + n,
@@ -43,7 +43,7 @@
       over: 'The plan has ended in the calendar', doneOf: (a, b) => a + ' of ' + b + ' days completed',
       stillRead: 'You can still read and complete the days.', today: d => 'Today · ' + d, dayT: (n, t) => 'Day ' + n + ': ' + t,
       todayDone: "Today's day is completed. Well done!", tapDay: 'Tap the day to read.', of: n => 'of ' + n,
-      myStart: 'My start date', savedOn: 'Your progress and notes are saved to your profile.', savedOff: 'Only saved in this browser.', login: 'Log in to save to your profile', startShort: d => 'Starts ' + d + ' · Change', devotional: 'Devotional', min: m => m + ' min', startReading: 'Start reading', contReading: 'Continue reading', pct: p => p + '% complete', nextS: 'Next', prevS: 'Previous', finishDay: 'Complete the day', close: 'Close', dayDoneS: 'Day completed', week: 'Week', dayRange: (a, b) => 'Day ' + a + '–' + b, selected: 'Selected day', todayL: 'Today', doneL: 'Completed',
+      myStart: 'My start date', savedOn: 'Your progress and notes are saved to your profile.', savedOff: 'Only saved in this browser.', login: 'Log in to save to your profile', startShort: d => 'Starts ' + d + ' · Change', devotional: 'Devotional', min: m => m + ' min', startReading: 'Start reading', readAgain: 'Read the day again', contReading: 'Continue reading', pct: p => p + '% complete', nextS: 'Next', prevS: 'Previous', finishDay: 'Complete the day', close: 'Close', dayDoneS: 'Day completed', week: 'Week', dayRange: (a, b) => 'Day ' + a + '–' + b, selected: 'Selected day', todayL: 'Today', doneL: 'Completed',
       allDays: 'All days', readOf: (a, b) => a + ' of ' + b + ' completed', dayOf: (n, m) => 'Day ' + n + ' of ' + m,
       verses: "Today's Bible verses", readAll: n => n === 2 ? 'Read both' : 'Read all ' + n, copy: 'Copy', nextV: 'Next verse →', firstV: 'First verse ↺',
       openBible: 'Read in the Bible', showAll: 'Show the whole passage', step: "Today's step", prayFor: 'Pray for', prayer: 'Prayer', notes: n => 'My notes for day ' + n,
@@ -69,7 +69,7 @@
       over: 'El plan ya terminó en el calendario', doneOf: (a, b) => a + ' de ' + b + ' días completados',
       stillRead: 'Todavía puedes leer y completar los días.', today: d => 'Hoy · ' + d, dayT: (n, t) => 'Día ' + n + ': ' + t,
       todayDone: 'El día de hoy está completado. ¡Bien hecho!', tapDay: 'Toca el día para leer.', of: n => 'de ' + n,
-      myStart: 'Mi fecha de inicio', savedOn: 'Tu progreso y tus notas se guardan en tu perfil.', savedOff: 'Solo se guarda en este navegador.', login: 'Inicia sesión para guardarlo en tu perfil', startShort: d => 'Inicio ' + d + ' · Cambiar', devotional: 'Devocional', min: m => m + ' min', startReading: 'Comenzar lectura', contReading: 'Seguir leyendo', pct: p => p + '% completado', nextS: 'Siguiente', prevS: 'Anterior', finishDay: 'Completar el día', close: 'Cerrar', dayDoneS: 'Día completado', week: 'Semana', dayRange: (a, b) => 'Día ' + a + '–' + b, selected: 'Día elegido', todayL: 'Hoy', doneL: 'Completado',
+      myStart: 'Mi fecha de inicio', savedOn: 'Tu progreso y tus notas se guardan en tu perfil.', savedOff: 'Solo se guarda en este navegador.', login: 'Inicia sesión para guardarlo en tu perfil', startShort: d => 'Inicio ' + d + ' · Cambiar', devotional: 'Devocional', min: m => m + ' min', startReading: 'Comenzar lectura', readAgain: 'Leer el día de nuevo', contReading: 'Seguir leyendo', pct: p => p + '% completado', nextS: 'Siguiente', prevS: 'Anterior', finishDay: 'Completar el día', close: 'Cerrar', dayDoneS: 'Día completado', week: 'Semana', dayRange: (a, b) => 'Día ' + a + '–' + b, selected: 'Día elegido', todayL: 'Hoy', doneL: 'Completado',
       allDays: 'Todos los días', readOf: (a, b) => a + ' de ' + b + ' completados', dayOf: (n, m) => 'Día ' + n + ' de ' + m,
       verses: 'Versículos del día', readAll: n => n === 2 ? 'Leer ambos' : 'Leer los ' + n, copy: 'Copiar', nextV: 'Siguiente →', firstV: 'Primero ↺',
       openBible: 'Leer en la Biblia', showAll: 'Mostrar todo el texto', step: 'Paso de hoy', prayFor: 'Ora por', prayer: 'Oración', notes: n => 'Mis notas del día ' + n,
@@ -108,6 +108,11 @@
     }
   };
   const DEFAULT_START = { '21-dager-bonn-og-faste': '2027-01-04' };
+  /* Planer som følger kalenderen: dag 1 er alltid samme dato, uansett når du begynte.
+     Jul med Lukas: dag 1 = 1. desember (fra januar til juni gjelder forrige jul). */
+  const FIXED_START = {
+    'o4mqjq87Ld4e1GYtlMM2': () => { const t = new Date(); return (t.getMonth() < 6 ? t.getFullYear() - 1 : t.getFullYear()) + '-12-01'; }
+  };
   const BIBLE = { no: { id: 'OPENBIBLE_NB', name: 'Open Translation Bible (OTB)', lic: 'CC BY-SA 4.0', licUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' },
     en: { id: 'WEB', name: 'World English Bible (WEB)', lic: 'Public domain', licUrl: '' },
     es: { id: 'RV1960', name: 'Reina-Valera 1960', lic: '', licUrl: '' } }[LANG];
@@ -117,6 +122,7 @@
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toast = m => { const t = document.getElementById('pv-toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); };
   const fmt = d => T.fmt(d, T.MON), fmtS = d => T.fmt(d, T.MS);
+  const fmtChip = d => LANG === 'en' ? T.MS[d.getMonth()] + ' ' + d.getDate() : LANG === 'es' ? d.getDate() + ' ' + T.MS[d.getMonth()] : d.getDate() + '. ' + T.MS[d.getMonth()];
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   /* ---------- tilstand ---------- */
@@ -403,7 +409,8 @@
   }
   let done = new Set(loadDone().filter(n => n >= 1 && n <= N));
   const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  let start = S.get('start') || DEFAULT_START[plan.id] || null;
+  const fixedStart = FIXED_START[plan.id] ? FIXED_START[plan.id]() : null;
+  let start = fixedStart || S.get('start') || DEFAULT_START[plan.id] || null;
   if (!start) { start = isoToday(); S.set('start', start); }
   function saveLocal() {
     const arr = [...done].sort((a, b) => a - b);
@@ -453,7 +460,7 @@
           });
           if (Array.isArray(remote.completedDays)) { remote.completedDays.map(Number).forEach(n => n >= 1 && n <= N && done.add(n)); saveLocal(); }
           const sa = remote.startedAt && (remote.startedAt.toDate ? remote.startedAt.toDate() : new Date(remote.startedAt));
-          if (sa && !isNaN(sa) && !S.get('startManual')) { start = sa.getFullYear() + '-' + String(sa.getMonth() + 1).padStart(2, '0') + '-' + String(sa.getDate()).padStart(2, '0'); S.set('start', start); const inp = $('#pv-start'); if (inp) inp.value = start; }
+          if (sa && !isNaN(sa) && !fixedStart && !S.get('startManual')) { start = sa.getFullYear() + '-' + String(sa.getMonth() + 1).padStart(2, '0') + '-' + String(sa.getDate()).padStart(2, '0'); S.set('start', start); const inp = $('#pv-start'); if (inp) inp.value = start; }
           const m = (location.hash || '').match(/^#dag-(\d+)$/);
           show(m ? cur : defaultDay(), false, true);
         }
@@ -600,13 +607,13 @@ ${aboutHTML('about-bottom')}
     const st = $('#dstrip');
     if (st) {
       let sh = '';
-      for (let n = 1; n <= N; n++) sh += `<button type="button" role="listitem" class="dchip${done.has(n) ? ' done' : ''}${n === ti ? ' today' : ''}" aria-current="${n === cur}" data-n="${n}" aria-label="${esc(T.dayT(n, DAYS[n - 1].title))}"><b>${n}</b><span>${esc(fmtS(dayDate(n)))}</span></button>`;
+      for (let n = 1; n <= N; n++) sh += `<button type="button" role="listitem" class="dchip${done.has(n) ? ' done' : ''}${n === ti ? ' today' : ''}" aria-current="${n === cur}" data-n="${n}" aria-label="${esc(T.dayT(n, DAYS[n - 1].title))}${done.has(n) ? ', ' + esc(T.doneL) : ''}">${done.has(n) ? '<i class="acheck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></i>' : ''}<b>${n}</b><span>${esc(fmtChip(dayDate(n)))}</span></button>`;
       st.innerHTML = sh;
       st.querySelectorAll('.dchip').forEach(b => b.addEventListener('click', () => show(+b.dataset.n, true)));
       const on = st.querySelector('.dchip[aria-current=true]');
       if (on) st.scrollLeft = on.offsetLeft - st.offsetLeft - st.clientWidth / 2 + on.clientWidth / 2;
     }
-    const sb = $('#pv-startbtn'); if (sb) sb.textContent = T.startShort(fmtS(dayDate(1)));
+    const sb = $('#pv-startbtn'); if (sb) { sb.textContent = T.startShort(fmtS(dayDate(1))); sb.hidden = !!fixedStart; }
   }
   function renderToc() {
     $('#toclist').innerHTML = SECTIONS.map(s => `<p class="wkh">${esc(s.name)}</p><div class="grp">` + DAYS.slice(s.from - 1, s.to).map((d, i) => { const n = s.from + i; return `<button type="button" class="tl${n === cur ? ' on' : ''}${done.has(n) ? ' read' : ''}" data-n="${n}"><span class="tick" aria-hidden="true"></span>${n}. ${esc(d.title)}</button>`; }).join('') + '</div>').join('');
@@ -722,21 +729,19 @@ ${aboutHTML('about-bottom')}
   function renderApp() {
     const el = $('#pv-app'); if (!el) return;
     const n = cur, ti = todayIdx(), items = dayItems(n), set = readGet(n), dn = done.has(n);
-    const pct = Math.round(done.size / N * 100);
     const img = plan.imageUrl ? `style="background-image:linear-gradient(180deg,rgba(21,26,33,.15),rgba(21,26,33,.75)),url('${esc(plan.imageUrl)}')"` : '';
     let chips = '';
-    for (let k = 1; k <= N; k++) { const dt = dayDate(k); chips += `<button type="button" class="achip${done.has(k) ? ' done' : ''}${k === ti ? ' today' : ''}" aria-current="${k === n}" data-n="${k}"><b>${k}${done.has(k) ? '<i aria-hidden="true">✓</i>' : ''}</b><span>${esc(T.MS[dt.getMonth()].toUpperCase())} ${dt.getDate()}</span></button>`; }
+    for (let k = 1; k <= N; k++) { const dt = dayDate(k); chips += `<button type="button" class="achip${done.has(k) ? ' done' : ''}${k === ti ? ' today' : ''}" aria-current="${k === n}" data-n="${k}" aria-label="${esc(T.dayT(k, DAYS[k - 1].title))}${done.has(k) ? ', ' + esc(T.doneL) : ''}">${done.has(k) ? '<i class="acheck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></i>' : ''}<b>${k}</b><span>${esc(fmtChip(dt))}</span></button>`; }
     const unread = items.findIndex((_, k) => !set.has(k));
     el.innerHTML = `
 <div class="abar"><a class="ricon" href="${T.listUrl}" aria-label="${esc(T.back)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a><b>${esc(plan.title || '')}</b><button type="button" class="ricon" data-share aria-label="${esc(T.share)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button></div>
 <div class="acard${img ? ' img' : ''}" ${img}>${img ? '' : '<svg class="shape" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M560 -80C720 -70 840 40 815 170 792 290 660 320 570 260 480 200 500 110 440 60 380 10 430 -90 560 -80Z" fill="#cc712b" fill-opacity=".85"/></svg>'}<b>${esc(plan.title || '')}</b><small>${esc(T.days(N))}</small></div>
 <div class="adays" id="adays">${chips}</div>
-<div class="ahead"><span class="ameta">${esc(T.dayOf(n, N))} · ${esc(T.WD[dayDate(n).getDay()])} ${esc(fmt(dayDate(n)))}</span><span class="apct">${esc(T.pct(pct))}</span></div>
-<div class="abarp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><p class="pv-save asave"></p>
+<div class="ahead"><span class="ameta">${esc(T.dayOf(n, N))}</span>${dn ? `<span class="adonepill">${esc(T.doneL)} ✓</span>` : ''}</div>
 <h2 class="atitle">${esc(DAYS[n - 1].heading || DAYS[n - 1].title)}</h2>
 <ul class="alist">${items.map((it, k) => `<li><label class="ack"><input type="checkbox" data-i="${k}" ${set.has(k) || dn ? 'checked' : ''} aria-label="${esc(it.label)}"><span></span></label><button type="button" class="aopen" data-i="${k}"><span>${esc(it.label)}</span><em>${esc(T.min(it.min))}</em>${ICON_CHEV}</button></li>`).join('')}</ul>
-${dn ? `<p class="adone">✓ ${esc(T.dayDoneS)}</p>` : ''}
-<div class="astart"><button type="button" class="pill donebtn" id="astart">${esc(unread > 0 ? T.contReading : (dn ? T.startReading : T.startReading))}</button></div>
+<div class="astart"><button type="button" class="pill donebtn" id="astart">${esc(dn || unread < 0 ? T.readAgain : (unread > 0 ? T.contReading : T.startReading))}</button></div>
+<p class="pv-save asave"></p>
 ${shopUrl ? `<a class="teach abuy" href="${esc(shopUrl)}" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><span><b>${esc(T.buy)}</b><span>${esc(T.buySub)}</span></span></a>` : ''}
 ${pdfUrl ? `<a class="teach abuy" href="${esc(pdfUrl)}" target="_blank" rel="noopener"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 15h10v6H7z"/></svg></span><span><b>${esc(T.print)}</b></span></a>` : ''}
 ${extrasHTML('abuy')}
