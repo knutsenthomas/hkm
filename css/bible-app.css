@@ -56,7 +56,9 @@ html.hkr body.hkapp .hka-round:hover,html.hkr body.hkapp .hka-search-pill:hover{
 
 /* flytende bunnlinje: ‹  BOK KAP / oversettelse  ›  Aa  lyd  ⋯ */
 html.hkr body.hkapp .floating-bible-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:24px!important;transform:translateX(-50%)!important;width:min(684px,calc(100vw - 24px))!important;height:auto!important;padding:8px!important;gap:8px!important;display:flex!important;align-items:center!important;background:var(--hka-white)!important;border:1px solid var(--hka-high)!important;border-radius:999px!important;box-shadow:var(--hka-shadow)!important;z-index:9000!important;transition:transform .25s ease,opacity .25s ease!important}
-html.hkr body.hkapp .floating-bible-nav.hidden-nav{transform:translateX(-50%)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+/* skjules når man blar nedover (bible-reader setter .hidden-nav), kommer tilbake ved blaing opp */
+html.hkr body.hkapp .floating-bible-nav.hidden-nav{transform:translate(-50%,calc(100% + 48px))!important;opacity:0!important;visibility:visible!important;pointer-events:none!important}
+html.hkr body.hkapp.hka-verse-open .floating-bible-nav.hidden-nav,html.hkr body.hkapp.hka-sheet-open .floating-bible-nav.hidden-nav{transform:translateX(-50%)!important;opacity:1!important;pointer-events:auto!important}
 @media (min-width:768px){html.hkr body.hkapp .floating-bible-nav{left:calc((100vw) / 2)!important}}
 html.hkr body.hkapp .floating-nav-btn{flex:none!important;display:grid!important;place-items:center!important;width:52px!important;height:52px!important;min-width:0!important;padding:0!important;border-radius:999px!important;border:1px solid var(--hka-high)!important;background:transparent!important;color:var(--hka-ink)!important;box-shadow:none!important;cursor:pointer}
 html.hkr body.hkapp .floating-nav-btn:disabled{opacity:.35!important;border-color:var(--hka-c)!important}

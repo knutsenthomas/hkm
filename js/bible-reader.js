@@ -3014,7 +3014,8 @@ class BibleReader {
             : (window.getBibleBookIntroduction ? window.getBibleBookIntroduction(bookId) : null);
         
         const currentBook = this.books ? this.books.find(b => b.id === bookId) : null;
-        const bookName = currentBook ? currentBook.name : (intro ? intro.title : bookId);
+        const bookName = String(currentBook ? currentBook.name : (intro ? intro.title : bookId) || '')
+            .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
         const lang = document.documentElement.lang || 'no';
         const labelIntro = lang === 'en' ? 'Book Introduction' : (lang === 'es' ? 'Introducción al libro' : 'Bokintroduksjon');

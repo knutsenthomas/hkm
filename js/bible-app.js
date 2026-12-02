@@ -113,6 +113,9 @@
   function bar() {
     const nav = $('#floating-bible-nav'); if (!nav || nav.dataset.hka) return;
     nav.dataset.hka = '1';
+    // bunnlinjen skjules når man blar ned, men ikke når leseren selv ruller til et vers (søk, lenker)
+    const pane0 = $('.bible-content-pane');
+    if (pane0) pane0.addEventListener('scroll', () => { const r = br(); if (r && r.isProgrammaticScrolling) nav.classList.remove('hidden-nav'); }, { passive: true });
     const prev = $('#floating-prev-btn'), next = $('#floating-next-btn'), pill = $('#floating-nav-info-pill');
     if (prev) { prev.innerHTML = svg('left', 20); prev.setAttribute('aria-label', T.prev); prev.removeAttribute('title'); }
     if (next) { next.innerHTML = svg('right', 20); next.setAttribute('aria-label', T.next); next.removeAttribute('title'); }
@@ -179,13 +182,14 @@
   }
   document.addEventListener('click', e => { const p = $('#hka-tools'); if (p && !p.hidden && !p.contains(e.target) && !e.target.closest('#hka-more')) toggleTools(false); });
 
+  function showBar() { const n = $('#floating-bible-nav'); if (n) n.classList.remove('hidden-nav'); }
   function openPanel(tab) {
     const panel = $('#bible-nav-right'); if (!panel) return;
     const t = document.getElementById('tab-btn-' + tab); if (t) t.click();
     setTimeout(() => panel.classList.add('active'), 0);
     if (!panel.querySelector('.hka-panel-close')) {
       const c = el('button', { type: 'button', class: 'hka-panel-close', 'aria-label': T.close }, svg('x', 18));
-      c.addEventListener('click', e => { e.stopPropagation(); panel.classList.remove('active'); });
+      c.addEventListener('click', e => { e.stopPropagation(); panel.classList.remove('active'); showBar(); });
       panel.prepend(c);
     }
   }
@@ -220,7 +224,7 @@
   }
   function closeSheet(root) {
     if (!root) return;
-    root.classList.remove('open');
+    root.classList.remove('open'); showBar();
     setTimeout(() => { root.remove(); if (!document.querySelector('.hka-sheet-root')) document.body.classList.remove('hka-sheet-open'); }, 200);
   }
   document.addEventListener('keydown', e => {
@@ -335,6 +339,7 @@
     if (r.selectedBookId !== bookId || !(r.chapters || []).length) await r.selectBook(bookId);
     await r.selectChapter(chapterId);
     const pane = $('.bible-content-pane'); if (pane) pane.scrollTop = 0;
+    showBar();
   }
 
   /* ---------- versmeny som i appen ---------- */
