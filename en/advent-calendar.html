@@ -369,7 +369,7 @@
 
 <main class="fst-page jk-page">
   <!-- TOPP -->
-  <section class="fst-hero" aria-labelledby="jk-title">
+  <section class="fst-hero" aria-labelledby="jk-title" data-jk-calendar>
     <img class="fst-hero-img" src="https://images.unsplash.com/photo-1765723822010-8521fb35ead5?auto=format&fit=crop&w=1920&q=80" alt="" width="1920" height="1280" fetchpriority="high" decoding="async">
     <span class="fst-hero-shade" aria-hidden="true"></span>
     <div class="fst-wrap fst-hero-inner">
@@ -398,7 +398,7 @@
   </section>
 
   <!-- LUKENE -->
-  <section class="fst-section" id="luker">
+  <section class="fst-section" id="luker" data-jk-calendar>
     <div class="fst-wrap">
       <div class="jk-head">
         <div>
@@ -412,7 +412,7 @@
   </section>
 
   <!-- OM KALENDEREN -->
-  <section class="fst-section">
+  <section class="fst-section" data-jk-calendar>
     <div class="fst-wrap">
       <span class="fst-overline">About the calendar</span>
       <h2>Read, watch or listen</h2>
@@ -436,15 +436,11 @@
     </div>
   </section>
 
-  <dialog class="jk-dialog" id="jk-dialog" aria-labelledby="jk-dlg-title">
-    <div class="jk-dlg-inner">
-      <button type="button" class="jk-close" id="jk-close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      <div id="jk-dlg-body"></div>
-    </div>
-  </dialog>
+  <!-- LUKEN SOM EGEN SIDE -->
+  <section class="jk-day" id="jk-day" aria-live="polite" hidden></section>
 </main>
 
-    <script src="/js/julekalender.js?v=2026.12.02.1" defer></script>
+    <script src="/js/julekalender.js?v=2026.12.02.2" defer></script>
 
     <!-- Footer -->
     <footer class="footer" id="contact">
