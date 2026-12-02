@@ -348,7 +348,7 @@
           out.innerHTML = `<p class="hkd-bs-count">${H.esc(X.hits(list.length))}</p><div class="hkd-bs-list">${list.map(v => {
             const b = books.find(x => String(x.id) === String(v.book));
             const name = b ? b.name : `${v.book}`;
-            return `<button type="button" class="hkd-bs-hit" data-ref="${H.esc(`${name} ${v.chapter}:${v.verse}`)}"><span class="hkd-bs-hit-top"><span class="hkd-bs-ref">${H.esc(name)} ${H.esc(v.chapter)}:${H.esc(v.verse)}</span><span class="hkd-bs-goto">${H.esc(X.goTo)}</span></span><span class="hkd-bs-text">${H.esc(String(v.text || '').replace(/<[^>]*>/g, ''))}</span></button>`;
+            return `<button type="button" class="hkd-bs-hit" data-ref="${H.esc(`${name} ${v.chapter}:${v.verse}`)}"><span class="hkd-bs-hit-top"><span class="hkd-bs-ref">${H.esc(name)} ${H.esc(v.chapter)}:${H.esc(v.verse)}</span><span class="hkd-bs-goto">${H.esc(X.goTo)}</span></span><span class="hkd-bs-text">${H.esc(String(v.text || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, ''))}</span></button>`;
           }).join('')}</div>`;
           out.querySelectorAll('.hkd-bs-hit').forEach(b => b.addEventListener('click', () => navigate(b.dataset.ref)));
         }
