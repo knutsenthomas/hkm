@@ -409,7 +409,7 @@
   }
   let done = new Set(loadDone().filter(n => n >= 1 && n <= N));
   const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const fixedStart = FIXED_START[plan.id] ? FIXED_START[plan.id]() : null;
+  const fixedStart = Object.prototype.hasOwnProperty.call(FIXED_START, plan.id) && typeof FIXED_START[plan.id] === 'function' ? FIXED_START[plan.id]() : null;
   let start = fixedStart || S.get('start') || DEFAULT_START[plan.id] || null;
   if (!start) { start = isoToday(); S.set('start', start); }
   function saveLocal() {
