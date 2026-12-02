@@ -276,8 +276,7 @@
     if (!id && videoLang === 'en' && media.no[d]) { id = media.no[d]; note = tt.noEnVideo; }
     if (!id) return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noVideo) + '</p><a class="fst-btn fst-btn-primary" href="' + CHANNEL_URL + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + '</a></div>';
     return (note ? '<p class="jk-note">' + esc(note) + '</p>' : '') +
-      '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>' +
-      '<a class="jk-yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + ' ' + ICON.arrow + '</a>';
+      '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
   }
   function renderDay(d) {
     var locked = d > openCount;
@@ -300,10 +299,7 @@
       card(media.podcast[d] || SPOTIFY_SHOW, ICON.audio, tt.listen, tt.podcastNo, true) +
       card(tt.planUrl, ICON.book, tt.read, tt.readSub, false) +
       '<button type="button" class="jk-action" id="jk-share">' + ICON.share + '<span><strong>' + esc(tt.share) + '</strong><small id="jk-share-msg"></small></span></button>' +
-      '</div><nav class="jk-pager">' +
-      (d > 1 ? '<a href="#luke-' + (d - 1) + '" data-go="' + (d - 1) + '">' + ICON.left + esc(tt.prev) + '</a>' : '<span></span>') +
-      (d < openCount ? '<a href="#luke-' + (d + 1) + '" data-go="' + (d + 1) + '">' + esc(tt.next) + ICON.arrow + '</a>' : '<span></span>') +
-      '</nav></div>';
+      '</div></div>';
     dayView.innerHTML = html;
 
     dayView.querySelectorAll('.jk-lang button').forEach(function (b) {
