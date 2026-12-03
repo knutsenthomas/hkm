@@ -109,7 +109,7 @@
       lockedMsg: 'Denne luken åpner {d}. desember. Kom tilbake da!',
       before: 'Vi starter om', beforeUnit: ['dag', 'dager'], running: 'Dagens luke', of: 'av 24', after: 'God jul!', afterUnit: 'Alle 24 lukene er åpne',
       close: 'Lukk', open: 'Åpne luke {d}', planUrl: '/leseplan-detaljer?id=' + PLAN_ID,
-      back: 'Tilbake til kalenderen', langLabel: 'Språk', prev: 'Forrige luke', next: 'Neste luke', noEnVideo: 'Den engelske videoen er ikke ute ennå. Her er den norske.', noVideo: 'Videoen kommer snart. Se etter den på YouTube-kanalen vår.', podcastNo: '«Tro og Liv» på Spotify (norsk)'
+      back: 'Tilbake til kalenderen', langLabel: 'Språk', prev: 'Forrige luke', next: 'Neste luke', noEnVideo: 'Den engelske videoen publiseres kl. 18.00 (norsk tid). Kom tilbake i kveld!', noVideo: 'Videoen kommer snart. Se etter den på YouTube-kanalen vår.', podcastNo: '«Tro og Liv» på Spotify (norsk)'
     },
     en: {
       months: 'December', short: 'Dec', chapter: 'Luke', today: 'Today', opens: 'Opens',
@@ -120,7 +120,7 @@
       lockedMsg: 'This door opens on {d} December. Come back then!',
       before: 'We start in', beforeUnit: ['day', 'days'], running: "Today's door", of: 'of 24', after: 'Merry Christmas!', afterUnit: 'All 24 doors are open',
       close: 'Close', open: 'Open door {d}', planUrl: '/en/reading-plan-details?id=' + PLAN_ID,
-      back: 'Back to the calendar', langLabel: 'Language', prev: 'Previous door', next: 'Next door', noEnVideo: 'The English video is not out yet. Here is the Norwegian one.', noVideo: 'The video is coming soon. Look for it on our YouTube channel.', podcastNo: '"Tro og Liv" on Spotify (Norwegian)'
+      back: 'Back to the calendar', langLabel: 'Language', prev: 'Previous door', next: 'Next door', noEnVideo: 'The English version is published at 6 pm CET. Check back this evening!', noVideo: 'The video is coming soon. Look for it on our YouTube channel.', podcastNo: '"Tro og Liv" on Spotify (Norwegian)'
     },
     es: {
       months: 'diciembre', short: 'dic.', chapter: 'Lucas', today: 'Hoy', opens: 'Abre el',
@@ -131,7 +131,7 @@
       lockedMsg: 'Esta casilla se abre el {d} de diciembre. ¡Vuelve entonces!',
       before: 'Empezamos en', beforeUnit: ['día', 'días'], running: 'Casilla de hoy', of: 'de 24', after: '¡Feliz Navidad!', afterUnit: 'Las 24 casillas están abiertas',
       close: 'Cerrar', open: 'Abrir casilla {d}', planUrl: '/es/detalles-plan-lectura?id=' + PLAN_ID,
-      back: 'Volver al calendario', langLabel: 'Idioma', prev: 'Casilla anterior', next: 'Casilla siguiente', noEnVideo: 'El vídeo en inglés aún no está disponible. Aquí está el noruego.', noVideo: 'El vídeo llegará pronto. Búscalo en nuestro canal de YouTube.', podcastNo: '«Tro og Liv» en Spotify (en noruego)'
+      back: 'Volver al calendario', langLabel: 'Idioma', prev: 'Casilla anterior', next: 'Casilla siguiente', noEnVideo: 'La versión en inglés se publica a las 18:00 (CET). ¡Vuelve esta tarde!', noVideo: 'El vídeo llegará pronto. Búscalo en nuestro canal de YouTube.', podcastNo: '«Tro og Liv» en Spotify (en noruego)'
     }
   };
 
@@ -273,11 +273,10 @@
   }
   function videoBlock(d, tt) {
     var videoLang = readLang === 'no' ? 'no' : 'en';
-    var id = media[videoLang][d]; var note = '';
-    if (!id && videoLang === 'en' && media.no[d]) { id = media.no[d]; note = tt.noEnVideo; }
+    var id = media[videoLang][d];
+    if (!id && videoLang === 'en') return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noEnVideo) + '</p></div>';
     if (!id) return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noVideo) + '</p><a class="fst-btn fst-btn-primary" href="' + CHANNEL_URL + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + '</a></div>';
-    return (note ? '<p class="jk-note">' + esc(note) + '</p>' : '') +
-      '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+    return '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
   }
   function renderDay(d) {
     var locked = d > openCount;
