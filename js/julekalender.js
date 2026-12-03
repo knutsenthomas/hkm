@@ -153,7 +153,10 @@
   var now = osloNow();
   // Lukene åpner når dagens video kommer: kl. 08.00 på norsk, kl. 18.00 på engelsk og spansk (engelsk video).
   var OPEN_HOUR = lang === 'no' ? 8 : 18;
-  var dayNow = now.y > YEAR ? 99 : now.y < YEAR || now.m < 12 ? 0 : now.d - (now.h < OPEN_HOUR ? 1 : 0);
+  function releasedDay(hour) { return now.y > YEAR ? 99 : now.y < YEAR || now.m < 12 ? 0 : now.d - (now.h < hour ? 1 : 0); }
+  var dayNow = releasedDay(OPEN_HOUR);
+  // Siste dag som har sin video ute: norsk kl. 08.00, engelsk kl. 18.00 (gjelder også når man bytter språk inne i en luke).
+  var videoDay = { no: releasedDay(8), en: releasedDay(18) };
   // Hvor mange luker er åpne (0–24)?
   var openCount = Math.max(0, Math.min(dayNow, 24));
   var todayDoor = dayNow >= 1 && dayNow <= 24 ? dayNow : 0;
@@ -277,7 +280,7 @@
   }
   function videoBlock(d, tt) {
     var videoLang = readLang === 'no' ? 'no' : 'en';
-    var id = media[videoLang][d];
+    var id = d <= videoDay[videoLang] ? media[videoLang][d] : null;
     if (!id && videoLang === 'en') return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noEnVideo) + '</p></div>';
     if (!id) return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noVideo) + '</p><a class="fst-btn fst-btn-primary" href="' + CHANNEL_URL + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + '</a></div>';
     return '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
