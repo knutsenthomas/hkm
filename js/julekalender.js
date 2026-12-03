@@ -14,7 +14,7 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw' },
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo' },
     en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI' }
   };
 
