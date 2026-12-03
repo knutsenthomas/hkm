@@ -14,8 +14,8 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY' },
-    en: { 1: 'cCD0ClNFyz0' }
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw' },
+    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI' }
   };
 
   var DAYS = {
@@ -188,7 +188,7 @@
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
-        var m = title.match(/Advent\s*Calendar\s*[:–-]\s*Luke\s+(\d{1,2})\b/i);
+        var m = title.match(/(?:Advent|Christmas)\s*Calendar\s*[:–-]\s*Luke\s+(\d{1,2})\b/i);
         if (m) { if (!media.en[+m[1]]) media.en[+m[1]] = id; return; }
         if (/^\d+\.\s/.test(title)) return; // nummererte kopier til podkasten hoppes over
         m = title.match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
