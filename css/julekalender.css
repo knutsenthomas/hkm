@@ -159,3 +159,32 @@
   .jk-page #luker::before { background-size: 190px 190px; }
   [data-theme="dark"] .jk-page #luker::before { background-size: 190px 190px, 190px 190px; background-position: 0 0, 95px 95px; }
 }
+
+/* Finere lenker i teksten: tynn, luftig understrek som fylles ved hover */
+.jk-page .fst-link {
+  color: var(--fst-terracotta); font-weight: 600; padding-bottom: 0;
+  background: none; text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 5px; text-decoration-color: rgba(204,113,43,.45); white-space: nowrap; -webkit-hyphens: none; hyphens: none;
+  transition: color 200ms, text-decoration-color 200ms;
+}
+.jk-page .fst-link:hover { color: var(--fst-terracotta); text-decoration-color: var(--fst-terracotta); }
+.jk-page .fst-link::after { content: "\2197"; display: inline-block; margin-left: 3px; font-size: .85em; transform: translateY(-1px); text-decoration: none; }
+.jk-page .fst-link[href^="/"]::after { content: "\2192"; }
+
+/* Lukesiden på stor skjerm: video til venstre, tekst og knapper til høyre */
+@media (min-width: 1024px) {
+  .jk-page .jk-day-wrap { max-width: 1280px; }
+  .jk-page .jk-day-top .jk-day-wrap { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 32px; }
+  .jk-page .jk-day-top .jk-back, .jk-page .jk-day-top .fst-overline, .jk-page .jk-day-top h1 { grid-column: 1; justify-self: start; }
+  .jk-page .jk-day-top .fst-overline { display: block; margin-bottom: 12px; }
+  .jk-page .jk-day-top h1 { margin-bottom: 0; }
+  .jk-page .jk-day-top .jk-lang { grid-column: 2; grid-row: 3; align-self: end; margin-bottom: 6px; }
+  .jk-page .jk-day-body { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 48px; align-items: start; padding-top: 48px; }
+  .jk-page .jk-side { position: sticky; top: calc(var(--fst-header-h) + 24px); }
+  .jk-page .jk-side .jk-text { margin-top: 0; font-size: 19px; }
+  .jk-page .jk-side .jk-actions { grid-template-columns: 1fr; gap: 12px; }
+  .jk-page .jk-side .jk-action { flex-direction: row; align-items: center; gap: 14px; padding: 16px 18px; }
+}
+@media (min-width: 1600px) {
+  .jk-page .jk-day-wrap { max-width: 1440px; }
+}
