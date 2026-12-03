@@ -387,3 +387,13 @@ html body.hkapp .hkd-bs-inp input::-webkit-search-cancel-button,html body.hkapp 
 html body.hkapp .hkd-bs-inp input:focus,html body.hkapp .hkd-filter input:focus,html.hkr body.hkapp #dictionary-drawer #dict-search-input:focus{outline:none!important;outline-offset:0!important}
 html.hkr body.hkapp .hkd-bs-inp input:focus,html.hkr body.hkapp .hkd-bs-inp input:focus-visible,html.hkr body.hkapp .hkd-filter input:focus-visible{outline:none!important;box-shadow:0 0 0 2px rgba(204,113,43,.3)!important}
 html body.hkapp .hkd-bs-text,html body.hkapp .hkd-p,html body.hkapp .hkd-def{hyphens:manual;-webkit-hyphens:manual}
+
+/* velg bibelbok på PC: samme sentrerte panel som «Søk i Bibelen» (appsheet), ikke hele skjermen */
+@media (min-width:768px){
+html body.hkapp .hka-sheet-root.full{background:rgba(9,9,11,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html body.hkapp .hka-sheet-root.full .hka-sheet{inset:auto auto 0 50%;width:100%;max-width:672px;height:calc(100dvh - 76px);border:1px solid var(--hka-high,#e5e2d8);border-bottom:0;border-radius:32px 32px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.12);transform:translate(-50%,30px)}
+html body.hkapp .hka-sheet-root.full.open .hka-sheet{transform:translate(-50%,0)}
+html body.hkapp .hka-sheet-root.full .hka-sheet-head{padding:22px 24px 14px}
+html body.hkapp .hka-chapters{gap:8px}
+html body.hkapp .hka-ch{height:44px}
+}
