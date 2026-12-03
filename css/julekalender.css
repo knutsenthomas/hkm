@@ -159,3 +159,13 @@
   .jk-page #luker::before { background-size: 190px 190px; }
   [data-theme="dark"] .jk-page #luker::before { background-size: 190px 190px, 190px 190px; background-position: 0 0, 95px 95px; }
 }
+
+/* Rolig lenke inne i brødtekst: samme vekt som teksten, oransje, tynn strek */
+.jk-page p .fst-link {
+  font-weight: inherit; color: #a9561b; padding-bottom: 0; background: none;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: rgba(204,113,43,.55); transition: color 200ms, text-decoration-color 200ms;
+}
+.jk-page p .fst-link:hover { color: var(--fst-terracotta); text-decoration-color: currentColor; }
+[data-theme="dark"] .jk-page p .fst-link { color: #e8a06a; text-decoration-color: rgba(232,160,106,.55); }
+[data-theme="dark"] .jk-page p .fst-link:hover { color: #f3bd93; text-decoration-color: currentColor; }
