@@ -189,9 +189,16 @@
   Object.keys(VIDEOS.no).forEach(function (d) { media.no[d] = VIDEOS.no[d]; });
   Object.keys(VIDEOS.en).forEach(function (d) { media.en[d] = VIDEOS.en[d]; });
 
+  function fetchItems(url) {
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) { return (data && data.items) || []; }).catch(function () { return []; });
+  }
   function loadVideos() {
-    return fetch('/api/youtube?action=channel&channelId=' + CHANNEL_ID + '&maxResults=50').then(function (r) { return r.json(); }).then(function (data) {
-      var items = (data && data.items) || [];
+    // Kanalens RSS-feed (uten API-nøkkel, alltid fersk) først, så søk via API-et som reserve.
+    return Promise.all([
+      fetchItems('/api/youtube?action=rss&channelId=' + CHANNEL_ID),
+      fetchItems('/api/youtube?action=channel&channelId=' + CHANNEL_ID + '&maxResults=50')
+    ]).then(function (lists) {
+      var items = lists[0].concat(lists[1]);
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
@@ -205,7 +212,7 @@
   }
   function loadPodcast() {
     return fetch('/api/getPodcast').then(function (r) { return r.json(); }).then(function (data) {
-      var items = (data && (data.items || (data.feed && data.feed.items))) || [];
+      var items = (data && (data.items || (data.feed && data.feed.items) || (data.rss && data.rss.channel && data.rss.channel.item))) || [];
       items.forEach(function (it) {
         var m = (it.title || '').match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i);
         if (m && it.link && !media.podcast[+m[1]]) media.podcast[+m[1]] = it.link;
