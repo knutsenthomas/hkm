@@ -517,8 +517,11 @@ class FirebaseService {
         if (!localPersistence) return false;
 
         const persistencePromise = this.auth.setPersistence(localPersistence);
-        const timeoutPromise = new Promise((_, reject) => 
-            setTimeout(() => reject(new Error("Persistence timeout")), 800)
+        // En treg telefon kan bruke mer enn 800 ms på å åpne lagringen. Da venter vi ikke,
+        // men vi bytter heller ikke til SESSION: det ville gjort at innloggingen glemmes
+        // når fanen lukkes. LOCAL er standard i nettleseren uansett.
+        const timeoutPromise = new Promise((resolve) =>
+            setTimeout(() => resolve('timeout'), 800)
         );
 
         this._authPersistencePromise = Promise.race([persistencePromise, timeoutPromise])
