@@ -1155,3 +1155,8 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #causes-section .cause-tab-pane > .card table td { padding: 15px 25px !important; border-bottom: 1px solid var(--dx-border) !important; font-size: 13px !important; color: #283c50 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #causes-section .cause-tab-pane > .card table tbody tr:hover td { background: #f4f4f9 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #donation-recurring-agreements .dx-empty-note { padding: 20px 25px !important; margin: 0 !important; }
+
+/* Bytte mellom admin-sider (Innboks, Kontakter, Nyhetsbrev …) glir over uten blink, som i én app */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+.sidebar { view-transition-name: dx-sidebar; }
