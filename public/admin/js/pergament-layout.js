@@ -32,7 +32,17 @@
         return { title: text(titleEl), group: activeGroup() };
     }
 
+    // Meny-knappen (smal/full meny) flyttes ut i toppfeltet til venstre, som i Duralux-malen
+    function placeNavToggle() {
+        var t = document.getElementById('desktop-sidebar-toggle');
+        var sh = document.querySelector('.main-content > .main-header .section-header');
+        if (!t || !sh || t.parentElement === sh) return;
+        t.classList.add('dx-nav-toggle');
+        sh.insertBefore(t, sh.firstChild);
+    }
+
     function render() {
+        placeNavToggle();
         var header = document.querySelector('.main-header');
         var body = document.body;
         if (!header || !body || body.classList.contains('builder-active')) return;

@@ -31,7 +31,7 @@ const initAdminHeader = () => {
         if (toggleBtn) {
             const icon = toggleBtn.querySelector('.material-symbols-outlined');
             if (icon) {
-                icon.textContent = isMini ? 'menu' : 'menu_open';
+                icon.textContent = isMini ? 'arrow_forward' : 'menu_open';
             }
             const title = isMini ? 'Vis full meny (tekst og ikoner)' : 'Smal meny (kun ikoner)';
             toggleBtn.setAttribute('title', title);
@@ -49,7 +49,7 @@ const initAdminHeader = () => {
             toggleBtn.id = 'desktop-sidebar-toggle';
             toggleBtn.type = 'button';
             toggleBtn.className = 'desktop-sidebar-toggle-btn';
-            toggleBtn.innerHTML = `<span class="material-symbols-outlined">${isMiniStored ? 'menu' : 'menu_open'}</span>`;
+            toggleBtn.innerHTML = `<span class="material-symbols-outlined">${isMiniStored ? 'arrow_forward' : 'menu_open'}</span>`;
             const title = isMiniStored ? 'Vis full meny (tekst og ikoner)' : 'Smal meny (kun ikoner)';
             toggleBtn.setAttribute('title', title);
             toggleBtn.setAttribute('aria-label', title);
