@@ -976,3 +976,12 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-m
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-mini-table .dx-share .dx-progress { flex: 1 1 auto; margin: 0; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-mini-table .dx-share span { font: 600 12px/1 var(--dx-font); color: var(--dx-muted); width: 40px; text-align: right; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-empty-note { padding: 25px; margin: 0; font: 500 13px/1.4 var(--dx-font); color: var(--dx-muted); }
+
+/* Innstillingssider: egen meny til venstre (malens settings-*), innholdet til høyre */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #content-area > .section-content.active.dx-settings-page { display: grid !important; grid-template-columns: 260px minmax(0, 1fr) !important; column-gap: 24px !important; row-gap: 24px !important; align-items: start !important; align-content: start !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-settings-page > :not(.dx-settings-nav) { grid-column: 2 !important; min-width: 0 !important; margin-top: 0 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-settings-page > .dx-settings-nav { grid-column: 1 !important; grid-row: 1 / span 60 !important; position: sticky; top: 170px; align-self: start !important; padding: 10px 0 15px !important; margin: 0 !important; background: var(--dx-surface) !important; border-radius: 10px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-settings-nav-head { padding: 12px 25px 10px; font: 700 10px/1 var(--dx-font); text-transform: uppercase; letter-spacing: .06em; color: var(--dx-muted); }
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-donut-center { display: flex !important; flex-direction: column !important; }

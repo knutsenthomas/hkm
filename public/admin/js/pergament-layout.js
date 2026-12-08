@@ -84,6 +84,45 @@
         if (w2 && !w2.children.length) w2.remove();
     }
 
+    // Innstillingssidene får en egen meny til venstre, som malens settings-sider
+    // (Generelt, SEO, e-post …). Menyen bare klikker på de vanlige lenkene i sidemenyen.
+    var SETTINGS_PAGES = [
+        ['settings', 'Generelt', 'settings'],
+        ['design', 'Design og logo', 'palette'],
+        ['seo', 'SEO og meta', 'search'],
+        ['integrations', 'Integrasjoner', 'hub'],
+        ['automation', 'Automatisering', 'auto_awesome'],
+        ['app', 'HKM-appen', 'smartphone']
+    ];
+    function placeSettingsNav() {
+        var active = document.querySelector('#content-area > .section-content.active');
+        var id = active && active.id ? active.id.replace(/-section$/, '') : '';
+        var isSettings = SETTINGS_PAGES.some(function (p) { return p[0] === id; });
+        document.querySelectorAll('.dx-settings-nav').forEach(function (n) { if (!active || n.parentNode !== active || !isSettings) n.remove(); });
+        document.querySelectorAll('.section-content.dx-settings-page').forEach(function (sec) { if (sec !== active || !isSettings) sec.classList.remove('dx-settings-page'); });
+        if (!isSettings || window.innerWidth < 1025) return;
+        active.classList.add('dx-settings-page');
+        var nav = active.querySelector(':scope > .dx-settings-nav');
+        if (!nav) {
+            nav = document.createElement('nav');
+            nav.className = 'dx-settings-nav card';
+            nav.setAttribute('aria-label', 'Innstillinger');
+            nav.innerHTML = '<div class="dx-settings-nav-head">Innstillinger</div>' + SETTINGS_PAGES.map(function (p) {
+                var exists = document.querySelector('.sidebar .nav-link[data-section="' + p[0] + '"]') || p[0] === 'settings';
+                if (!exists) return '';
+                return '<button type="button" class="dx-app-link' + (p[0] === id ? ' is-active' : '') + '" data-go="' + p[0] + '"' + (p[0] === id ? ' aria-current="page"' : '') + '>' +
+                    '<span class="material-symbols-outlined" aria-hidden="true">' + p[2] + '</span><span class="dx-app-link-text">' + p[1] + '</span></button>';
+            }).join('');
+            nav.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-go]');
+                if (!b) return;
+                var link = document.querySelector('.sidebar .nav-link[data-section="' + b.getAttribute('data-go') + '"]');
+                if (link) link.click(); else location.hash = b.getAttribute('data-go');
+            });
+            active.insertBefore(nav, active.firstChild);
+        }
+    }
+
     function render() {
         placeNavToggle();
         var header = document.querySelector('.main-header');
@@ -119,6 +158,7 @@
         if (crumbs.innerHTML !== html) crumbs.innerHTML = html;
         placeTools(head);
         placeSectionTools(head);
+        placeSettingsNav();
 
         // Handlinger til høyre i sidelinjen (malen har datovelger/filter der). På Oversikt kopieres
         // knappene fra hilsen-blokken; de bruker onclick-attributter, så kopiene virker likt.
