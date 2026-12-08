@@ -1058,7 +1058,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
           widgetsHtml += `
                     <div class="stat-card modern" data-id="${id}">
-                        <div class="stat-label">${w.label}</div>
+                        <div class="stat-label">${w.label.toUpperCase()}</div>
                         <div class="stat-value">${value}</div>
                         ${trend}
                     </div>

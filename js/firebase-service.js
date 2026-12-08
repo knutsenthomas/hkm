@@ -513,24 +513,29 @@ class FirebaseService {
         if (this._authPersistencePromise) return this._authPersistencePromise;
 
         const localPersistence = firebase?.auth?.Auth?.Persistence?.LOCAL;
+        const sessionPersistence = firebase?.auth?.Auth?.Persistence?.SESSION;
         if (!localPersistence) return false;
 
-        // Innloggingen skal alltid huskes (LOCAL, som er standard i nettleseren).
-        // Tidligere byttet vi til SESSION hvis LOCAL brukte mer enn 800 ms. Det skjer
-        // lett ved første sidelasting (treg IndexedDB, Safari, mobil), og da ble
-        // innloggingen flyttet til sessionStorage og glemt når fanen ble lukket.
-        // Nå venter vi høyst 800 ms, men bytter aldri bort fra LOCAL.
-        const persistencePromise = this.auth.setPersistence(localPersistence)
-            .then(() => true)
-            .catch((err) => {
-                console.warn("[FirebaseService] LOCAL auth persistence failed:", err);
-                return false;
-            });
-        const timeoutPromise = new Promise((resolve) =>
-            setTimeout(() => resolve(false), 800)
+        const persistencePromise = this.auth.setPersistence(localPersistence);
+        const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error("Persistence timeout")), 800)
         );
 
-        this._authPersistencePromise = Promise.race([persistencePromise, timeoutPromise]);
+        this._authPersistencePromise = Promise.race([persistencePromise, timeoutPromise])
+            .then(() => true)
+            .catch((err) => {
+                console.warn("[FirebaseService] LOCAL auth persistence failed or timed out, trying SESSION:", err);
+                if (sessionPersistence) {
+                    const sessionPromise = this.auth.setPersistence(sessionPersistence);
+                    const sessionTimeout = new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error("Session persistence timeout")), 800)
+                    );
+                    return Promise.race([sessionPromise, sessionTimeout])
+                        .then(() => true)
+                        .catch(() => false);
+                }
+                return false;
+            });
 
         return this._authPersistencePromise;
     }
