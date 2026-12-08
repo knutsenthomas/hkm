@@ -721,3 +721,24 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-menu { right: 0 !important; left: auto !important; min-width: 200px !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .comm-subnav-row { margin-bottom: 24px !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .comm-subnav-row + .crm-content, html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-content { padding-top: 0 !important; margin-top: 0 !important; }
+/* Sidelinjen på smalere skjermer: brødsmulene krymper, knappene legger seg aldri oppå dem */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .pg-page-title { flex: 0 0 auto; white-space: nowrap; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .dx-crumbs { flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .dx-crumbs > * { flex: 0 0 auto; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .dx-crumbs > .dx-current { flex: 0 1 auto; min-width: 0; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head .dx-tools { flex: 0 0 auto; position: static !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head #contacts-tools { position: static !important; transform: none !important; width: auto !important; }
+@media (max-width: 1599px) {
+  /* Bare ikoner på de sjeldne knappene; «Ny kontakt» beholder teksten */
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head #contacts-tools .btn-outline > span:not(.material-symbols-outlined) { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head #contacts-tools .btn-outline { width: 40px !important; padding: 0 !important; }
+}
+@media (max-width: 1399px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .dx-crumbs { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .pg-page-title { border-right: 0 !important; }
+}
+/* Kommunikasjon-toppfeltet: bare profilbilde (som på de andre sidene), så fanene får plass */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body.crm-body .main-header .user-info-text { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body.crm-body .main-header .section-header-actions { flex: 0 0 auto !important; }
+}
