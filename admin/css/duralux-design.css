@@ -1366,3 +1366,22 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 /* ---------- Bunnmeny på mobil: aktiv knapp rommer hele teksten ---------- */
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4) body .mobile-bottom-nav .mobile-nav-item { padding: 6px 10px !important; min-width: 68px !important; height: auto !important; gap: 3px !important; border-radius: 12px !important; box-sizing: border-box !important; transform: none !important; justify-content: center !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4) body .mobile-bottom-nav .mobile-nav-item > span { margin: 0 !important; line-height: 1.2 !important; transform: none !important; }
+
+/* ---------- Kontrast: små tekster og merker (sjekket mot 4,5:1) ---------- */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .top-page-count { color: #a3531a !important; background: #fbf1e8 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .legend-description { color: #64748b !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .period-btn:not(.active) { color: #475569 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .platform-icon-circle { color: #283c50 !important; background: #eef0f3 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .badge-orange-gradient { background: #b5601f !important; background-image: none !important; color: #fff !important; }
+/* Mørke kort (merkevareprofil, app-synk) skal beholde mørk bakgrunn med hvit tekst */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body :is(.design-ui-brand-profile, .dx-dark-card) { background: #151a21 !important; background-image: none !important; color: #fff !important; border-color: #151a21 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .design-ui-brand-profile :is(h3, p, span, .design-ui-brand-profile-kicker) { color: rgba(255, 255, 255, .92) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-dark-card h3 { color: #fff !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-dark-card p { color: #cbd5e1 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.design-ui-preview-label, .design-ui-upload-card-hint) { color: #64748b !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.design-ui-preview-chip, .design-ui-preview-card-text) { color: #5b6470 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.automation-tab.active, .sub-tab-btn.active) { color: #a3531a !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.automation-tab, .sub-tab-btn):not(.active) { color: #475569 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .lang-tag { color: #fff !important; background: #475569 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.main-content, .crm-main) :is([style*="color: #94a3b8" i], [style*="color:#94a3b8" i]):not(:is(.dx-dark-card, .design-ui-brand-profile, [style*="#0f172a"], [style*="#1e293b"]) *) { color: #64748b !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .content-sidebar-head p { color: #64748b !important; }

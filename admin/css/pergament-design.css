@@ -661,7 +661,8 @@ html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item > .pg-quick-
 html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main .analytics-footer-section > *,
 html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main .analytics-footer-section > * > * { margin-top: 0 !important; }
 /* Gammel marineblå (#1B4965) byttes til HKM-farger */
-html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="background"][style*="1B4965" i] { background: var(--pg-accent) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content :is([style*="background: #1B4965" i], [style*="background:#1B4965" i], [style*="background-color: #1B4965" i], [style*="background-color:#1B4965" i]) { background: var(--pg-accent-strong, #b5601f) !important; color: #fff !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content :is([style*="background: rgba(27, 73, 101" i], [style*="background:rgba(27,73,101" i], [style*="background: rgba(27,73,101" i]) { background: #fbf1e8 !important; color: #a3531a !important; }
 html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="color: #1B4965" i],
 html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="color:#1B4965" i] { color: var(--pg-accent-text) !important; }
 html:not(#_pg)[data-workspace-design="unified"] { --admin-accent-color: var(--pg-accent); --admin-surface-muted: var(--pg-hover); --admin-text: var(--pg-text); }
