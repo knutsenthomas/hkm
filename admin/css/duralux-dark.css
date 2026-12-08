@@ -1686,3 +1686,8 @@ html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):no
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-initials { color: #e08f4f !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-switch { background: #343c49 !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-switch.is-on { background: #b5601f !important; }
+/* Innboks lesevisning: ingen mørk boks, mørk skillelinje, knapper på kortflaten */
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body #inbox-thread-view .email-view-container { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body #inbox-thread-view .email-sender-row { border-bottom-color: #2a313d !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body #inbox-thread-view .thread-action-buttons .btn { background: transparent !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body #inbox-thread-view .thread-action-buttons .btn:hover { background: #212833 !important; }
