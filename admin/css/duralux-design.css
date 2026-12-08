@@ -592,3 +592,119 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-o
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-ov .pg-pill.is-info { background: #fbf1e8; color: #8a4513; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-ov .pg-pill.is-success { background: #e7f6ec; color: #11683a; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-ov .pg-pill.is-warning { background: #fdf3d8; color: #7a4d00; }
+
+/* ======================================================================
+   Kontakter bygget etter malens kundeliste (customers.html)
+   ====================================================================== */
+/* Verktøyknapper i sidelinjen: firkantede ikonknapper med tynn ramme, primærknapp til slutt */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head .dx-tools { margin-left: auto; display: flex; align-items: center; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head #contacts-tools { display: flex !important; align-items: center !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; flex-wrap: nowrap !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #contacts-tools .btn-outline {
+  height: 40px !important; min-width: 40px !important; padding: 0 11px !important; border-radius: 3px !important; gap: 6px !important;
+  border: 1px solid #dcdee4 !important; background: var(--dx-surface) !important; color: #283c50 !important; box-shadow: none !important;
+  font: 700 11px/1 var(--dx-font) !important; text-transform: uppercase !important; letter-spacing: .5px !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #contacts-tools .btn-outline:hover { background: #eaebef !important; color: var(--dx-accent-strong) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #contacts-tools .btn-outline .material-symbols-outlined { font-size: 18px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #contacts-tools #add-contact-btn { height: 40px !important; padding: 0 16px !important; border-radius: 3px !important; gap: 8px !important; }
+
+/* Nøkkeltall som malens kort: firkantet ikonflate, etikett over stort tall */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 24px !important; margin: 0 0 24px !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+@media (max-width: 767px) { html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar { grid-template-columns: 1fr !important; gap: 12px !important; } }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-item {
+  display: flex !important; align-items: center !important; gap: 15px !important; padding: 25px !important; margin: 0 !important;
+  background: var(--dx-surface) !important; border: 0 !important; border-radius: 10px !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1) !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-icon {
+  width: 54px !important; height: 54px !important; min-width: 54px !important; border-radius: 5px !important;
+  background: var(--dx-surface) !important; border: 1px solid #dcdee4 !important; color: #283c50 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-icon .material-symbols-outlined { font-size: 22px !important; color: inherit !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-info { display: flex !important; flex-direction: column-reverse !important; gap: 2px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-label { font: 700 13px/1.3 var(--dx-font) !important; color: #283c50 !important; text-transform: none !important; letter-spacing: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-stats-bar .stat-value { font: 800 24px/1.2 var(--dx-font) !important; color: #283c50 !important; font-variant-numeric: tabular-nums; }
+
+/* Listekortet: «Vis 25 per side» og filtre til venstre, søk til høyre, som DataTables i malen */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-list-card { padding: 0 !important; overflow: hidden !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; flex-wrap: wrap !important; gap: 12px !important;
+  padding: 20px 30px !important; margin: 0 !important; border-bottom: 1px solid var(--dx-border) !important; background: transparent !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top .header-left-actions { display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; margin: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-length { display: inline-flex; align-items: center; gap: 8px; margin: 0; font: 500 13px/1 var(--dx-font); color: #283c50; white-space: nowrap; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top select {
+  height: 36px !important; min-height: 0 !important; padding: 0 30px 0 12px !important; width: auto !important; max-width: 240px;
+  border: 1px solid #dcdee4 !important; border-radius: 5px !important; background-color: var(--dx-surface) !important;
+  font: 500 13px/1 var(--dx-font) !important; color: #283c50 !important; text-transform: none !important; box-shadow: none !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top .search-box {
+  position: relative; display: flex !important; align-items: center !important; width: 260px !important; max-width: 100% !important; height: 36px !important; margin: 0 0 0 auto !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top .search-box .material-symbols-outlined { position: absolute !important; left: 12px !important; font-size: 16px !important; color: var(--dx-muted) !important; pointer-events: none; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contact-search {
+  width: 100% !important; height: 36px !important; padding: 0 12px 0 36px !important; border: 1px solid #dcdee4 !important; border-radius: 5px !important;
+  background: var(--dx-surface) !important; font: 500 13px/1 var(--dx-font) !important; color: #283c50 !important; box-shadow: none !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools { flex-basis: 100%; display: flex !important; gap: 8px; flex-wrap: wrap; }
+
+/* Tabellen */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-list-card .table-container { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table { width: 100% !important; border-collapse: collapse !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table thead th { background: transparent !important; position: static !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table tbody td { border-bottom: 1px solid var(--dx-border) !important; font: 500 13px/1.4 var(--dx-font) !important; color: #283c50 !important; white-space: nowrap; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-user { display: flex !important; align-items: center !important; gap: 12px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-user .avatar {
+  width: 36px !important; height: 36px !important; min-width: 36px !important; border-radius: 50% !important; font: 700 12px/1 var(--dx-font) !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  background: #fbf1e8 !important; color: #a3531a !important; border: 0 !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-user .name { font: 600 13px/1.3 var(--dx-font) !important; color: #283c50 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-user .sub { font: 500 12px/1.3 var(--dx-font) !important; color: var(--dx-muted) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .dx-email { color: #283c50; transition: color .3s ease; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table tr:hover .dx-email { color: var(--dx-accent-text); }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .badge { padding: 4px 10px !important; border-radius: 4px !important; font: 700 11px/1.2 var(--dx-font) !important; text-transform: none !important; letter-spacing: 0 !important; border: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .badge.status-member { background: #e7f6ec !important; color: #11683a !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .badge.status-guest { background: #f1f2f5 !important; color: #3d4b5c !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .badge.status-blocked { background: #fdecec !important; color: #a3271f !important; }
+/* Handlinger: øye og «…» som runde 30px-knapper med ramme */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-actions { display: flex !important; align-items: center !important; justify-content: flex-end !important; gap: 8px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table :is(.contact-view-btn, .contact-actions-btn) {
+  width: 30px !important; height: 30px !important; min-width: 30px !important; padding: 0 !important; border-radius: 50% !important;
+  border: 1px solid #dcdee4 !important; background: var(--dx-surface) !important; color: #283c50 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; opacity: 1 !important; visibility: visible !important;
+  transition: all .3s ease !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table :is(.contact-view-btn, .contact-actions-btn):hover { background: #eaebef !important; color: var(--dx-accent-strong) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table :is(.contact-view-btn, .contact-actions-btn) .material-symbols-outlined { font-size: 15px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-menu {
+  border: 1px solid var(--dx-border) !important; border-radius: 10px !important; box-shadow: 0 10px 24px 0 rgba(62, 57, 107, .18) !important; padding: 10px 0 !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-actions.open .contact-row-menu { animation: dx-fadein .4s ease-in-out both; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-menu-item {
+  margin: 3px 10px !important; width: calc(100% - 20px) !important; padding: 10px 15px !important; border-radius: 5px !important; font: 500 13px/1.3 var(--dx-font) !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-menu-item:hover { background: #eaebef !important; }
+
+/* Bunnlinje: «Viser 1 til 25 av N» og sideknapper */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 20px 30px; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-bottom[hidden] { display: none; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-info { font: 500 13px/1.3 var(--dx-font); color: var(--dx-muted); }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-pages { display: flex; align-items: center; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn {
+  min-width: 34px !important; height: 34px !important; padding: 0 8px !important; margin-left: -1px !important; border: 1px solid #ecedf4 !important; border-radius: 0 !important;
+  background: var(--dx-surface) !important; color: #283c50 !important; font: 600 12px/1 var(--dx-font) !important; box-shadow: none !important; text-transform: none !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer; transition: all .3s ease;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn:first-child { border-radius: 5px 0 0 5px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn:last-child { border-radius: 0 5px 5px 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn:hover:not(:disabled):not(.is-active) { background: #eaebef !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn.is-active { background: var(--dx-accent-strong) !important; border-color: var(--dx-accent-strong) !important; color: #fff !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn:disabled { color: #b8bec7 !important; cursor: default; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-btn .material-symbols-outlined { font-size: 16px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-gap { padding: 0 8px; color: var(--dx-muted); }
