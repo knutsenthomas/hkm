@@ -469,3 +469,117 @@ html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-chip-va
 @media (max-width: 1024px) {
   html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-title { font-size: 26px !important; }
 }
+
+/* =====================================================================
+ * Profesjonell finish (CRM-designregler, 8. desember 2026)
+ * 1. Én typeskala: sidetittel 28, seksjon 18, brødtekst 14, etiketter 12–13.
+ * 2. Tall med faste sifferbredder (tabular-nums) så kolonner står rett.
+ * 3. Tettere tabeller: stille topprad, én tynn skillelinje, ingen rutenett,
+ *    lys markering ved pekeren, topprad som blir stående ved rulling.
+ * 4. Fargen brukes sparsomt: terrakotta bare på primærhandling og aktiv meny,
+ *    ikoner ellers i dempet grå. Primærknapp i mørkere terrakotta (#b5601f)
+ *    så hvit tekst får kontrast 4,5:1.
+ * 5. Samme oppbygning på alle kort og knapper: like høyder, hjørner og avstander.
+ * ===================================================================== */
+html:not(#_pg)[data-workspace-design="unified"] {
+  --pg-accent-strong: #b5601f;
+  --pg-accent-strong-hover: #9a4f17;
+}
+
+/* 1. Typeskala */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main, #view-container) { font-size: 14px; line-height: 1.5; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-page-head .pg-page-title,
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section .overview-hero-title,
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-title { font-size: 28px !important; line-height: 1.2 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-page-head .pg-page-subtitle,
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section .overview-hero-text,
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-quote { font-size: 15px !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main, #view-container) :is(.card, .design-ui-panel, .content-card, .settings-card, .dashboard-card) :is(h2, h3, .card-title, .design-ui-panel-title) {
+  font-size: 16px !important; font-weight: 700 !important; letter-spacing: -.01em !important; line-height: 1.35 !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.dashboard-col-header, .section-header-row) :is(h2, h3, h4) { font-size: 18px !important; }
+
+/* 2. Tall */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-value, .bento-stat-value, td, .metric-value, .kpi-value, .stat-number) {
+  font-variant-numeric: tabular-nums;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card .stat-value { font-size: 28px !important; font-weight: 700 !important; line-height: 1.15 !important; }
+
+/* 3. Tabeller */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) table { border-collapse: collapse; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) table :is(th, thead td) {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--pg-surface) !important;
+  color: var(--pg-muted) !important;
+  font-size: 12px !important; font-weight: 600 !important; letter-spacing: .04em !important;
+  padding-top: 10px !important; padding-bottom: 10px !important;
+  border-bottom: 1px solid var(--pg-border) !important; white-space: nowrap;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) table tbody td {
+  padding-top: 12px !important; padding-bottom: 12px !important;
+  font-size: 14px !important; color: var(--pg-text);
+  border-bottom: 1px solid var(--pg-border) !important; border-left: 0 !important; border-right: 0 !important;
+  background-image: none !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) table tbody tr:nth-child(even) > td { background-color: transparent; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) table tbody tr:last-child > td { border-bottom: 0 !important; }
+
+/* 4. Fargebruk: dempede ikoner, terrakotta bare der det betyr noe */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.dashboard-col-header, .section-header-row) :is(.material-symbols-outlined, svg) { color: var(--pg-muted) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary),
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section .overview-hero-action {
+  background: var(--pg-accent-strong) !important; border-color: var(--pg-accent-strong) !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary):hover,
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section .overview-hero-action:hover {
+  background: var(--pg-accent-strong-hover) !important; border-color: var(--pg-accent-strong-hover) !important;
+}
+
+/* 5. Knapper, felt og kort med samme mål */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(.btn-primary, .btn-secondary, .btn.primary, .btn.secondary, .btn-outline, .primary-btn, .secondary-btn) {
+  min-height: 40px; padding-left: 16px !important; padding-right: 16px !important;
+  border-radius: 10px !important; font-size: 14px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+  box-shadow: none !important; transform: none !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section :is(.overview-hero-action, .overview-hero-action-secondary) { min-height: 40px; border-radius: 10px !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(input[type="text"], input[type="email"], input[type="search"], input[type="number"], input[type="url"], input[type="tel"], input[type="date"], input:not([type]), select):not(.ql-editor) {
+  min-height: 40px; border-radius: 10px !important; font-size: 14px !important; background-color: var(--pg-surface);
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) textarea { border-radius: 10px !important; font-size: 14px !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(label, .form-label, .field-label) { font-size: 13px !important; font-weight: 600 !important; color: var(--pg-text); }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-card, .card, .dashboard-card, .widget-card, .content-card, .settings-card, .design-ui-panel, .bento-stat-card) {
+  box-shadow: none !important; transform: none !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern { padding: 18px 20px !important; min-height: 0 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.badge, .status-badge, .tag, .pill):not(.nav-badge) {
+  border-radius: 999px !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; padding: 3px 10px !important;
+}
+
+/* Menyen: litt tettere og roligere */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .nav-link { min-height: 38px !important; font-size: 14px !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .nav-link :is(.material-symbols-outlined, svg) { font-size: 20px !important; }
+
+/* Min side: statistikk-kort med samme oppbygning */
+html:not(#_pg)[data-workspace-design="unified"] body .bento-stat-card {
+  background: var(--pg-surface) !important; background-image: none !important; border: 1px solid var(--pg-border) !important; border-radius: var(--pg-radius) !important;
+}
+
+/* KPI-kort: etikett, tall og trend tett sammen (samme oppbygning på alle) */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern {
+  display: grid !important; grid-template-columns: 1fr auto !important; grid-template-rows: auto auto !important;
+  align-content: start !important; align-items: end !important; column-gap: 12px !important; row-gap: 6px !important; height: auto !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern > .stat-label { grid-column: 1 / -1 !important; margin: 0 !important; min-height: 0 !important; height: auto !important; padding: 0 !important; line-height: 1.4 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern > .stat-value { grid-column: 1 !important; margin: 0 !important; display: flex; align-items: center; gap: 8px; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern > :not(.stat-label):not(.stat-value) { grid-column: 2 !important; margin: 0 0 4px !important; position: static !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.stats-grid, .dashboard-stats-grid, .overview-stats-grid) { gap: 16px !important; }
+
+/* Mobil: to KPI-kort i bredden og sekundærknappene på én rad */
+@media (max-width: 640px) {
+  html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .hkm-widgets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .hkm-widgets-grid .stat-card.modern { padding: 14px !important; }
+  html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .hkm-widgets-grid .stat-card .stat-value { font-size: 22px !important; }
+  html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .hkm-widgets-grid .stat-card.modern > :not(.stat-label):not(.stat-value) { grid-column: 1 / -1 !important; }
+  html:not(#_pg)[data-workspace-design="unified"] body #overview-section .hero-actions-container { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
+  html:not(#_pg)[data-workspace-design="unified"] body #overview-section .hero-actions-container > .overview-hero-action-secondary { flex: 1 1 0 !important; min-width: 0 !important; padding: 8px !important; font-size: 13px !important; white-space: nowrap; }
+}
