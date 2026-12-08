@@ -122,8 +122,8 @@
     <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/admin-meldinger.html","/admin/admin-kommunikasjon.html","/admin/admin-segmenter.html","/admin/admin-nyhetsbrev.html?section=newsletter"],"eagerness":"eager"}]}</script>
     <link rel="stylesheet" href="css/comm.css?v=20261118_10">
     <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
-    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261208_10">
-    <script src="/admin/js/pergament-layout.js?v=20261208_7" defer></script>
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261208_11">
+    <script src="/admin/js/pergament-layout.js?v=20261208_8" defer></script>
 </head>
 
 <body class="crm-body">
@@ -369,22 +369,31 @@
                 </div>
 
                 <!-- Contacts Section -->
-                <div class="contacts-grid card modern">
-                    <div class="table-header">
+                <div class="contacts-grid card modern dx-list-card">
+                    <div class="table-header dx-table-top">
                         <div class="header-left-actions">
+                            <label class="dx-length" for="contacts-page-size">Vis
+                                <select id="contacts-page-size" aria-label="Kontakter per side">
+                                    <option value="10">10</option>
+                                    <option value="25" selected>25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                                per side
+                            </label>
                             <select class="view-selector">
                                 <option>Alle kontakter (0)</option>
                                 <option>Nye kontakter</option>
                                 <option>Givere</option>
                             </select>
-                            <div class="search-box">
-                                <span class="material-symbols-outlined">search</span>
-                                <input type="text" id="contact-search" placeholder="Søk...">
-                            </div>
                             <select id="contact-tag-filter" class="form-control tag-filter-select">
                                 <option value="ALL">Alle etiketter</option>
                                 <option value="__NO_TAGS__">Uten etikett</option>
                             </select>
+                        </div>
+                        <div class="search-box">
+                            <span class="material-symbols-outlined">search</span>
+                            <input type="text" id="contact-search" placeholder="Søk i kontakter">
                         </div>
                         <div class="header-right-actions" id="contacts-tools">
                             <button class="btn btn-outline" id="filter-contacts-btn" type="button" title="Filtrer kontakter" style="display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px;">
@@ -429,6 +438,7 @@
                             </tbody>
                         </table>
                     </div>
+                    <div class="dx-table-bottom" id="contacts-pager" hidden></div>
                 </div>
             </div>
         </main>
@@ -697,7 +707,7 @@
     <script type="module" src="js/admin-header.js?v=20261208_2"></script>
     <script type="module" src="js/comm-tabs.js?v=20261118_4"></script>
     <script type="module" src="js/todo-drawer.js?v=20260616_V1"></script>
-    <script type="module" src="js/crm.js?v=20261118_1"></script>
+    <script type="module" src="js/crm.js?v=20261208_1"></script>
     
 </body>
 

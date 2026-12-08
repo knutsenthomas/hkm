@@ -13,6 +13,8 @@ class CRMManager {
         this.editingContactId = null;
         this.openContactMenuId = null;
         this.searchQuery = '';
+        this.page = 1;
+        this.pageSize = parseInt(localStorage.getItem('hkm_contacts_page_size') || '25', 10) || 25;
         this.statusFilter = 'ALL';
         this.tagFilter = 'ALL';
         this.viewPreset = localStorage.getItem('hkm_crm_view_preset') || 'standard';
@@ -102,6 +104,18 @@ class CRMManager {
         const selectAll = document.getElementById('select-all-contacts');
         if (selectAll) {
             selectAll.onchange = (e) => this.toggleSelectAll(e.target.checked);
+        }
+
+        // Antall per side, som «Show entries» i Duralux-malen
+        const pageSizeSel = document.getElementById('contacts-page-size');
+        if (pageSizeSel) {
+            pageSizeSel.value = String(this.pageSize);
+            pageSizeSel.onchange = (e) => {
+                this.pageSize = parseInt(e.target.value, 10) || 25;
+                localStorage.setItem('hkm_contacts_page_size', String(this.pageSize));
+                this.page = 1;
+                this.renderTable();
+            };
         }
 
         const manageViewBtn = document.getElementById('manage-view-btn');
@@ -211,6 +225,13 @@ class CRMManager {
         if (crmToolConfirm) {
             crmToolConfirm.addEventListener('click', () => this.confirmCrmToolDialog());
         }
+
+        document.querySelectorAll('.contact-view-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                this.openDrawer(btn.dataset.id);
+            };
+        });
 
         document.querySelectorAll('.contact-actions-btn').forEach(btn => {
             btn.onclick = (e) => {
@@ -409,11 +430,20 @@ class CRMManager {
                 emptyMsg = `Ingen kontakter matchet de valgte filtrene.<br><button type="button" class="btn btn-outline" style="margin-top: 12px; padding: 6px 14px; font-size: 13px; cursor: pointer;" onclick="if(window.crmSystem) window.crmSystem.resetAllFilters();">Nullstill alle filtre</button>`;
             }
             tableBody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 40px; color: #64748b;">${emptyMsg}</td></tr>`;
+            this.renderPager(0, 0, 0, 1);
             this.applyViewPreset();
             return;
         }
 
-        tableBody.innerHTML = this.filteredContacts.map(contact => {
+        const total = this.filteredContacts.length;
+        const pageSize = this.pageSize || 25;
+        const pageCount = Math.max(1, Math.ceil(total / pageSize));
+        this.page = Math.min(Math.max(1, this.page || 1), pageCount);
+        const startIdx = (this.page - 1) * pageSize;
+        const pageContacts = this.filteredContacts.slice(startIdx, startIdx + pageSize);
+        this.renderPager(total, startIdx, pageContacts.length, pageCount);
+
+        tableBody.innerHTML = pageContacts.map(contact => {
             let firstName = contact.firstName || '';
             let lastName = contact.lastName || '';
             let fullName = `${firstName} ${lastName}`.trim();
@@ -470,7 +500,7 @@ class CRMManager {
                             </div>
                         </div>
                     </td>
-                    <td class="open-drawer-trigger">${safeEmail}</td>
+                    <td class="open-drawer-trigger"><span class="dx-email">${safeEmail}</span></td>
                     <td class="open-drawer-trigger">${safePhone}</td>
                     <td class="open-drawer-trigger"><span class="badge ${statusClass}">${safeStatus}</span></td>
                     <td class="open-drawer-trigger">
@@ -481,6 +511,9 @@ class CRMManager {
                     <td class="open-drawer-trigger">${safeLastActivity}</td>
                     <td class="col-actions">
                         <div class="contact-row-actions ${isMenuOpen ? 'open' : ''}">
+                            <button class="btn-icon contact-view-btn" type="button" data-id="${safeId}" title="Vis kontakt" aria-label="Vis ${safeName}">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
                             <button class="btn-icon contact-actions-btn" type="button" data-id="${safeId}" aria-haspopup="menu" aria-expanded="${isMenuOpen ? 'true' : 'false'}" title="Radhandlinger">
                                 <span class="material-symbols-outlined">more_horiz</span>
                             </button>
@@ -554,6 +587,38 @@ class CRMManager {
 
         this.applyViewPreset();
         this.updateSortHeaderUI();
+    }
+
+    renderPager(total, startIdx, shown, pageCount) {
+        const pager = document.getElementById('contacts-pager');
+        if (!pager) return;
+        if (!total) { pager.hidden = true; pager.innerHTML = ''; return; }
+        pager.hidden = false;
+        const page = this.page;
+        const nums = [];
+        for (let i = 1; i <= pageCount; i++) {
+            if (i === 1 || i === pageCount || Math.abs(i - page) <= 1) nums.push(i);
+            else if (nums[nums.length - 1] !== '…') nums.push('…');
+        }
+        const btn = (label, target, opts = {}) => `<button type="button" class="dx-page-btn${opts.active ? ' is-active' : ''}" data-page="${target}" ${opts.disabled ? 'disabled' : ''} ${opts.aria ? `aria-label="${opts.aria}"` : ''}${opts.active ? ' aria-current="page"' : ''}>${label}</button>`;
+        pager.innerHTML = `
+            <div class="dx-page-info">Viser ${(startIdx + 1).toLocaleString('no-NO')} til ${(startIdx + shown).toLocaleString('no-NO')} av ${total.toLocaleString('no-NO')} kontakter</div>
+            <div class="dx-pages">
+                ${btn('<span class="material-symbols-outlined">chevron_left</span>', page - 1, { disabled: page <= 1, aria: 'Forrige side' })}
+                ${nums.map((n) => (n === '…' ? '<span class="dx-page-gap">…</span>' : btn(n, n, { active: n === page }))).join('')}
+                ${btn('<span class="material-symbols-outlined">chevron_right</span>', page + 1, { disabled: page >= pageCount, aria: 'Neste side' })}
+            </div>`;
+        pager.querySelectorAll('.dx-page-btn').forEach((b) => {
+            b.onclick = () => {
+                const target = parseInt(b.dataset.page, 10);
+                if (!Number.isFinite(target)) return;
+                this.page = target;
+                this.renderTable();
+                document.querySelector('.contacts-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            };
+        });
+        const selectAll = document.getElementById('select-all-contacts');
+        if (selectAll) selectAll.checked = false;
     }
 
     getStatusClass(status) {
@@ -630,6 +695,7 @@ class CRMManager {
     }
 
     applyCurrentFiltersAndSearch() {
+        this.page = 1;
         const q = this.searchQuery.trim().toLowerCase();
         const normalizedFilter = this.normalizeStatusFilter(this.statusFilter);
         const selectedTag = (this.tagFilter || 'ALL').trim();
@@ -3113,7 +3179,7 @@ class CRMManager {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
         const newCount = this.contacts.filter(c => {
-            const created = c.createdAt ? new Date(c.createdAt) : null;
+            const created = c.createdAt ? (c.createdAt.toDate ? c.createdAt.toDate() : new Date(c.createdAt)) : null;
             return created && created > thirtyDaysAgo;
         }).length;
 

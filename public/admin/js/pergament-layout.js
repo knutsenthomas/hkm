@@ -41,6 +41,22 @@
         sh.insertBefore(t, sh.firstChild);
     }
 
+    // Kontakter: verktøyknappene står til høyre i sidelinjen på PC, som i malens kundeliste.
+    // Knappene flyttes (ikke kopieres), så alle klikk virker som før; på mobil står de i kortet.
+    function placeTools(head) {
+        var tools = document.getElementById('contacts-tools');
+        if (!tools) return;
+        if (!tools.__dxHome) { tools.__dxHome = document.createComment('contacts-tools'); tools.parentNode.insertBefore(tools.__dxHome, tools); }
+        var homeMark = tools.__dxHome;
+        if (head && window.innerWidth >= 1025) {
+            var w = head.querySelector('.dx-tools');
+            if (!w) { w = document.createElement('div'); w.className = 'dx-tools'; head.appendChild(w); }
+            if (tools.parentNode !== w) w.appendChild(tools);
+        } else if (homeMark.parentNode && tools.previousSibling !== homeMark) {
+            homeMark.parentNode.insertBefore(tools, homeMark.nextSibling);
+        }
+    }
+
     function render() {
         placeNavToggle();
         var header = document.querySelector('.main-header');
@@ -55,7 +71,7 @@
         var head = document.querySelector('.pg-page-head.dx-page-head');
         document.querySelectorAll('.pg-page-head:not(.dx-page-head)').forEach(function (el) { el.remove(); });
         body.classList.toggle('pg-has-head', !skip);
-        if (skip) { if (head) head.remove(); return; }
+        if (skip) { placeTools(null); if (head) head.remove(); return; }
 
         if (!head) {
             head = document.createElement('div');
@@ -74,6 +90,7 @@
         var html = parts.join('<span class="dx-sep" aria-hidden="true">›</span>');
         var crumbs = head.querySelector('.dx-crumbs');
         if (crumbs.innerHTML !== html) crumbs.innerHTML = html;
+        placeTools(head);
 
         // Handlinger til høyre i sidelinjen (malen har datovelger/filter der). På Oversikt kopieres
         // knappene fra hilsen-blokken; de bruker onclick-attributter, så kopiene virker likt.
@@ -236,6 +253,7 @@
         if (area) new MutationObserver(schedule).observe(area, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
         new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         window.addEventListener('hashchange', schedule);
+        window.addEventListener('resize', schedule);
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
