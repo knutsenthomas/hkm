@@ -1432,3 +1432,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 /* Ikonknapper i toppfeltet: ingen sirkel ved hover (som Duralux), ikonet blir terrakotta */
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener, .desktop-sidebar-toggle-btn, .dx-nav-toggle):is(:hover, :focus-visible) { background: transparent !important; box-shadow: none !important; color: var(--dx-accent-text) !important; transform: none !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener, .desktop-sidebar-toggle-btn, .dx-nav-toggle):is(:hover, :focus-visible) .material-symbols-outlined { color: inherit !important; }
+/* Ett søk og like toppfelt på alle sider: på PC er «Hopp til» søket, så forstørrelsesglasset skjules der (vises fortsatt på mobil) */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .main-header #global-search-opener { display: none !important; }
+}

@@ -1604,3 +1604,7 @@ html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):no
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result :is(.search-result-meta, small) { color: #a9b0ba !important; }
 /* Toppfeltets ikonknapper: som Duralux, ingen sirkel ved hover, bare terrakotta ikon */
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6):not(#_dk7) body .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener, .user-profile-link, .desktop-sidebar-toggle-btn, .dx-nav-toggle):is(:hover, :focus-visible) { background: transparent !important; box-shadow: none !important; color: #e08f4f !important; }
+/* Lasteplassholdere (skjelett) i mørk modus: dempet grå puls, aldri hvit */
+@keyframes dx-skel-dark { 0%, 100% { background-color: #262d38; } 50% { background-color: #2f3743; } }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.skeleton, [class*="skeleton-"], [class*="-skeleton"], .shimmer, .dx-skel-row span, .dx-skel-card span, .dx-skel-table span, .loading-placeholder, .placeholder-line) { background: #262d38 !important; background-image: none !important; animation: dx-skel-dark 1.5s ease-in-out infinite !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-skel-card, .dx-skel-table) { background: #1a1f27 !important; box-shadow: none !important; }
