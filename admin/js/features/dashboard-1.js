@@ -588,6 +588,33 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       });
     },
 
+    async _pgFillNextEventFromCalendar() {
+      // Arrangementer kommer ofte fra Google Kalender; hent neste derfra når samlingen er tom.
+      try {
+        const integrations = (await firebaseService.getPageContent("settings_integrations")) || {};
+        const gcal = integrations.googleCalendar || {};
+        if (!gcal.apiKey || !gcal.calendarId) return;
+        const now = new Date();
+        const end = new Date();
+        end.setMonth(now.getMonth() + 3);
+        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(gcal.calendarId)}/events?key=${encodeURIComponent(gcal.apiKey)}&timeMin=${now.toISOString()}&timeMax=${end.toISOString()}&orderBy=startTime&singleEvents=true&maxResults=1`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const ev = Array.isArray(data?.items) ? data.items[0] : null;
+        const start = ev ? Date.parse(ev.start?.dateTime || ev.start?.date || "") : NaN;
+        const el = document.getElementById("pg-today-event");
+        if (!ev || !el || Number.isNaN(start)) return;
+        el.classList.add("is-on");
+        const v = el.querySelector(".pg-today-value");
+        const h = el.querySelector(".pg-today-hint");
+        if (v) v.textContent = new Date(start).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+        if (h) h.textContent = ev.summary || "Arrangement";
+      } catch (e) {
+        /* Neste arrangement er bare et hint på oversikten. */
+      }
+    },
+
     async renderOverview() {
       const section = document.getElementById("overview-section");
       if (!section) return;
@@ -1209,6 +1236,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
           action: "if(window.handleSectionSwitch){window.handleSectionSwitch('blog')}",
         },
         {
+          id: "pg-today-event",
           icon: "event",
           label: "Neste arrangement",
           value: pgNextEvent
@@ -1509,6 +1537,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                 </div>
             </div>
         `;
+      if (!pgNextEvent) this._pgFillNextEventFromCalendar();
       // Initialize supporting systems
       this._initOverviewRealtimeSubscriptions();
       this.initWidgetConfig();
