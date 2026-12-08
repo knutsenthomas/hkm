@@ -742,3 +742,20 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-p
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body.crm-body .main-header .user-info-text { display: none !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body.crm-body .main-header .section-header-actions { flex: 0 0 auto !important; }
 }
+
+/* Smal skjerm (under 1025px): verktøyknappene blir en kompakt rad i kortet, ikke stablede knapper i full bredde */
+@media (max-width: 1024px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-main > .dx-page-head { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools {
+    flex: 1 1 100% !important; width: 100% !important; display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+    justify-content: flex-end !important; align-items: center !important; gap: 8px !important; margin: 4px 0 0 !important; padding: 0 !important;
+  }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > button,
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > .btn {
+    flex: 0 0 auto !important; width: auto !important; min-width: 40px !important; max-width: none !important; height: 40px !important; min-height: 40px !important;
+    padding: 0 12px !important; margin: 0 !important; border-radius: 4px !important;
+  }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > .btn-outline { width: 40px !important; padding: 0 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > .btn-outline > span:not(.material-symbols-outlined):not(.svg-icon-name) { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > #add-contact-btn { padding: 0 16px !important; gap: 8px !important; }
+}
