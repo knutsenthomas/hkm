@@ -356,8 +356,63 @@
         }
     }
 
+    // Sikring: hvis admin-header.js ikke har kjørt (siden ble hentet fra «tilbake»-hurtigbufferen
+    // eller lastingen stoppet), vises den lagrede menyen med fungerende grupper, og siden lastes
+    // på nytt én gang så toppfeltet også kommer tilbake.
+    function bindRestoredGroups() {
+        var nav = document.querySelector('.sidebar .sidebar-nav');
+        if (!nav || nav.__dxRestoredClicks) return;
+        nav.__dxRestoredClicks = true;
+        nav.addEventListener('click', function (e) {
+            if (nav.getAttribute('data-hkm-normalized') === '1') return;
+            var t = e.target.closest && e.target.closest('.dx-group-toggle');
+            if (!t) return;
+            e.preventDefault();
+            var li = t.closest('.nxl-hasmenu');
+            var sub = li && li.querySelector(':scope > .nxl-submenu');
+            if (!sub) return;
+            var open = !li.classList.contains('nxl-trigger');
+            li.classList.toggle('nxl-trigger', open);
+            t.setAttribute('aria-expanded', open ? 'true' : 'false');
+            sub.style.height = '';
+            sub.style.display = open ? 'block' : 'none';
+        });
+    }
+    function headerMissing() {
+        if (document.body.classList.contains('minside-body')) return false;
+        if (!document.querySelector('.sidebar .sidebar-nav')) return false;
+        if (!document.querySelector('script[src*="admin-header"]') && !document.querySelector('script[type="module"][src*="/assets/"]')) return false;
+        return !window.__HKMAdminHeaderInitialized;
+    }
+    function healOnce() {
+        if (!headerMissing() || document.visibilityState === 'hidden') return;
+        var key = 'hkm_dx_heal:' + location.pathname;
+        var last = 0;
+        try { last = Number(sessionStorage.getItem(key) || 0); } catch (e) { return; }
+        if (Date.now() - last < 60000) return;
+        try { sessionStorage.setItem(key, String(Date.now())); } catch (e) { return; }
+        location.reload();
+    }
+    function ensureNav() {
+        var nav = document.querySelector('.sidebar .sidebar-nav');
+        if (!nav || document.body.classList.contains('minside-body')) return;
+        if (nav.getAttribute('data-hkm-normalized') !== '1' && !nav.querySelector('[data-dx-group]')) {
+            try { restoreSidebar(); } catch (e) { /* kun visning */ }
+        }
+        bindRestoredGroups();
+    }
+
     function start() {
         try { restoreSidebar(); } catch (e) { /* kun visning */ }
+        try { bindRestoredGroups(); } catch (e) { /* kun visning */ }
+        setTimeout(ensureNav, 1500);
+        // Firebase-skriptene er lastet, men admin-modulen har ikke startet: last siden på nytt én gang.
+        setTimeout(function () { if (window.firebase) healOnce(); }, 8000);
+        window.addEventListener('pageshow', function (ev) {
+            if (!ev.persisted) return;
+            ensureNav();
+            setTimeout(healOnce, 1500);
+        });
         try { minsideNav(); } catch (e) { /* kun visning */ }
         schedule();
         try { addTrigger(); } catch (e) { /* kun visning */ }
