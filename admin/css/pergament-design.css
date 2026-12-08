@@ -1043,3 +1043,32 @@ html:not(#_pg):not(#_pg2) button.pg-sort {
 html:not(#_pg):not(#_pg2) button.pg-sort:hover { color: var(--pg-text); background: none; transform: none; }
 html:not(#_pg) .pg-sort .material-symbols-outlined { font-size: 16px; }
 html:not(#_pg) th[aria-sort="ascending"] .pg-sort, html:not(#_pg) th[aria-sort="descending"] .pg-sort { color: var(--pg-text); }
+
+/* Oversikt: «Trenger deg i dag» (Attio Home-mønster) */
+html:not(#_pg) section.pg-today {
+    padding: 16px 20px 20px; margin: 0; background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius);
+}
+html:not(#_pg) .pg-today-title { margin: 0 0 12px; font: 600 16px/1.3 var(--pg-font); color: var(--pg-text); }
+html:not(#_pg) .pg-today-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+html:not(#_pg):not(#_pg2) button.pg-today-item {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+    width: 100%; height: auto; min-height: 64px; margin: 0; padding: 12px; text-align: left; cursor: pointer;
+    border: 1px solid var(--pg-border); border-radius: 10px; background: var(--pg-surface); box-shadow: none;
+    font-family: var(--pg-font); color: var(--pg-text); text-transform: none; letter-spacing: 0;
+}
+html:not(#_pg):not(#_pg2) button.pg-today-item:hover { border-color: var(--pg-accent); background: var(--pg-surface); transform: none; }
+html:not(#_pg) .pg-today-icon {
+    width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: var(--pg-bg); color: var(--pg-muted); font-size: 20px;
+}
+html:not(#_pg) .pg-today-item.is-on .pg-today-icon { background: var(--pg-tint); color: var(--pg-accent); }
+html:not(#_pg) .pg-today-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html:not(#_pg) .pg-today-label { font-size: 13px; font-weight: 500; color: var(--pg-text); }
+html:not(#_pg) .pg-today-hint { font-size: 12px; color: var(--pg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not(#_pg) .pg-today-value { font: 600 20px/1 var(--pg-font); font-variant-numeric: tabular-nums; color: var(--pg-muted); }
+html:not(#_pg) .pg-today-item.is-on .pg-today-value { color: var(--pg-text); }
+html:not(#_pg) .pg-today-list { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (min-width: 1280px) { html:not(#_pg) .pg-today-list { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+html:not(#_pg):not(#_pg2) button.pg-today-item { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; }
+html:not(#_pg) .pg-today-icon { width: 32px; height: 32px; font-size: 18px; }
+html:not(#_pg) .pg-today-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
