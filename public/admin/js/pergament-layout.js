@@ -27,7 +27,7 @@
     function pageTitle(header) {
         // Kommunikasjon-sidene har faner i toppfeltet: bruk den aktive fanen.
         var tab = header.querySelector('.comm-header-tabs a.active, .comm-header-tabs [aria-current="page"]');
-        if (tab) return { title: text(tab), group: 'Kommunikasjon' };
+        if (tab) return { title: text(tab).replace(/\s*\d+$/, ''), group: 'Kommunikasjon' };
         var titleEl = document.getElementById('dashboard-main-header-title') || header.querySelector('.section-title');
         return { title: text(titleEl), group: activeGroup() };
     }
