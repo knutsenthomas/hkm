@@ -67,6 +67,19 @@
         var html = parts.join('<span class="dx-sep" aria-hidden="true">›</span>');
         var crumbs = head.querySelector('.dx-crumbs');
         if (crumbs.innerHTML !== html) crumbs.innerHTML = html;
+
+        // Handlinger til høyre i sidelinjen (malen har datovelger/filter der). På Oversikt kopieres
+        // knappene fra hilsen-blokken; de bruker onclick-attributter, så kopiene virker likt.
+        var src = document.querySelector('#overview-section.active .pg-ov-head-actions');
+        var actions = head.querySelector('.dx-actions');
+        var sig = src ? src.innerHTML.length + ':' + src.children.length : '';
+        if (!src) { if (actions) actions.remove(); return; }
+        if (!actions) { actions = document.createElement('div'); actions.className = 'dx-actions'; head.appendChild(actions); }
+        if (actions.getAttribute('data-sig') !== sig) {
+            actions.innerHTML = '';
+            for (var i = 0; i < src.children.length; i++) actions.appendChild(src.children[i].cloneNode(true));
+            actions.setAttribute('data-sig', sig);
+        }
     }
 
 
@@ -195,7 +208,7 @@
         var header = document.querySelector('.main-header');
         if (header) new MutationObserver(schedule).observe(header, { childList: true, subtree: true, characterData: true });
         var area = document.getElementById('content-area') || document.getElementById('view-container');
-        if (area) new MutationObserver(schedule).observe(area, { attributes: true, attributeFilter: ['class'], subtree: true });
+        if (area) new MutationObserver(schedule).observe(area, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
         new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
         window.addEventListener('hashchange', schedule);
     }
