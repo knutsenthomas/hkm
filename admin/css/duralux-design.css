@@ -842,3 +842,8 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-c
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-coll .dx-td-empty { text-align: center !important; padding: 48px 25px !important; color: var(--dx-muted) !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-coll .dx-td-empty.is-error { color: #b42318 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-coll .table-container { overflow-x: auto !important; }
+/* Knapper som koden skjuler med style="display:none" skal forbli skjult, selv om andre lag tvinger flex */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.btn, button)[style*="display:none"], html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.btn, button)[style*="display: none"] { display: none !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-coll .pg-cell-status .pg-pills { flex-wrap: nowrap !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-coll .pg-cell-status { white-space: nowrap; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-podcast .pg-cell-main .dx-clamp { max-width: 420px; }
