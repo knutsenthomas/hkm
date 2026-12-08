@@ -8,7 +8,9 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
       section.setAttribute("data-rendered", "true");
 
       section.innerHTML = `
-            <div class="podcast-toolbar" style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; align-items:center; min-width:0; max-width:100%; margin-top: 4px; padding-top: 8px; margin-bottom:16px;">
+            <div class="dx-coll dx-podcast">
+            <div class="dx-row dx-coll-stats" id="podcast-stats"></div>
+            <div class="podcast-toolbar pg-coll-actions" data-dx-tools>
                 <button class="btn btn-secondary" id="toggle-podcast-settings-btn" type="button" style="display:inline-flex; align-items:center; gap:6px;">
                     <span class="material-symbols-outlined">settings</span>
                     Innstillinger
@@ -63,34 +65,40 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
                 </div>
             </div>
 
-            <div class="podcast-management-grid" style="display: grid; grid-template-columns: 1fr; gap: 24px;">
-                <!-- Main Episode List -->
-                <div class="card kinetic-card" style="padding: 0; overflow: hidden; border-radius: 20px; background: white; border: 1px solid #f1f5f9; box-shadow: 0 4px 20px rgba(0,0,0,0.04);">
-                    <div class="table-container full-bleed">
-                        <table class="crm-table podcast-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 80px; padding-left: 24px;">Bilde</th>
-                                    <th>Episode</th>
-                                    <th>Dato</th>
-                                    <th>AI-Status</th>
-                                    <th class="col-actions" style="text-align:right; padding-right:24px;">Handlinger</th>
-                                </tr>
-                            </thead>
-                            <tbody id="podcast-episodes-list">
-                                <tr>
-                                    <td colspan="5" style="text-align:center; padding: 60px 0;">
-                                        <div class="loader" style="margin:0 auto;"></div>
-                                        <p style="margin-top: 16px; color: #64748b; font-weight: 500;">Henter episoder fra RSS-feed...</p>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+            <div class="card dx-card dx-list-card pg-coll-card">
+                <div class="dx-table-top dx-coll-top">
+                    <label class="dx-perpage">Vis <select id="podcast-page-size" aria-label="Antall per side">${[10, 25, 50, 100].map((n) => `<option value="${n}"${n === (Number(localStorage.getItem("hkm_coll_page_size")) || 25) ? " selected" : ""}>${n}</option>`).join("")}</select> per side</label>
+                    <label class="pg-coll-search">
+                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                        <input type="search" id="podcast-search" placeholder="Søk i episoder" aria-label="Søk i episoder" autocomplete="off">
+                    </label>
                 </div>
+                <div class="table-container full-bleed">
+                    <table class="crm-table podcast-table pg-coll-table">
+                        <thead>
+                            <tr>
+                                <th>Episode</th>
+                                <th>Dato</th>
+                                <th>Status</th>
+                                <th class="col-actions"><span class="sr-only">Handlinger</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="podcast-episodes-list">
+                            <tr><td colspan="4" class="dx-td-empty"><div class="loader"></div><p>Henter episoder fra RSS-feed...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="dx-table-bottom" id="podcast-pager" hidden></div>
+            </div>
             </div>
         `;
 
+      const dxRefilter = () => { this._podPage = 1; this._dxPodcastFilter(); };
+      document.getElementById("podcast-search")?.addEventListener("input", dxRefilter);
+      document.getElementById("podcast-page-size")?.addEventListener("change", (e) => {
+        try { localStorage.setItem("hkm_coll_page_size", String(Number(e.target.value) || 25)); } catch (err) {}
+        dxRefilter();
+      });
       this.loadPodcastEpisodes();
       this.loadPodcastSettings();
       this.loadPodcastOverrides();
@@ -134,6 +142,72 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
       });
     },
 
+    // Nøkkeltall over episodelisten, talt fra radene som faktisk vises (ingen anslag)
+    _dxPodcastStats() {
+      const el = document.getElementById("podcast-stats");
+      const rows = Array.from(document.querySelectorAll("#podcast-episodes-list tr.pg-row"));
+      if (!el) return;
+      if (!rows.length) { el.innerHTML = ""; return; }
+      const n = rows.length;
+      const c = (k) => rows.filter((r) => r.dataset[k] === "1").length;
+      const pct = (v) => Math.round((v / n) * 100);
+      const defs = [
+        ["podcasts", "Episoder", n, null],
+        ["description", "Med tekst", c("tx"), "success"],
+        ["auto_awesome", "Med AI-oppsummering", c("ai"), null],
+        ["translate", "Oversatt", c("tr"), "success"],
+      ];
+      el.innerHTML = defs.map(([icon, label, v, tone]) => `
+            <div class="dx-col dx-col-3"><div class="card dx-card dx-stat dx-stat-sm">
+                <div class="dx-stat-top"><div class="dx-stat-main">
+                    <div class="dx-avatar dx-avatar-lg"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span></div>
+                    <div><div class="dx-stat-value">${v}</div><h3 class="dx-stat-title">${label}</h3></div>
+                </div></div>
+                <div class="dx-stat-foot">
+                    <div class="dx-stat-foot-row"><span class="dx-stat-foot-label">Andel av episodene</span><span class="dx-stat-foot-right"><span class="dx-stat-pct">${pct(v)} %</span></span></div>
+                    <div class="dx-progress"><div class="dx-progress-bar${tone ? ` is-${tone}` : ""}" style="width:${pct(v)}%"></div></div>
+                </div>
+            </div></div>`).join("");
+    },
+
+    _dxPodcastFilter() {
+      const rows = Array.from(document.querySelectorAll("#podcast-episodes-list tr.pg-row"));
+      const pager = document.getElementById("podcast-pager");
+      if (!rows.length) { if (pager) pager.hidden = true; return; }
+      const q = (document.getElementById("podcast-search")?.value || "").trim().toLowerCase();
+      let size = 25;
+      try { size = Number(localStorage.getItem("hkm_coll_page_size")) || 25; } catch (e) {}
+      const hits = rows.filter((r) => !q || (r.dataset.search || "").includes(q));
+      rows.forEach((r) => { r.hidden = true; });
+      const pages = Math.max(1, Math.ceil(hits.length / size));
+      const page = Math.min(Math.max(1, this._podPage || 1), pages);
+      this._podPage = page;
+      const start = (page - 1) * size;
+      hits.slice(start, start + size).forEach((r) => { r.hidden = false; });
+      if (!pager) return;
+      if (!hits.length) { pager.hidden = false; pager.innerHTML = '<span class="dx-page-info">Ingen treff.</span>'; return; }
+      let nums = "";
+      for (let i = 1; i <= pages; i++) {
+        if (pages > 7 && i !== 1 && i !== pages && Math.abs(i - page) > 1) {
+          if (!nums.endsWith("…</span>")) nums += '<span class="dx-page-gap">…</span>';
+          continue;
+        }
+        nums += `<button type="button" class="dx-page-btn${i === page ? " is-active" : ""}" data-page="${i}"${i === page ? ' aria-current="page"' : ""}>${i}</button>`;
+      }
+      pager.innerHTML = `<span class="dx-page-info">Viser ${start + 1} til ${Math.min(start + size, hits.length)} av ${hits.length}</span>
+        <nav class="dx-pages" aria-label="Sider">
+          <button type="button" class="dx-page-btn" data-page="${page - 1}" aria-label="Forrige side"${page === 1 ? " disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+          ${nums}
+          <button type="button" class="dx-page-btn" data-page="${page + 1}" aria-label="Neste side"${page === pages ? " disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+        </nav>`;
+      pager.hidden = false;
+      pager.querySelectorAll("button[data-page]").forEach((b) => b.addEventListener("click", () => {
+        this._podPage = Number(b.dataset.page) || 1;
+        this._dxPodcastFilter();
+        pager.closest(".pg-coll-card")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }));
+    },
+
     async loadPodcastEpisodes() {
       const listBody = document.getElementById("podcast-episodes-list");
       if (!listBody) return;
@@ -154,7 +228,7 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
 
         // 3. Render list
         if (episodes.length === 0) {
-          listBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: #64748b;">Ingen episoder funnet i feeden.</td></tr>`;
+          listBody.innerHTML = `<tr><td colspan="4" class="dx-td-empty">Ingen episoder funnet i feeden.</td></tr>`;
           return;
         }
 
@@ -180,58 +254,38 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
             const dateStr = this._formatPodcastDateForDisplay(ep.date);
             const imageUrl = ep.imageUrl || "";
 
+            const pillHtml = (tone, icon, label) =>
+              `<span class="cms-pill pg-pill pg-pill--${tone}"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span>${label}</span>`;
+            const tr = translationStats.level;
+            const cleanDesc = (() => {
+              const tmp = document.createElement("div");
+              tmp.innerHTML = summary || ep.description || "";
+              return (tmp.textContent || tmp.innerText || "").trim().substring(0, 160);
+            })();
+            const searchText = this.escapeHtml(`${title} ${cleanDesc}`.toLowerCase());
             return `
-                    <tr data-episode-id="${id}" style="transition: background 0.2s;">
-                        <td style="padding-left: 24px; min-width: 70px;">
-                            <div style="width: 54px; height: 54px; border-radius: 12px; overflow: hidden; background: #f1f5f9; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                ${
-                                  imageUrl
-                                    ? `<img src="${imageUrl}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=\\'material-symbols-outlined\\' style=\\'font-size:24px;color:#94a3b8\\'>mic</span>'">`
-                                    : `<span class="material-symbols-outlined" style="font-size: 24px; color: #94a3b8;">mic</span>`
-                                }
+                    <tr class="pg-row" data-episode-id="${id}" data-search="${searchText}" data-tx="${hasTranscript ? 1 : 0}" data-ai="${hasSummary ? 1 : 0}" data-tr="${tr === "ok" ? 1 : 0}">
+                        <td class="pg-cell-main">
+                            <div class="pg-row-item">
+                                ${imageUrl
+                                  ? `<img class="pg-row-thumb" src="${this.escapeHtml(imageUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\'pg-row-thumb pg-row-thumb--empty\'><span class=\'material-symbols-outlined\'>mic</span></div>'">`
+                                  : '<div class="pg-row-thumb pg-row-thumb--empty"><span class="material-symbols-outlined" aria-hidden="true">mic</span></div>'}
+                                <div class="pg-row-text">
+                                    <button type="button" class="pg-row-title" onclick="window.adminManager.openPodcastTranscriptEditorById('${id}')">${this.escapeHtml(title)}</button>
+                                    <div class="pg-row-sub dx-clamp">${this.escapeHtml(cleanDesc)}${cleanDesc ? "…" : ""}</div>
+                                </div>
                             </div>
                         </td>
-                        <td style="min-width: 240px; max-width: 400px;">
-                            <div style="font-weight: 700; color: #1e293b; font-size: 15px; margin-bottom: 4px; line-height: 1.3;">${this.escapeHtml(title)}</div>
-                            <div style="font-size: 13px; color: #64748b; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4;">
-                                ${(() => {
-                                  const raw = summary || ep.description || "";
-                                  const tmp = document.createElement("div");
-                                  tmp.innerHTML = raw;
-                                  const cleanText = (
-                                    tmp.textContent ||
-                                    tmp.innerText ||
-                                    ""
-                                  ).trim();
-                                  return this.escapeHtml(
-                                    cleanText.substring(0, 160),
-                                  );
-                                })()}...
-                            </div>
-                        </td>
-                        <td style="min-width: 100px;">
-                            <div style="font-size: 13px; font-weight: 500; color: #64748b; white-space: nowrap;">${dateStr}</div>
-                        </td>
-                        <td style="min-width: 240px;">
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;">
-                                <span class="podcast-status-badge" style="background: ${hasTranscript ? "#dcfce7" : "#f1f5f9"}; color: ${hasTranscript ? "#166534" : "#64748b"}; border: 1px solid ${hasTranscript ? "#bbf7d0" : "#e2e8f0"}; white-space: nowrap; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; min-height: 32px !important; padding: 4px 12px !important; font-size: 12px !important; font-weight: 800 !important;">
-                                    <span class="material-symbols-outlined podcast-status-icon" style="font-size: 16px !important; width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; flex: 0 0 16px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important; margin: 0 !important; padding: 0 !important;">${hasTranscript ? "check_circle" : "hourglass_empty"}</span>
-                                    TEKST
-                                </span>
-                                <span class="podcast-status-badge" style="background: ${hasSummary ? "#eff6ff" : "#f1f5f9"}; color: ${hasSummary ? "#1e40af" : "#64748b"}; border: 1px solid ${hasSummary ? "#bfdbfe" : "#e2e8f0"}; white-space: nowrap; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; min-height: 32px !important; padding: 4px 12px !important; font-size: 12px !important; font-weight: 800 !important;">
-                                    <span class="material-symbols-outlined podcast-status-icon" style="font-size: 16px !important; width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; flex: 0 0 16px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important; margin: 0 !important; padding: 0 !important;">${hasSummary ? "auto_awesome" : "hourglass_empty"}</span>
-                                    AI
-                                </span>
-                                <span class="podcast-status-badge" style="background: ${translationStats.level === "ok" ? "#eff6ff" : translationStats.level === "stale" ? "#fff7ed" : translationStats.level === "partial" ? "#fffbeb" : "#f8fafc"}; color: ${translationStats.level === "ok" ? "#1e40af" : translationStats.level === "stale" ? "#c2410c" : translationStats.level === "partial" ? "#92400e" : "#94a3b8"}; border: 1px solid ${translationStats.level === "ok" ? "#bfdbfe" : translationStats.level === "stale" ? "#fdba74" : translationStats.level === "partial" ? "#fde68a" : "#e2e8f0"}; white-space: nowrap; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; min-height: 32px !important; padding: 4px 12px !important; font-size: 12px !important; font-weight: 800 !important;">
-                                    <span class="material-symbols-outlined podcast-status-icon" style="font-size: 16px !important; width: 16px !important; height: 16px !important; min-width: 16px !important; min-height: 16px !important; flex: 0 0 16px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; line-height: 1 !important; margin: 0 !important; padding: 0 !important;">${translationStats.level === "ok" ? "translate" : translationStats.level === "stale" ? "sync_problem" : "language"}</span>
-                                    ${translationStats.level === "ok" ? "OVERSATT" : translationStats.level === "stale" ? "UTDATERT" : translationStats.level === "partial" ? "DELVIS" : "IKKE OVERSATT"}
-                                </span>
-                            </div>
-                        </td>
-                        <td style="text-align:right; padding-right:24px; min-width: 80px;">
-                            <div style="display:flex; gap:8px; justify-content:flex-end;">
-                                <button class="btn-icon-round" onclick="window.adminManager.openPodcastTranscriptEditorById('${id}')" title="Rediger tekst">
-                                    <span class="material-symbols-outlined">edit</span>
+                        <td class="pg-cell-date">${dateStr}</td>
+                        <td class="pg-cell-status"><div class="pg-pills">
+                            ${hasTranscript ? pillHtml("success", "check_circle", "Tekst") : pillHtml("muted", "hourglass_empty", "Tekst mangler")}
+                            ${hasSummary ? pillHtml("info", "auto_awesome", "AI") : pillHtml("muted", "hourglass_empty", "AI mangler")}
+                            ${tr === "ok" ? pillHtml("info", "translate", "Oversatt") : tr === "stale" ? pillHtml("warning", "sync_problem", "Utdatert") : tr === "partial" ? pillHtml("amber", "language", "Delvis") : pillHtml("muted", "language", "Ikke oversatt")}
+                        </div></td>
+                        <td class="pg-cell-actions">
+                            <div class="pg-row-actions">
+                                <button type="button" class="dx-icon-btn" onclick="window.adminManager.openPodcastTranscriptEditorById('${id}')" title="Rediger tekst" aria-label="Rediger tekst">
+                                    <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                                 </button>
                             </div>
                         </td>
@@ -252,9 +306,12 @@ export function createPodcastMethods({ firebaseService, adminUtils, showErrorUI 
         );
         if (totalEl) totalEl.textContent = totalCount;
         if (transcribedEl) transcribedEl.textContent = transcribedCount;
+        this._dxPodcastStats();
+        this._podPage = 1;
+        this._dxPodcastFilter();
       } catch (error) {
         console.error("Error loading podcast episodes:", error);
-        listBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color: #ef4444;">Kunne ikke laste episoder: ${error.message}</td></tr>`;
+        listBody.innerHTML = `<tr><td colspan="4" class="dx-td-empty is-error">Kunne ikke laste episoder: ${this.escapeHtml(error.message || "")}</td></tr>`;
       }
     },
 
