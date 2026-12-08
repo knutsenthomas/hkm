@@ -46,20 +46,6 @@
     <script type="module" src="../js/firebase-service.js?v=2026.05.10.1"></script>
     <script type="module" src="../js/content-manager.js?v=2026.05.10.8"></script>
 
-    <!-- Loader Safety Net -->
-    <script>
-        (function() {
-            // Safety net: Remove loading screen if CMS fails to initialize within 4 seconds
-            setTimeout(function() {
-                if (document.body && document.body.classList.contains('cms-loading')) {
-                    console.warn('CMS loading timeout - forcing visibility');
-                    document.body.classList.remove('cms-loading');
-                    var loader = document.getElementById('loader-wrapper');
-                    if (loader) loader.style.display = 'none';
-                }
-            }, 4000);
-        })();
-    </script>
     <link rel="icon" type="image/png" href="/img/logo-hkm.png">
 
     <link rel="preload" href="../css/search-v2.css?v=1.0.3" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="../css/search-v2.css?v=1.0.3"></noscript>
@@ -88,7 +74,7 @@
     <link rel="alternate" hreflang="x-default" href="https://hiskingdomministry.no/faste">
 </head>
 
-<body class="header-dark-start cms-loading">
+<body class="header-dark-start">
     <!-- Header -->
     <header class="header fixed top-0 left-0 w-full z-[10001] transition-all duration-300" id="header">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-[100px] transition-all duration-300"
@@ -385,14 +371,14 @@
         <a href="/en/teaching/fasting" class="fst-btn fst-btn-light">Learn about fasting</a>
       </div>
       <div class="fst-count" id="fst-count" data-start="2027-01-04" data-days="21" aria-live="polite">
-        <div class="fst-count-main">
+        <div class="fst-count-main" hidden>
           <span class="fst-count-label" id="fst-count-label">We start in</span>
           <span class="fst-count-row"><span class="fst-count-num" id="fst-count-num">–</span><span class="fst-count-unit" id="fst-count-unit">days</span></span>
         </div>
         <div class="fst-count-side">
-          <div class="fst-days" id="fst-days" aria-hidden="true"></div>
+          <div class="fst-days" id="fst-days" aria-hidden="true" hidden></div>
           <div class="fst-meta">
-            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>January 4–24</span>
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span><time datetime="2027-01-04">January 4</time>–<time datetime="2027-01-24">24, 2027</time></span></span>
             <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>About 10 min a day</span>
           </div>
         </div>
@@ -572,6 +558,8 @@
             else if (i === done) d.className = 'is-today';
             dots.appendChild(d);
         }
+        label.closest('.fst-count-main').hidden = false;
+        dots.hidden = false;
     })();
     </script>
 
