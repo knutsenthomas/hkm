@@ -1593,3 +1593,9 @@ html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):no
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.chart-card-subtitle) { color: #a9b0ba !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .ov-event-date-badge { background: #262d38 !important; color: #f3f4f6 !important; border-color: #2a313d !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .ov-event-date-badge * { color: inherit !important; }
+/* Søkeresultater fra «Søk i alt innhold» */
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result { background: #1f252e !important; border-color: #2a313d !important; color: #c3c8cf !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result:hover { background: #262d38 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result-icon { background: #262d38 !important; color: #c3c8cf !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result :is(h3, h4, .search-result-title, strong) { color: #f3f4f6 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .search-result :is(.search-result-meta, small) { color: #a9b0ba !important; }
