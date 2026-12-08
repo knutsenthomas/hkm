@@ -1136,7 +1136,8 @@ const initAdminHeader = () => {
                 const nextTheme = active === 'dark' ? 'light' : 'dark';
                 
                 document.documentElement.setAttribute('data-theme', nextTheme);
-                localStorage.setItem('hkm_theme', nextTheme);
+                // Samme som enheten bruker: slett valget, så følger siden systemets mørk modus igjen
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches === (nextTheme === 'dark')) localStorage.removeItem('hkm_theme'); else localStorage.setItem('hkm_theme', nextTheme);
                 
                 const icon = themeToggle.querySelector('.theme-toggle-icon');
                 if (icon) {

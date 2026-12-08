@@ -1310,7 +1310,8 @@ class MinSideManager {
             const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('hkm_theme', newTheme);
+            // Samme som enheten bruker: slett valget, så følger siden systemets mørk modus igjen
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches === (newTheme === 'dark')) localStorage.removeItem('hkm_theme'); else localStorage.setItem('hkm_theme', newTheme);
             updateIcon();
         });
     }
