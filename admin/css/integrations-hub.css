@@ -1,0 +1,183 @@
+/* Integrasjoner i Hub-oppsett: søk + filter, tjenester som rolige rader i to kolonner,
+   og innstillingene for én tjeneste i et panel fra høyre (#ix-drawer ligger rett under body).
+   Prefikset html:not(#_ix):not(#_ix2) slår studio-design sine id-tunge knappe- og kortregler. */
+
+html:not(#_ix) #integrations-section {
+  --ix-accent: var(--workspace-accent, #d17d39);
+  --ix-accent-dark: var(--workspace-accent-dark, #bd4f2a);
+  --ix-tint: #fbf1e8;
+  --ix-text: #0f172a;
+  --ix-muted: #64748b;
+  --ix-faint: #94a3b8;
+  --ix-border: #e2e8f0;
+  --ix-soft: #f1f5f9;
+  --ix-white: #fff;
+}
+html:not(#_ix) #ix-drawer {
+  --ix-accent: var(--workspace-accent, #d17d39);
+  --ix-accent-dark: var(--workspace-accent-dark, #bd4f2a);
+  --ix-tint: #fbf1e8;
+  --ix-text: #0f172a;
+  --ix-muted: #64748b;
+  --ix-faint: #94a3b8;
+  --ix-border: #e2e8f0;
+  --ix-soft: #f1f5f9;
+  --ix-white: #fff;
+  --ix-bg: #f8fafc;
+}
+html[data-theme="dark"]:not(#_ix) #integrations-section,
+html[data-theme="dark"]:not(#_ix) #ix-drawer {
+  --ix-tint: #3a2a1d;
+  --ix-text: #f1f5f9;
+  --ix-muted: #94a3b8;
+  --ix-faint: #64748b;
+  --ix-border: #334155;
+  --ix-soft: #1e293b;
+  --ix-white: #0f172a;
+  --ix-bg: #111827;
+}
+
+#integrations-section .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Oversikten */
+#integrations-section .ix { display: grid; align-content: start; gap: 34px; max-width: 1180px; padding: 4px 0 40px; color: var(--ix-text); }
+#integrations-section .ix-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#integrations-section .ix-search { position: relative; flex: 1 1 320px; margin: 0; }
+#integrations-section .ix-search > .material-symbols-outlined { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--ix-muted); pointer-events: none; }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-search input {
+  width: 100%; margin: 0; min-height: 44px; padding: 0 14px 0 44px; border-radius: 11px;
+  background: var(--ix-soft) !important; border: 1px solid transparent !important; box-shadow: none !important;
+  font-size: 14px; color: var(--ix-text);
+}
+html:not(#_ix):not(#_ix2) #integrations-section .ix-search input:focus { background: var(--ix-white) !important; border-color: var(--ix-border) !important; outline: none; }
+
+#integrations-section .ix-segments { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--ix-soft); }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-segments button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border-radius: 9px !important;
+  border: 1px solid transparent !important; background: transparent !important; box-shadow: none !important;
+  font-size: 13px; font-weight: 600; color: var(--ix-muted) !important; cursor: pointer; transform: none !important;
+}
+#integrations-section .ix-segments button span { font-size: 11px; color: var(--ix-faint); font-variant-numeric: tabular-nums; }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-segments button[aria-pressed="true"] {
+  background: var(--ix-white) !important; color: var(--ix-text) !important; border-color: var(--ix-border) !important; box-shadow: 0 1px 2px #0f172a0f !important;
+}
+
+#integrations-section .ix-section { margin: 0; padding: 0; min-height: 0; background: none; }
+#integrations-section .ix-section[hidden], #integrations-section .ix-row[hidden], #integrations-section .ix-empty[hidden] { display: none !important; }
+#integrations-section .ix-section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+#integrations-section .ix-section-head h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.2px; color: var(--ix-text); }
+#integrations-section .ix-section-head span { font-size: 12px; color: var(--ix-faint); font-variant-numeric: tabular-nums; }
+#integrations-section .ix-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+#integrations-section .ix-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ix-border); }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-row-main {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; margin: 0;
+  text-align: left; cursor: pointer; background: transparent !important; border: 0 !important; box-shadow: none !important;
+  border-radius: 0 !important; color: inherit !important; font: inherit; transform: none !important;
+}
+#integrations-section .ix-row-text { min-width: 0; display: grid; gap: 3px; }
+#integrations-section .ix-row-text strong { font-size: 14px; font-weight: 650; color: var(--ix-text); }
+#integrations-section .ix-row-text small { font-size: 13px; color: var(--ix-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#integrations-section .ix-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--ix-faint); }
+#integrations-section .ix-row-main:hover strong,
+#integrations-section .ix-row.is-active strong { color: var(--ix-accent-dark); }
+#integrations-section .ix-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
+#integrations-section .ix-dot.is-ok { background: #17a36b; }
+#integrations-section .ix-dot.is-attention { background: #e0a020; }
+#integrations-section .ix-dot.is-loading { background: #e2e8f0; }
+#integrations-section .ix-row-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#integrations-section .ix-row-actions [hidden] { display: none !important; }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-action {
+  min-height: 36px; padding: 0 14px; border-radius: 9px !important; font-size: 13px; font-weight: 650;
+  background: var(--ix-soft) !important; color: var(--ix-text) !important; border: 0 !important; box-shadow: none !important;
+  cursor: pointer; white-space: nowrap; transform: none !important;
+}
+html:not(#_ix):not(#_ix2) #integrations-section .ix-action:hover { background: var(--ix-border) !important; }
+html:not(#_ix):not(#_ix2) #integrations-section .ix-more {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 9px !important;
+  color: var(--ix-muted) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; cursor: pointer; transform: none !important;
+}
+html:not(#_ix):not(#_ix2) #integrations-section .ix-more:hover { background: var(--ix-soft) !important; color: var(--ix-text) !important; }
+#integrations-section .ix-more .material-symbols-outlined { font-size: 20px; }
+#integrations-section .ix-empty { margin: 0; padding: 28px 0; color: var(--ix-muted); font-size: 13px; }
+
+/* Tjenesteikoner (samme rolige tinter som Hub) */
+.ix-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; color: var(--ix-accent, #d17d39); background: var(--ix-tint, #fbf1e8); }
+.ix-icon .material-symbols-outlined { font-size: 21px; }
+.ix-icon-youtube { background: #fdecef; color: #d23a55; }
+.ix-icon-podcast { background: #fbf1e8; color: #c46a2b; }
+.ix-icon-gcal { background: #edf4ff; color: #4280d4; }
+.ix-icon-ga { background: #fff4e2; color: #bd7412; }
+.ix-icon-gtasks { background: #e9f8f3; color: #20886b; }
+.ix-icon-ai { background: #f0edfc; color: #8064c2; }
+.ix-icon-app { background: #edf5f2; color: #318166; }
+html[data-theme="dark"] .ix-icon { background: #1e293b; }
+
+/* Panelet fra høyre */
+html.ix-drawer-open, html.ix-drawer-open body { overflow: hidden; }
+#ix-drawer[hidden] { display: none !important; }
+#ix-drawer { position: fixed; inset: 0; z-index: 12500; display: flex; justify-content: flex-end; background: #0f172a59; animation: ix-fade .15s ease-out; font-family: inherit; }
+#ix-drawer .ix-panel { width: min(640px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--ix-bg); box-shadow: -12px 0 40px #0f172a2e; outline: none; animation: ix-slide .2s ease-out; color: var(--ix-text); }
+#ix-drawer .ix-panel > header { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid var(--ix-border); background: var(--ix-white); }
+#ix-drawer .ix-panel > header > div { flex: 1; min-width: 0; }
+#ix-drawer .ix-panel > header h3 { margin: 0; font-size: 17px; font-weight: 750; color: var(--ix-text); }
+#ix-drawer .ix-panel > header p { margin: 2px 0 0; font-size: 12px; color: var(--ix-muted); }
+html:not(#_ix):not(#_ix2) #ix-drawer .ix-close {
+  display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--ix-border) !important;
+  border-radius: 9px !important; background: var(--ix-white) !important; color: var(--ix-text) !important; box-shadow: none !important; cursor: pointer; transform: none !important;
+}
+#ix-drawer .ix-close .material-symbols-outlined { font-size: 20px; }
+#ix-drawer .ix-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 24px 40px; overscroll-behavior: contain; }
+#ix-drawer .ix-detail[hidden] { display: none !important; }
+#ix-drawer .ix-detail { display: grid; gap: 16px; }
+
+#ix-drawer .ix-card { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--ix-border); border-radius: 16px; background: var(--ix-white); }
+#ix-drawer .ix-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+#ix-drawer .ix-card-head strong { font-weight: 650; color: var(--ix-text); }
+#ix-drawer .ix-card-head span { color: var(--ix-muted); font-size: 13px; }
+#ix-drawer .ix-lead { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ix-muted); }
+#ix-drawer .ix-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--ix-muted); }
+#ix-drawer .ix-hint:empty { display: none; }
+#ix-drawer .form-group { margin: 0; }
+#ix-drawer .form-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--ix-text); }
+html:not(#_ix):not(#_ix2) #ix-drawer .form-control {
+  width: 100%; min-height: 42px; padding: 10px 12px; border-radius: 10px !important; border: 1px solid var(--ix-border) !important;
+  background: var(--ix-white) !important; color: var(--ix-text) !important; font-size: 14px; box-shadow: none !important;
+}
+html:not(#_ix):not(#_ix2) #ix-drawer textarea.form-control { min-height: 120px; line-height: 1.5; resize: vertical; }
+html:not(#_ix):not(#_ix2) #ix-drawer .form-control:focus { border-color: var(--ix-accent) !important; box-shadow: 0 0 0 3px #d17d3926 !important; outline: none; }
+#ix-drawer .gcal-list:empty { display: none; }
+#ix-drawer .gcal-list { display: grid; gap: 8px; margin-bottom: 8px; }
+#ix-drawer .gcal-row { margin: 0 !important; }
+
+#ix-drawer .status-badge#gcal-status { font-size: 12px; font-weight: 650; padding: 4px 10px; border-radius: 7px; }
+
+#ix-drawer .ix-panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+html:not(#_ix):not(#_ix2) #ix-drawer :is(.btn-primary, .btn-secondary, .btn-outline, .btn) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 40px; padding: 0 16px;
+  border-radius: 10px !important; font-size: 14px; font-weight: 650; box-shadow: none !important; cursor: pointer; transform: none !important;
+}
+html:not(#_ix):not(#_ix2) #ix-drawer .btn-primary { background: var(--ix-accent) !important; color: #fff !important; border: 1px solid var(--ix-accent) !important; }
+html:not(#_ix):not(#_ix2) #ix-drawer .btn-primary:hover { background: var(--ix-accent-dark) !important; border-color: var(--ix-accent-dark) !important; }
+html:not(#_ix):not(#_ix2) #ix-drawer :is(.btn-secondary, .btn-outline) { background: var(--ix-white) !important; color: var(--ix-text) !important; border: 1px solid var(--ix-border) !important; }
+html:not(#_ix):not(#_ix2) #ix-drawer :is(.btn-secondary, .btn-outline):hover { background: var(--ix-soft) !important; }
+html:not(#_ix):not(#_ix2) #ix-drawer #add-gcal { width: 100%; }
+#ix-drawer .btn-primary .material-symbols-outlined, #ix-drawer .btn-outline .material-symbols-outlined { font-size: 18px; }
+#ix-drawer #integ-pwa-last-sync { color: var(--ix-accent-dark); }
+
+/* Google Tasks-kortet (React) inne i panelet: panelet har allerede tittel og status */
+#ix-drawer #google-tasks-integration-card > .card { margin: 0; border: 1px solid var(--ix-border); border-radius: 16px; box-shadow: none; background: var(--ix-white); }
+#ix-drawer #google-tasks-integration-card > .card > .card-header { display: none; }
+
+@keyframes ix-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ix-slide { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #ix-drawer, #ix-drawer .ix-panel { animation: none; } }
+@media (max-width: 1100px) { #integrations-section .ix-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  #integrations-section .ix { gap: 26px; }
+  #integrations-section .ix-segments { width: 100%; }
+  html:not(#_ix):not(#_ix2) #integrations-section .ix-segments button { flex: 1; justify-content: center; padding: 0 8px; font-size: 12px; }
+  #integrations-section .ix-row-text small { white-space: normal; }
+  #ix-drawer .ix-panel > header { padding: 14px 16px; }
+  #ix-drawer .ix-panel-body { padding: 16px 16px 32px; }
+  #ix-drawer .ix-panel-actions > * { flex: 1; }
+}
