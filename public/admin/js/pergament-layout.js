@@ -1,6 +1,6 @@
 /*
  * Pergament-oppsett for HKM Studio og Min side.
- * Viser sidenavnet som stor overskrift med undertekst øverst i innholdet. Teksten hentes fra toppfeltet, så ingen sider
+ * Duralux-sidelinje: sidenavn og brødsmuler (Hjem › gruppe › side) i en hvit linje rett under toppfeltet. Teksten hentes fra toppfeltet, så ingen sider
  * trenger egen markup. Kun visning: ingen data eller funksjoner endres.
  */
 (function () {
@@ -9,71 +9,64 @@
     window.__hkmPgLayout = true;
 
     var GENERIC_SUBTITLES = ['HKM Studio administrasjonspanel', 'Min Side | His Kingdom Ministry'];
-    var SKIP_SECTIONS = ['overview-section'];
 
     function text(el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
 
     function looksLikeIconName(value) { return /^[a-z_]+$/.test(value); }
 
-    function findTarget(header) {
-        var body = document.body;
-        if (!body || body.classList.contains('builder-active')) return null;
-        if (header.closest('.newsletter-dashboard-wrapper, .crm-main')) return null;
-        var active = document.querySelector('#content-area > .section-content.active, .section-container > .section-content.active');
-        if (active) return SKIP_SECTIONS.indexOf(active.id) === -1 ? { parent: active, before: active.firstElementChild } : null;
-        var view = document.getElementById('view-container');
-        if (view) return { parent: view, before: view.firstElementChild };
-        return { parent: header.parentElement, before: header.nextElementSibling };
+    function linkLabel(a) { return text(a && a.querySelector('span:not(.material-symbols-outlined):not(.nav-badge):not(.svg-icon-name)')) || text(a); }
+
+    // Gruppen den aktive menylenken hører til (f.eks. «Innhold» eller «Mer»), for brødsmulene.
+    function activeGroup() {
+        var a = document.querySelector('.sidebar .nav-link.active');
+        var li = a && a.closest('.nav-item');
+        var cat = li && li.getAttribute('data-nav-category');
+        if (!cat || cat === 'all' || cat === 'favoritter') return null;
+        var head = document.querySelector('.sidebar .nav-category-header[data-target-category="' + cat + '"]');
+        var label = text(head && head.querySelector('span:not(.material-symbols-outlined):not(.svg-icon-name)'));
+        return label && !looksLikeIconName(label) ? label : null;
+    }
+
+    function pageTitle(header) {
+        // Kommunikasjon-sidene har faner i toppfeltet: bruk den aktive fanen.
+        var tab = header.querySelector('.comm-header-tabs a.active, .comm-header-tabs [aria-current="page"]');
+        if (tab) return { title: text(tab), group: 'Kommunikasjon' };
+        var titleEl = document.getElementById('dashboard-main-header-title') || header.querySelector('.section-title');
+        return { title: text(titleEl), group: activeGroup() };
     }
 
     function render() {
         var header = document.querySelector('.main-header');
-        if (!header) return;
-        var titleEl = document.getElementById('dashboard-main-header-title') || header.querySelector('.section-title');
-        var title = text(titleEl);
+        var body = document.body;
+        if (!header || !body || body.classList.contains('builder-active')) return;
+        var info = pageTitle(header);
+        var title = info.title;
         var subtitle = text(header.querySelector('.section-subtitle'));
-        var existing = document.querySelectorAll('.pg-page-head');
-        var target = title && !looksLikeIconName(title) ? findTarget(header) : null;
+        var skip = !title || looksLikeIconName(title) ||
+            (body.classList.contains('minside-body') && GENERIC_SUBTITLES.indexOf(subtitle) !== -1);
 
-        for (var i = 0; i < existing.length; i++) {
-            if (!target || existing[i].parentElement !== target.parent) existing[i].remove();
-        }
-        document.body.classList.toggle('pg-has-head', !!target);
-        if (!target) return;
+        var head = document.querySelector('.pg-page-head.dx-page-head');
+        document.querySelectorAll('.pg-page-head:not(.dx-page-head)').forEach(function (el) { el.remove(); });
+        body.classList.toggle('pg-has-head', !skip);
+        if (skip) { if (head) head.remove(); return; }
 
-        // Min side: ikke vis overskrift på forsiden, den har egen velkomst.
-        if (document.body.classList.contains('minside-body') && GENERIC_SUBTITLES.indexOf(subtitle) !== -1) {
-            var stale = target.parent.querySelector(':scope > .pg-page-head');
-            if (stale) stale.remove();
-            document.body.classList.remove('pg-has-head');
-            return;
-        }
-
-        var head = target.parent.querySelector(':scope > .pg-page-head');
         if (!head) {
             head = document.createElement('div');
-            head.className = 'pg-page-head';
-            var h = document.createElement('h1');
-            h.className = 'pg-page-title';
-            var p = document.createElement('p');
-            p.className = 'pg-page-subtitle';
-            head.appendChild(h);
-            head.appendChild(p);
+            head.className = 'pg-page-head dx-page-head';
+            head.innerHTML = '<h1 class="pg-page-title"></h1><nav class="dx-crumbs" aria-label="Brødsmuler"></nav><p class="pg-page-subtitle" hidden></p>';
         }
-        if (head.parentElement !== target.parent || head !== target.parent.firstElementChild) {
-            target.parent.insertBefore(head, target.before === head ? head.nextElementSibling : target.before);
-        }
-        // Følg innholdets venstre- og høyremarg når overskriften står rett under toppfeltet.
-        if (target.parent === header.parentElement && target.before && target.before !== head) {
-            var pr = target.parent.getBoundingClientRect(), br = target.before.getBoundingClientRect(), cs = getComputedStyle(target.before);
-            head.style.paddingLeft = Math.max(0, Math.round(br.left - pr.left + parseFloat(cs.paddingLeft || 0))) + 'px';
-            head.style.paddingRight = Math.max(0, Math.round(pr.right - br.right + parseFloat(cs.paddingRight || 0))) + 'px';
-            head.style.marginTop = '24px';
-        }
-        head.firstChild.textContent = title;
-        var showSub = subtitle && GENERIC_SUBTITLES.indexOf(subtitle) === -1;
-        head.lastChild.textContent = showSub ? subtitle : '';
-        head.lastChild.hidden = !showSub;
+        // Rett under toppfeltet, i full bredde, som sidelinjen i Duralux.
+        if (head.previousElementSibling !== header) header.parentElement.insertBefore(head, header.nextSibling);
+
+        head.querySelector('.pg-page-title').textContent = title;
+        var home = body.classList.contains('minside-body') ? '/minside/index.html' : '/admin/index.html#overview';
+        var parts = ['<a href="' + home + '">Hjem</a>'];
+        function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        if (info.group && info.group !== title) parts.push('<span>' + esc(info.group) + '</span>');
+        if (title !== 'Oversikt') parts.push('<span class="dx-current">' + esc(title) + '</span>');
+        var html = parts.join('<span class="dx-sep" aria-hidden="true">›</span>');
+        var crumbs = head.querySelector('.dx-crumbs');
+        if (crumbs.innerHTML !== html) crumbs.innerHTML = html;
     }
 
 
