@@ -982,3 +982,64 @@ html:not(#_pg)[data-workspace-design="unified"] body .trend-indicator.trend-down
 html:not(#_pg)[data-workspace-design="unified"][data-theme="dark"] body .trend-indicator.trend-down { color: #f4a196 !important; }
 html:not(#_pg)[data-workspace-design="unified"] body .dashboard-see-all-link { color: var(--pg-accent-text) !important; background: transparent !important; }
 html:not(#_pg) .pg-dim { color: var(--pg-muted) !important; }
+
+/* =====================================================================
+ * Kommandomeny (⌘K) og knapp i toppfeltet
+ * ===================================================================== */
+html:not(#_pg):not(#_pg2) button.pg-cmd-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 0; margin: 0 0 0 8px; padding: 0 10px 0 12px;
+    border: 1px solid var(--pg-border); border-radius: 10px; background: var(--pg-surface); box-shadow: none; width: auto;
+    color: var(--pg-muted); font: 500 14px/1 var(--pg-font); cursor: pointer; text-transform: none; letter-spacing: 0; flex-shrink: 0;
+}
+html:not(#_pg):not(#_pg2) button.pg-cmd-btn:hover { border-color: var(--pg-accent); color: var(--pg-text); transform: none; }
+html:not(#_pg) .pg-cmd-btn .material-symbols-outlined { font-size: 18px; color: var(--pg-accent); }
+html:not(#_pg) .pg-cmd-btn kbd, html:not(#_pg) .pg-cmd-field kbd {
+    font: 500 12px/1 var(--pg-font); color: var(--pg-muted); background: var(--pg-bg); border: 1px solid var(--pg-border);
+    border-radius: 6px; padding: 3px 6px;
+}
+@media (max-width: 1024px) { html:not(#_pg) .pg-cmd-btn { display: none !important; } }
+html:not(#_pg) .pg-cmd { position: fixed; inset: 0; z-index: 13000; font-family: var(--pg-font); }
+html:not(#_pg) .pg-cmd[hidden] { display: none; }
+html:not(#_pg) .pg-cmd-backdrop { position: absolute; inset: 0; background: rgba(21, 26, 33, .45); }
+html:not(#_pg) .pg-cmd-box {
+    position: relative; margin: 12vh auto 0; width: min(560px, calc(100% - 32px));
+    background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: 14px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,.15), 0 8px 10px -6px rgba(0,0,0,.1); overflow: hidden;
+}
+html:not(#_pg) .pg-cmd-field { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--pg-border); }
+html:not(#_pg) .pg-cmd-field .material-symbols-outlined { color: var(--pg-muted); font-size: 20px; }
+html:not(#_pg):not(#_pg2) .pg-cmd-field input {
+    flex: 1; height: 56px; margin: 0; padding: 0; border: 0 !important; outline: none !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important;
+    font: 400 16px/1 var(--pg-font); color: var(--pg-text);
+}
+html:not(#_pg) .pg-cmd-list { list-style: none; margin: 0; padding: 8px; max-height: 50vh; overflow-y: auto; }
+html:not(#_pg) .pg-cmd-group { padding: 10px 10px 6px; font-size: 12px; font-weight: 500; color: var(--pg-muted); }
+html:not(#_pg) .pg-cmd-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--pg-text); }
+html:not(#_pg) .pg-cmd-item .material-symbols-outlined { font-size: 20px; color: var(--pg-muted); }
+html:not(#_pg) .pg-cmd-item.is-active, html:not(#_pg) .pg-cmd-item:hover { background: var(--pg-tint); }
+html:not(#_pg) .pg-cmd-item.is-active .material-symbols-outlined { color: var(--pg-accent); }
+html:not(#_pg) .pg-cmd-empty { padding: 20px; text-align: center; color: var(--pg-muted); font-size: 14px; }
+
+/* Visningsfaner over lister (HubSpot «saved views») og sorterbare kolonner */
+html:not(#_pg) .pg-views { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--pg-border); overflow-x: auto; }
+html:not(#_pg):not(#_pg2) button.pg-view {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 0; margin: 0; padding: 0 10px; width: auto;
+    border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; box-shadow: none; cursor: pointer; white-space: nowrap;
+    font: 500 14px/1 var(--pg-font); color: var(--pg-muted); text-transform: none; letter-spacing: 0;
+}
+html:not(#_pg):not(#_pg2) button.pg-view:hover { color: var(--pg-text); background: none; transform: none; }
+html:not(#_pg):not(#_pg2) button.pg-view.is-active { color: var(--pg-text); font-weight: 600; border-bottom-color: var(--pg-accent); }
+html:not(#_pg) .pg-view-count {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; box-sizing: border-box;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--pg-bg); color: var(--pg-muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+html:not(#_pg) .pg-view.is-active .pg-view-count { background: var(--pg-tint); color: var(--pg-accent-text); }
+html:not(#_pg):not(#_pg2) button.pg-sort {
+    display: inline-flex; align-items: center; gap: 4px; height: auto; min-height: 0; margin: 0; padding: 0; width: auto;
+    border: 0; background: none; box-shadow: none; cursor: pointer;
+    font: inherit; color: inherit; text-transform: none; letter-spacing: 0;
+}
+html:not(#_pg):not(#_pg2) button.pg-sort:hover { color: var(--pg-text); background: none; transform: none; }
+html:not(#_pg) .pg-sort .material-symbols-outlined { font-size: 16px; }
+html:not(#_pg) th[aria-sort="ascending"] .pg-sort, html:not(#_pg) th[aria-sort="descending"] .pg-sort { color: var(--pg-text); }
