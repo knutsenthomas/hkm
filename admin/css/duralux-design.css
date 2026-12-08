@@ -1160,3 +1160,16 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
 .sidebar { view-transition-name: dx-sidebar; }
+
+/* Gaver: skjelett mens data hentes */
+#causes-section .dx-giving-loading { display: grid; gap: 24px; padding-top: 8px; }
+#causes-section .dx-skel-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+#causes-section .dx-skel-card, #causes-section .dx-skel-table { background: #fff; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,.04); padding: 24px; display: grid; gap: 12px; }
+#causes-section .dx-skel-card span, #causes-section .dx-skel-table span { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #eef0f3 25%, #f6f7f9 50%, #eef0f3 75%); background-size: 200% 100%; animation: dxSkel 1.2s ease-in-out infinite; }
+#causes-section .dx-skel-card span:first-child { width: 45%; }
+#causes-section .dx-skel-card span:last-child { width: 70%; height: 22px; }
+#causes-section .dx-skel-table { min-height: 260px; align-content: start; }
+#causes-section .dx-skel-table span { height: 16px; }
+@keyframes dxSkel { to { background-position: -200% 0; } }
+@media (max-width: 1024px) { #causes-section .dx-skel-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { #causes-section .dx-skel-card span, #causes-section .dx-skel-table span { animation: none; } }
