@@ -236,18 +236,162 @@
         return out;
     }
 
+    /* ---------- Innholdssøk i «Hopp til» ----------
+     * Henter titler fra innlegg, undervisning, arrangementer, kurs, leseplaner, podcast,
+     * kontakter, meldinger, huskeliste og sidetekster én gang (bufret i 5 min) og viser
+     * treff gruppert mens du skriver. Ingen data endres. */
+    var IDX = { items: null, at: 0, loading: null };
+    var PAGES = [['index', 'Forside'], ['om-oss', 'Om oss'], ['media', 'Media'], ['arrangementer', 'Arrangementer'], ['blogg', 'Blogg'], ['kontakt', 'Kontakt'], ['donasjoner', 'Donasjoner'], ['undervisning', 'Undervisning'], ['for-menigheter', 'For menigheter'], ['for-bedrifter', 'For bedrifter'], ['bnn', 'Business Network'], ['reisevirksomhet', 'Reisevirksomhet'], ['bibelstudier', 'Bibelstudier'], ['seminarer', 'Seminarer'], ['podcast', 'Podcast'], ['kurs', 'Kurs-portalside'], ['settings_global', 'Globale tekster']];
+
+    function plain(v, depth) {
+        depth = depth || 0;
+        if (v == null || depth > 6) return '';
+        if (typeof v === 'string') {
+            var out = '', inTag = false;
+            for (var i = 0; i < v.length; i++) { var c = v[i]; if (c === '<') inTag = true; else if (c === '>') inTag = false; else if (!inTag) out += c; }
+            return out;
+        }
+        if (typeof v === 'number') return String(v);
+        if (Array.isArray(v)) return v.map(function (x) { return plain(x, depth + 1); }).join(' ');
+        if (typeof v === 'object') {
+            if (Array.isArray(v.blocks)) return plain(v.blocks, depth + 1);
+            var parts = [];
+            for (var k in v) { if (/^(url|src|image|img|href|id|icon|color|bg|style)$/i.test(k)) continue; parts.push(plain(v[k], depth + 1)); }
+            return parts.join(' ');
+        }
+        return '';
+    }
+    function fmtDate(v) {
+        if (!v) return '';
+        var d = v && typeof v.toDate === 'function' ? v.toDate() : (v && v.seconds ? new Date(v.seconds * 1000) : new Date(v));
+        return isNaN(d) ? '' : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+    function onAdminIndex() { return /\/admin\/(index\.html)?$/.test(location.pathname) && !!document.getElementById('search-section'); }
+    function goSection(section, then) {
+        if (!onAdminIndex()) {
+            try { if (then) sessionStorage.setItem('hkm_pending_open', JSON.stringify(then)); } catch (e) { /* ignorer */ }
+            location.href = '/admin/index.html#' + section; return;
+        }
+        var link = document.querySelector('.sidebar .nav-link[data-section="' + section + '"]');
+        if (link) link.click(); else location.hash = section;
+        if (then) openWhenReady(then);
+    }
+    function openWhenReady(t) {
+        var tries = 0;
+        (function wait() {
+            var am = window.adminManager, list = am && am._collectionItemsCache && am._collectionItemsCache[t.col];
+            if (am && Array.isArray(list) && list.length && typeof am.editCollectionItem === 'function') {
+                var i = list.findIndex(function (x) { return (t.id && String(x && x.id) === String(t.id)) || (!t.id && x && x.title === t.title); });
+                if (i === -1) i = list.findIndex(function (x) { return x && x.title === t.title; });
+                if (i !== -1) am.editCollectionItem(t.col, i);
+                return;
+            }
+            if (++tries < 40) setTimeout(wait, 200);
+        })();
+    }
+    (function pendingOpen() {
+        var t = null;
+        try { t = JSON.parse(sessionStorage.getItem('hkm_pending_open') || 'null'); sessionStorage.removeItem('hkm_pending_open'); } catch (e) { return; }
+        if (!t) return;
+        if (t.col && /\/admin\/(index\.html)?$/.test(location.pathname)) { setTimeout(function () { openWhenReady(t); }, 800); return; }
+        var tries = 0;
+        (function wait() {
+            if (t.contact && window.crm && typeof window.crm.openDrawer === 'function' && window.crm.contacts && window.crm.contacts.length) { window.crm.openDrawer(t.contact); return; }
+            if (t.message && window.messagesManager && typeof window.messagesManager.selectThread === 'function' && (window.messagesManager.messages || []).length) { window.messagesManager.selectThread(t.message, 'email'); return; }
+            if (++tries < 60) setTimeout(wait, 250);
+        })();
+    })();
+    function goPage(path, then) {
+        if (location.pathname === path) {
+            if (then.contact && window.crm) window.crm.openDrawer(then.contact);
+            if (then.message && window.messagesManager) window.messagesManager.selectThread(then.message, 'email');
+            return;
+        }
+        try { sessionStorage.setItem('hkm_pending_open', JSON.stringify(then)); } catch (e) { /* ignorer */ }
+        location.href = path;
+    }
+
+    function buildIndex() {
+        if (IDX.items && Date.now() - IDX.at < 300000) return Promise.resolve(IDX.items);
+        if (IDX.loading) return IDX.loading;
+        var fs = window.firebaseService;
+        if (!fs || !fs.db || typeof fs.getPageContent !== 'function') return Promise.resolve(null);
+        var items = [];
+        function add(group, icon, label, sub, hay, run) { if (label) items.push({ group: group, icon: icon, label: String(label).slice(0, 120), sub: sub || '', hay: (label + ' ' + (hay || '')).toLowerCase(), run: run }); }
+        function safe(p) { return Promise.resolve(p).catch(function () { return null; }); }
+        function listOf(raw) { return Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []); }
+        var COLS = [['blog', 'collection_blog', 'Blogginnlegg', 'edit_note'], ['teaching', 'collection_teaching', 'Undervisning', 'school'], ['events', 'collection_events', 'Arrangementer', 'event']];
+        var jobs = COLS.map(function (c) {
+            return safe(fs.getPageContent(c[1])).then(function (raw) {
+                listOf(raw).forEach(function (it) {
+                    if (!it) return;
+                    add(c[2], c[3], it.title || '(uten tittel)', fmtDate(it.date) || it.category || '', [it.category, it.author, it.seoDescription, plain(it.content).slice(0, 4000)].join(' '), function () { goSection(c[0], { col: c[0], id: it.id || '', title: it.title || '' }); });
+                });
+            });
+        });
+        jobs.push(safe(fs.getPageContent('collection_courses')).then(function (raw) {
+            listOf(raw).forEach(function (it) { if (it) add('Kurs', 'menu_book', it.title || '(uten tittel)', it.category || '', plain(it.description || '').slice(0, 2000), function () { goSection('courses'); }); });
+        }));
+        jobs.push(safe(fs.db.collection('reading_plans').get()).then(function (snap) {
+            if (snap) snap.forEach(function (d) { var x = d.data() || {}; add('Leseplaner', 'auto_stories', x.title || 'Uten tittel', x.category || '', plain(x.description || ''), function () { goSection('reading-plans'); }); });
+        }));
+        jobs.push(safe(fs.db.collection('contacts').get()).then(function (snap) {
+            if (snap) snap.forEach(function (d) {
+                var x = d.data() || {}, name = ((x.firstName || '') + ' ' + (x.lastName || '')).trim() || x.displayName || x.email || '';
+                add('Kontakter', 'person', name, x.organization || x.company || x.email || '', [x.email, x.phone, x.company, x.organization, (x.tags || []).join ? (x.tags || []).join(' ') : ''].join(' '), function () { goPage('/admin/admin-kommunikasjon.html', { contact: d.id }); });
+            });
+        }));
+        jobs.push(safe(fs.db.collection('contactMessages').orderBy('createdAt', 'desc').limit(200).get()).then(function (snap) {
+            if (snap) snap.forEach(function (d) { var x = d.data() || {}; add('Meldinger', 'mail', x.subject || '(ingen emne)', [x.name, fmtDate(x.createdAt)].filter(Boolean).join(' · '), [x.name, x.email, plain(x.message).slice(0, 2000)].join(' '), function () { goPage('/admin/admin-meldinger.html', { message: d.id }); }); });
+        }));
+        jobs.push(safe(fs.db.collection('tasks').limit(300).get()).then(function (snap) {
+            if (snap) snap.forEach(function (d) { var x = d.data() || {}; add('Huskeliste', 'check_circle', x.title || '', x.status === 'fullført' ? 'Fullført' : (fmtDate(x.dueDate) ? 'Frist ' + fmtDate(x.dueDate) : ''), x.description || '', function () { goSection('todo'); }); });
+        }));
+        PAGES.forEach(function (p) {
+            jobs.push(safe(fs.getPageContent(p[0])).then(function (raw) { if (raw) add('Sidetekster', 'description', p[1], 'Nettside', plain(raw).slice(0, 8000), function () { goSection('content'); }); }));
+        });
+        var am = window.adminManager;
+        if (am && typeof am.fetchPodcastEpisodesForAdmin === 'function') {
+            jobs.push(safe(am.fetchPodcastEpisodesForAdmin()).then(function (eps) {
+                (eps || []).forEach(function (e) { if (e) add('Podcast', 'podcasts', e.title || 'Uten tittel', fmtDate(e.date), plain(e.description || '').slice(0, 2000), function () { goSection('podcast'); }); });
+            }));
+        }
+        IDX.loading = Promise.all(jobs).then(function () { IDX.items = items; IDX.at = Date.now(); IDX.loading = null; return items; });
+        return IDX.loading;
+    }
+    var GROUP_ORDER = ['Blogginnlegg', 'Undervisning', 'Arrangementer', 'Podcast', 'Kurs', 'Leseplaner', 'Kontakter', 'Meldinger', 'Huskeliste', 'Sidetekster'];
+    function contentHits(q) {
+        if (!IDX.items || q.length < 2) return [];
+        var words = q.split(/\s+/).filter(Boolean), byGroup = {};
+        IDX.items.forEach(function (it) {
+            for (var i = 0; i < words.length; i++) if (it.hay.indexOf(words[i]) === -1) return;
+            var g = byGroup[it.group] || (byGroup[it.group] = []);
+            g.push({ it: it, score: it.label.toLowerCase().indexOf(q) === 0 ? 0 : (it.label.toLowerCase().indexOf(q) !== -1 ? 1 : 2) });
+        });
+        var out = [];
+        GROUP_ORDER.forEach(function (g) {
+            if (!byGroup[g]) return;
+            byGroup[g].sort(function (a, b) { return a.score - b.score; }).slice(0, 4).forEach(function (h) { out.push({ label: h.it.label, sub: h.it.sub, icon: h.it.icon, group: g, run: h.it.run }); });
+        });
+        return out;
+    }
+
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     function paint() {
         var raw = pal.input.value.trim(), q = raw.toLowerCase();
         palItems = navEntries().filter(function (e) { return !q || e.label.toLowerCase().indexOf(q) !== -1; });
         // Fulltekstsøket fra det gamle «Søk i systemet»-vinduet ligger nå her, så det bare finnes ett søk
-        if (raw.length >= 2) palItems.push({ label: 'Søk i alt innhold etter «' + raw + '»', icon: 'manage_search', group: 'Søk', run: function () { fullSearch(raw); } });
+        if (raw.length >= 2) {
+            palItems = palItems.concat(contentHits(q));
+            if (!IDX.items) palItems.push({ label: 'Henter innhold …', icon: 'hourglass_empty', group: 'Innhold', loading: true, run: function () {} });
+            palItems.push({ label: 'Vis alle treff for «' + raw + '»', icon: 'manage_search', group: 'Søk', run: function () { fullSearch(raw); } });
+        }
         if (palIndex >= palItems.length) palIndex = 0;
         var html = '', group = '';
         palItems.forEach(function (e, i) {
             if (e.group !== group) { group = e.group; html += '<li class="pg-cmd-group" role="presentation">' + esc(group) + '</li>'; }
-            html += '<li role="option" id="pg-cmd-opt-' + i + '" class="pg-cmd-item' + (i === palIndex ? ' is-active' : '') + '" aria-selected="' + (i === palIndex) + '" data-i="' + i + '"><span class="material-symbols-outlined" aria-hidden="true">' + esc(e.icon) + '</span><span>' + esc(e.label) + '</span></li>';
+            html += '<li role="option" id="pg-cmd-opt-' + i + '" class="pg-cmd-item' + (i === palIndex ? ' is-active' : '') + '" aria-selected="' + (i === palIndex) + '" data-i="' + i + '"><span class="material-symbols-outlined" aria-hidden="true">' + esc(e.icon) + '</span><span class="pg-cmd-label">' + esc(e.label) + '</span>' + (e.sub ? '<span class="pg-cmd-sub">' + esc(e.sub) + '</span>' : '') + '</li>';
         });
         pal.list.innerHTML = html || '<li class="pg-cmd-empty">Ingen treff</li>';
         pal.input.setAttribute('aria-activedescendant', palItems.length ? 'pg-cmd-opt-' + palIndex : '');
@@ -263,7 +407,7 @@
             var root = document.createElement('div');
             root.className = 'pg-cmd';
             root.hidden = true;
-            root.innerHTML = '<div class="pg-cmd-backdrop" data-close></div><div class="pg-cmd-box" role="dialog" aria-modal="true" aria-label="Hopp til eller lag nytt"><div class="pg-cmd-field"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="text" role="combobox" aria-expanded="true" aria-controls="pg-cmd-list" aria-autocomplete="list" placeholder="Hopp til en side, lag noe nytt eller søk …" autocomplete="off"><kbd>Esc</kbd></div><ul id="pg-cmd-list" class="pg-cmd-list" role="listbox"></ul></div>';
+            root.innerHTML = '<div class="pg-cmd-backdrop" data-close></div><div class="pg-cmd-box" role="dialog" aria-modal="true" aria-label="Hopp til eller lag nytt"><div class="pg-cmd-field"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="text" role="combobox" aria-expanded="true" aria-controls="pg-cmd-list" aria-autocomplete="list" placeholder="Søk i alt innhold, hopp til en side eller lag noe nytt …" autocomplete="off"><kbd>Esc</kbd></div><ul id="pg-cmd-list" class="pg-cmd-list" role="listbox"></ul></div>';
             document.body.appendChild(root);
             pal = { root: root, input: root.querySelector('input'), list: root.querySelector('.pg-cmd-list') };
             root.addEventListener('click', function (ev) {
@@ -279,6 +423,7 @@
                 else if (ev.key === 'Escape') { ev.preventDefault(); closePalette(); }
             });
         }
+        if (!document.body.classList.contains('minside-body')) buildIndex().then(function () { if (pal && !pal.root.hidden && pal.input.value.trim().length >= 2) paint(); });
         pal.back = document.activeElement;
         pal.input.value = '';
         palIndex = 0;
