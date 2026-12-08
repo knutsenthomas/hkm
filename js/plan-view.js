@@ -429,6 +429,33 @@
       await userRef.set(data, { merge: true });
       remote = remote || data;
     } catch (e) { console.warn('Kunne ikke lagre fremgang på Min side:', e); }
+    pushAppProgress();
+  }
+  /* HKM-appen lagrer fremgangen i users/{uid}/readingProgress/{planId} som
+     { done: { '<planId>_day_<n>': tidspunkt } }. Vi leser og skriver samme dokument,
+     så leste dager følger kontoen mellom nettsiden og appen. */
+  let appRef = null, appDone = null;
+  const appKey = n => plan.id + '_day_' + n;
+  async function pushAppProgress() {
+    if (!appRef || !appDone) return;
+    const add = {}, now = Date.now();
+    done.forEach(n => { const k = appKey(n); if (!appDone.has(k)) add[k] = now; });
+    if (!Object.keys(add).length) return;
+    try {
+      await appRef.set({ done: add }, { merge: true });
+      Object.keys(add).forEach(k => appDone.add(k));
+    } catch (e) { console.warn('Kunne ikke synkronisere fremgang med appen:', e); }
+  }
+  async function pullAppProgress() {
+    if (!appRef) return false;
+    let added = false;
+    try {
+      const snap = await appRef.get();
+      const map = (snap.exists && snap.data() && snap.data().done) || {};
+      appDone = new Set(typeof map === 'object' && !Array.isArray(map) ? Object.keys(map) : []);
+      for (let n = 1; n <= N; n++) if (appDone.has(appKey(n)) && !done.has(n)) { done.add(n); added = true; }
+    } catch (e) { console.warn('Fremgang fra appen:', e); appDone = null; }
+    return added;
   }
   let authed = null;
   /* etter innlogging skal du komme tilbake til samme leseplan og dag, ikke til Min side */
@@ -447,9 +474,10 @@
   function hookAuth() {
     const go = () => firebase.auth().onAuthStateChanged(async user => {
       authed = !!user;
-      if (!user) { userRef = null; saveStatus(); return; }
+      if (!user) { userRef = null; appRef = null; appDone = null; saveStatus(); return; }
       try {
         userRef = firebase.firestore().collection('users').doc(user.uid).collection('reading_plans').doc(plan.id);
+        appRef = firebase.firestore().collection('users').doc(user.uid).collection('readingProgress').doc(plan.id);
         saveStatus();
         const snap = await userRef.get();
         if (snap.exists) {
@@ -464,6 +492,11 @@
           const m = (location.hash || '').match(/^#dag-(\d+)$/);
           show(m ? cur : defaultDay(), false, true);
         }
+        if (await pullAppProgress()) {
+          saveLocal(); saveRemote();
+          const m2 = (location.hash || '').match(/^#dag-(\d+)$/);
+          show(m2 ? cur : defaultDay(), false, true);
+        } else pushAppProgress();
         for (let n = 1; n <= N; n++) ['n', 's', 'p'].forEach(pre => {
           const v = ls.get(NS + pre + n); if (v == null || v === '' || v === '0' || v === '[]') return;
           const f = RKEY[pre]; if (remote && remote[f] && Object.prototype.hasOwnProperty.call(remote[f], String(n))) return;
