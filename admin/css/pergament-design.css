@@ -449,3 +449,23 @@ html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-
   background: var(--pg-tint) !important; background-image: none !important; color: var(--pg-accent-text) !important; box-shadow: none !important; font-weight: 700 !important;
 }
 html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content .page-list .page-item.active * { color: var(--pg-accent-text) !important; }
+
+/* Min side: rolig velkomst i stedet for oransje banner */
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner {
+  background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+  padding: 4px 0 8px !important; color: var(--pg-text) !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner::before,
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner::after { display: none !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-title {
+  color: var(--pg-text) !important; font-size: 32px !important; font-weight: 700 !important; letter-spacing: -.02em !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-quote { color: var(--pg-muted) !important; font-size: 16px !important; opacity: 1 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-chip {
+  background: var(--pg-surface) !important; border: 1px solid var(--pg-border) !important; color: var(--pg-text) !important; border-radius: 12px !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-chip-label { color: var(--pg-muted) !important; opacity: 1 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-chip-value { color: var(--pg-accent-text) !important; }
+@media (max-width: 1024px) {
+  html:not(#_pg)[data-workspace-design="unified"] body .ms-overview-banner-title { font-size: 26px !important; }
+}
