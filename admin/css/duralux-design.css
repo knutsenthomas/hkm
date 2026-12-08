@@ -1630,3 +1630,6 @@ html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread
 html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-item.unread :is(.thread-subject, .thread-preview) { color: var(--dx-text) !important; font-weight: 700 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-donut-center { flex-direction: column !important; gap: 2px; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-donut-center strong { font-size: 24px !important; color: var(--dx-text) !important; }
+/* Gaver: knapperaden under fanene får samme innrykk som kortene */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .causes-tabs-container .causes-toolbar { padding: 12px 24px 14px !important; gap: 12px !important; align-items: center !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .causes-tabs-container .causes-tab-links { padding: 0 12px !important; }
