@@ -91,8 +91,8 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
             <svg viewBox="0 0 800 260" width="100%" height="100%" preserveAspectRatio="none" style="display: block; overflow: visible;">
                 <defs>
                     <linearGradient id="chart-area-grad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#1B4965" stop-opacity="0.25"></stop>
-                        <stop offset="100%" stop-color="#1B4965" stop-opacity="0.00"></stop>
+                        <stop offset="0%" stop-color="#cc712b" stop-opacity="0.22"></stop>
+                        <stop offset="100%" stop-color="#cc712b" stop-opacity="0.00"></stop>
                     </linearGradient>
                 </defs>
                 <!-- Horizontal Grid Lines -->
@@ -104,7 +104,7 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
                 <path d="${areaPath}" fill="url(#chart-area-grad)"></path>
                 
                 <!-- Line -->
-                <path d="${linePath}" fill="none" stroke="#1B4965" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="${linePath}" fill="none" stroke="#cc712b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
             </svg>
         `;
 
@@ -121,7 +121,7 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
                             width: 8px; 
                             height: 8px; 
                             background: #ffffff; 
-                            border: 2.5px solid #1B4965; 
+                            border: 2.5px solid #cc712b; 
                             border-radius: 50%; 
                             transform: translate(-50%, -50%); 
                             transition: transform 0.15s ease-in-out, width 0.15s ease-in-out, height 0.15s ease-in-out; 
@@ -275,10 +275,10 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
 
       let accumulatedPct = 0;
       const donutSlices = [
-        { pct: vippsPct, color: "#3b82f6" },
-        { pct: stripePct, color: "#f59e0b" },
-        { pct: bankPct, color: "#a855f7" },
-        { pct: otherPct, color: "#10b981" },
+        { pct: vippsPct, color: "#cc712b" },
+        { pct: stripePct, color: "#283c50" },
+        { pct: bankPct, color: "#9aa1ab" },
+        { pct: otherPct, color: "#17a34a" },
       ]
         .filter((s) => s.pct > 0)
         .map((s) => {
@@ -390,118 +390,93 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
         });
       }
 
-      container.innerHTML = `
-            <div class="stats-grid causes-stats-grid" style="margin-bottom: 24px;">
-                <div class="card" style="grid-column: span 4; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; min-height: 240px;">
-                    <div style="margin-bottom: 20px;">
-                        <span style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Givere i perioden</span>
-                        <h4 style="margin: 4px 0 0; font-size: 24px; font-weight: 800; color: #0f172a;">${donorCount} givere</h4>
+      // Bygget etter Duralux-malens dashboard: fire nøkkeltall, graf med betalingsmåter ved siden av,
+      // og givere og formål under. Alle tall regnes ut fra gavene over; ingenting er anslått.
+      const nok = (v) => `${Math.round(v).toLocaleString("no-NO")} kr`;
+      const avgGift = donationCountPeriod ? periodTotal / donationCountPeriod : 0;
+      const pctOf = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+      const ic = (n) => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
+      const stat = (icon, value, title, foot, right, pct, tone) => `
+                <div class="dx-col dx-col-3"><div class="card dx-card dx-stat">
+                    <div class="dx-stat-top"><div class="dx-stat-main">
+                        <div class="dx-avatar dx-avatar-lg">${ic(icon)}</div>
+                        <div><div class="dx-stat-value">${value}</div><h3 class="dx-stat-title">${title}</h3></div>
+                    </div></div>
+                    <div class="dx-stat-foot">
+                        <div class="dx-stat-foot-row"><span class="dx-stat-foot-label">${foot}</span><span class="dx-stat-foot-right">${right}</span></div>
+                        ${pct === null ? "" : `<div class="dx-progress"><div class="dx-progress-bar${tone ? ` is-${tone}` : ""}" style="width:${pct}%"></div></div>`}
                     </div>
-                    <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9;">
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                <div style="width:28px; height:28px; border-radius:50%; background:#eff6ff; color:#3b82f6; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${newDonors}</div>
-                                <span style="font-size:13px; font-weight:600; color:#475569;">Nye givere</span>
-                            </div>
-                        </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9;">
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                <div style="width:28px; height:28px; border-radius:50%; background:#f0fdf4; color:#16a34a; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${recurringDonors}</div>
-                                <span style="font-size:13px; font-weight:600; color:#475569;">Faste givere</span>
-                            </div>
-                        </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #f1f5f9;">
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                <div style="width:28px; height:28px; border-radius:50%; background:#fdf2f8; color:#db2777; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${textDonors}</div>
-                                <span style="font-size:13px; font-weight:600; color:#475569;">Vipps-givere</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                </div></div>`;
+      const methodRow = (label, pct, color) => `
+                <div class="dx-method">
+                    <div class="dx-stat-foot-row"><span class="dx-method-label"><span class="dx-dot" style="background:${color}"></span>${label}</span><span class="dx-stat-pct">${pct} %</span></div>
+                    <div class="dx-progress"><div class="dx-progress-bar" style="width:${pct}%; background:${color}"></div></div>
+                </div>`;
+      const fundRows = Array.from(fundDonationsMap.entries()).sort((x, y) => y[1] - x[1]);
+      const fundTotal = fundRows.reduce((sum, [, v]) => sum + v, 0);
+      const fundHtml = fundRows.length
+        ? `<table class="pg-coll-table dx-mini-table"><thead><tr><th>Formål</th><th class="dx-num">Beløp</th><th>Andel</th></tr></thead><tbody>${fundRows
+            .map(([fund, sum]) => `<tr><td>${this.escapeHtml(String(fund))}</td><td class="dx-num">${nok(sum)}</td><td class="dx-share"><div class="dx-progress"><div class="dx-progress-bar" style="width:${pctOf(sum, fundTotal)}%"></div></div><span>${pctOf(sum, fundTotal)} %</span></td></tr>`)
+            .join("")}</tbody></table>`
+        : '<p class="dx-empty-note">Ingen gaver med formål ennå.</p>';
 
-                <div class="card" style="grid-column: span 4; padding: 24px; min-height: 240px;">
-                    <div style="margin-bottom: 16px;">
-                        <span style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Gaver registrert</span>
-                        <h4 style="margin: 4px 0 0; font-size: 24px; font-weight: 800; color: #0f172a;">${donationCountPeriod} gaver</h4>
+      container.innerHTML = `
+            <div class="dx-ov dx-gifts">
+            <div class="dx-row">
+                ${stat("payments", nok(periodTotal), "Gaver i perioden", periodTitle, "", null)}
+                ${stat("receipt_long", donationCountPeriod, "Gaver registrert", "Snitt per gave", nok(avgGift), null)}
+                ${stat("group", donorCount, "Givere", "Nye givere", `${newDonors}`, pctOf(newDonors, donorCount), null)}
+                ${stat("autorenew", recurringDonors, "Faste givere", "Andel av givere", `${pctOf(recurringDonors, donorCount)} %`, pctOf(recurringDonors, donorCount), "success")}
+            </div>
+
+            <div class="dx-row">
+                <div class="dx-col dx-col-8"><div class="card dx-card">
+                    <div class="dx-card-header">
+                        <h3 class="dx-card-title">Gaver over tid</h3>
+                        <span class="dx-range-pill">${rangeText}</span>
                     </div>
-                    <div style="display: flex; gap: 20px; align-items: center;">
-                        <div style="flex: 1; display:flex; flex-direction:column; gap:8px;">
-                            <div>
-                                <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#475569; margin-bottom:2px;">
-                                    <span>Vipps</span>
-                                    <span>${vippsPct}%</span>
-                                </div>
-                                <div style="height:6px; background:#f1f5f9; border-radius:99px; overflow:hidden;">
-                                    <div style="width:${vippsPct}%; height:100%; background:#3b82f6;"></div>
-                                </div>
-                            </div>
-                            <div>
-                                <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#475569; margin-bottom:2px;">
-                                    <span>Kort (Stripe)</span>
-                                    <span>${stripePct}%</span>
-                                </div>
-                                <div style="height:6px; background:#f1f5f9; border-radius:99px; overflow:hidden;">
-                                    <div style="width:${stripePct}%; height:100%; background:#f59e0b;"></div>
-                                </div>
-                            </div>
-                            <div>
-                                <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#475569; margin-bottom:2px;">
-                                    <span>Bank</span>
-                                    <span>${bankPct}%</span>
-                                </div>
-                                <div style="height:6px; background:#f1f5f9; border-radius:99px; overflow:hidden;">
-                                    <div style="width:${bankPct}%; height:100%; background:#a855f7;"></div>
-                                </div>
-                            </div>
+                    <div class="dx-card-body">
+                        <div class="dx-gift-chart">
+                            <div class="dx-gift-layer">${svgPathHtml}</div>
+                            <div class="dx-gift-layer">${chartDotsHtml}</div>
+                            <div class="dx-gift-layer dx-gift-hover">${chartBarsHtml}</div>
                         </div>
-                        
-                        <div style="position:relative; width:90px; height:90px; flex-shrink:0;">
-                            <svg width="100%" height="100%" viewBox="0 0 42 42" class="donut">
-                                <circle class="donut-hole" cx="21" cy="21" r="15.91549430918954" fill="#fff"></circle>
-                                <circle class="donut-ring" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#f1f5f9" stroke-width="4"></circle>
+                        <div class="dx-chart-axis"><span>${footerStartLabel}</span><span>${footerEndLabel}</span></div>
+                    </div>
+                </div></div>
+
+                <div class="dx-col dx-col-4"><div class="card dx-card">
+                    <div class="dx-card-header"><h3 class="dx-card-title">Betalingsmåte</h3></div>
+                    <div class="dx-card-body">
+                        <div class="dx-donut-wrap">
+                            <svg width="140" height="140" viewBox="0 0 42 42" class="donut" aria-hidden="true">
+                                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#eceef1" stroke-width="4"></circle>
                                 ${donutSlices}
                             </svg>
+                            <div class="dx-donut-center"><strong>${donationCountPeriod}</span><span class="dx-list-meta">gaver</span></div>
                         </div>
+                        ${methodRow("Vipps", vippsPct, "#cc712b")}
+                        ${methodRow("Kort (Stripe)", stripePct, "#283c50")}
+                        ${methodRow("Bank", bankPct, "#9aa1ab")}
+                        ${otherPct ? methodRow("Annet", otherPct, "#17a34a") : ""}
                     </div>
-                </div>
+                </div></div>
+            </div>
 
-                <div class="card" style="grid-column: span 4; padding: 24px; min-height: 240px; display: flex; flex-direction: column;">
-                    <div style="margin-bottom: 16px;">
-                        <span style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">Fordelt på formål</span>
-                        <h4 style="margin: 4px 0 0; font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 12px;">Aktive formål</h4>
-                    </div>
-                    <div style="flex:1; overflow-y:auto; max-height:140px;">
-                        ${fundLabelsHtml}
-                    </div>
-                </div>
-
-                <div class="card" style="grid-column: span 12; padding: 24px;">
-                    <div style="margin-bottom: 16px; display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <span style="font-size: 13px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Donasjonshistorikk</span>
-                            <h4 style="margin: 4px 0 0; font-size: 18px; font-weight: 700; color: #0f172a;">${periodTitle}</h4>
-                        </div>
-                        <span style="font-size: 14px; font-weight: 700; color: #1B4965; background: #eff6ff; padding: 6px 12px; border-radius: 6px;">${rangeText}</span>
-                    </div>
-                    <div style="height: 260px; position: relative; border-bottom: 1px solid #e2e8f0; margin-bottom: 8px;">
-                        <!-- SVG background -->
-                        <div style="position: absolute; top: 10px; bottom: 10px; left: 0; right: 0; pointer-events: none;">
-                            ${svgPathHtml}
-                        </div>
-                        <!-- HTML Dots (perfectly circular overlay) -->
-                        <div style="position: absolute; top: 10px; bottom: 10px; left: 0; right: 0; pointer-events: none;">
-                            ${chartDotsHtml}
-                        </div>
-                        <!-- Hover overlay columns -->
-                        <div style="position: absolute; top: 10px; bottom: 10px; left: 0; right: 0; overflow: hidden;">
-                            ${chartBarsHtml}
-                        </div>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; color: #94a3b8; font-size: 11px; font-weight: 600;">
-                        <span>${footerStartLabel}</span>
-                        <span>${footerEndLabel}</span>
-                    </div>
-                </div>
+            <div class="dx-row">
+                <div class="dx-col dx-col-4"><div class="card dx-card">
+                    <div class="dx-card-header"><h3 class="dx-card-title">Givere i perioden</h3></div>
+                    <ul class="dx-list">
+                        <li class="dx-list-item"><div class="dx-avatar">${ic("person_add")}</div><div class="dx-list-text"><span class="dx-list-title">Nye givere</span><span class="dx-list-meta">Første gave i perioden</span></div><span class="dx-list-value">${newDonors}</span></li>
+                        <li class="dx-list-item"><div class="dx-avatar">${ic("autorenew")}</div><div class="dx-list-text"><span class="dx-list-title">Faste givere</span><span class="dx-list-meta">Har gitt flere ganger</span></div><span class="dx-list-value">${recurringDonors}</span></li>
+                        <li class="dx-list-item"><div class="dx-avatar">${ic("smartphone")}</div><div class="dx-list-text"><span class="dx-list-title">Gaver via Vipps</span><span class="dx-list-meta">Antall gaver i perioden</span></div><span class="dx-list-value">${textDonors}</span></li>
+                    </ul>
+                </div></div>
+                <div class="dx-col dx-col-8"><div class="card dx-card">
+                    <div class="dx-card-header"><h3 class="dx-card-title">Fordelt på formål</h3></div>
+                    <div class="dx-card-body dx-flush">${fundHtml}</div>
+                </div></div>
+            </div>
             </div>
         `;
     },
