@@ -9,6 +9,8 @@ export default function ReadingPlansAdmin() {
     const [expandedDays, setExpandedDays] = useState({}); // Keep track of expanded day editors
     const [uploadingImage, setUploadingImage] = useState(false);
     const [aiGenerating, setAiGenerating] = useState(false);
+    const [listQuery, setListQuery] = useState('');
+    const [listView, setListView] = useState('all');
 
     // Firestore reference
     const db = window.firebase ? window.firebase.firestore() : null;
@@ -613,86 +615,128 @@ export default function ReadingPlansAdmin() {
         );
     }
 
-    return (
-        <div style={{ padding: '24px 0' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ background: 'rgba(27, 73, 101, 0.08)', width: '48px', height: '48px', borderRadius: '14px', display: 'flex', alignItems: 'center', justifycenter: 'center', color: '#1B4965' }}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '26px', margin: '0 auto' }}>auto_stories</span>
-                    </div>
-                    <div>
-                        <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#1B4965', margin: 0 }}>Leseplaner</h2>
-                        <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>Opprett og administrer andaktsløp og leseplaner på tvers av nettstedet.</p>
-                    </div>
-                </div>
-                <button
-                    onClick={handleCreateNew}
-                    className="btn btn-primary"
-                    style={{ padding: '12px 24px', borderRadius: '14px', background: 'linear-gradient(135deg, #d17d39, #b54d2b)', border: 'none', color: 'white', cursor: 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 10px rgba(209,125,57,0.2)' }}
-                >
-                    <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>add</span> Ny leseplan
-                </button>
-            </div>
+    // Listevisning bygget etter Duralux-malens lister: nøkkeltall øverst, så ett kort med
+    // visninger, søk og «Ny leseplan», og en tabell med rolige handlingsknapper.
+    const drafts = plans.filter(p => p.published === false).length;
+    const withImage = plans.filter(p => !!p.imageUrl).length;
+    const pct = (n) => (plans.length ? Math.round((n / plans.length) * 100) : 0);
+    const stats = [
+        ['auto_stories', 'Leseplaner', plans.length, null],
+        ['check_circle', 'Publisert', plans.length - drafts, 'success'],
+        ['draft', 'Utkast', drafts, 'warning'],
+        ['image', 'Med bilde', withImage, null],
+    ];
+    const q = listQuery.trim().toLowerCase();
+    const shown = plans.filter(p => {
+        if (listView === 'published' && p.published === false) return false;
+        if (listView === 'draft' && p.published !== false) return false;
+        return !q || `${p.title || ''} ${p.description || ''}`.toLowerCase().includes(q);
+    });
+    const views = [['all', 'Alle', plans.length], ['published', 'Publisert', plans.length - drafts], ['draft', 'Utkast', drafts]];
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '20px' }}>
-                {plans.map(plan => (
-                    <div key={plan.id} className="card modern" style={{ background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 4px 12px rgba(0,0,0,0.01)' }}>
-                        {plan.imageUrl && (
-                            <div style={{ width: '100%', height: '140px', borderRadius: '10px', overflow: 'hidden', marginBottom: '4px' }}>
-                                <img src={plan.imageUrl} alt={plan.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            </div>
-                        )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#1B4965', margin: 0 }}>{plan.title}</h3>
-                            <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                                {plan.published === false && (
-                                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', background: '#f1f5f9', padding: '2px 8px', borderRadius: '20px', whiteSpace: 'nowrap' }}>Utkast</span>
-                                )}
-                                <span style={{ fontSize: '11px', fontWeight: 700, color: '#d17d39', background: '#fff7ed', padding: '2px 8px', borderRadius: '20px', whiteSpace: 'nowrap' }}>{plan.durationDays} dager</span>
+    return (
+        <div className="pg-coll dx-coll dx-rp">
+            {plans.length > 0 && (
+                <div className="dx-row dx-coll-stats">
+                    {stats.map(([icon, label, value, tone]) => (
+                        <div className="dx-col dx-col-3" key={label}>
+                            <div className="card dx-card dx-stat dx-stat-sm">
+                                <div className="dx-stat-top">
+                                    <div className="dx-stat-main">
+                                        <div className="dx-avatar dx-avatar-lg"><span className="material-symbols-outlined" aria-hidden="true">{icon}</span></div>
+                                        <div><div className="dx-stat-value">{value}</div><h3 className="dx-stat-title">{label}</h3></div>
+                                    </div>
+                                </div>
+                                <div className="dx-stat-foot">
+                                    <div className="dx-stat-foot-row"><span className="dx-stat-foot-label">Andel av alle</span><span className="dx-stat-foot-right"><span className="dx-stat-pct">{pct(value)} %</span></span></div>
+                                    <div className="dx-progress"><div className={`dx-progress-bar${tone ? ` is-${tone}` : ''}`} style={{ width: `${pct(value)}%` }}></div></div>
+                                </div>
                             </div>
                         </div>
-                        <p style={{ fontSize: '13px', color: '#64748b', margin: 0, flexGrow: 1, lineheight: 1.5 }}>
-                            {plan.description || 'Ingen beskrivelse.'}
-                        </p>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-start', gap: '8px', borderTop: '1px solid #f1f5f9', paddingTop: '14px', marginTop: '8px' }}>
-                            <button
-                                onClick={() => handleEditPlan(plan)}
-                                className="btn-secondary"
-                                style={{ border: '1.5px solid #cbd5e1', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'white', color: '#334155', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>edit</span> Rediger
-                            </button>
-                            <button
-                                onClick={() => handleTogglePublished(plan)}
-                                className="btn-secondary"
-                                style={{ border: '1.5px solid #cbd5e1', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'white', color: '#334155', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>{plan.published === false ? 'publish' : 'visibility_off'}</span> {plan.published === false ? 'Publiser' : 'Gjør til utkast'}
-                            </button>
-                            <a
-                                href={`/leseplan-detaljer?id=${encodeURIComponent(plan.id)}`}
-                                target="_blank"
-                                rel="noopener"
-                                className="btn-secondary"
-                                style={{ border: '1.5px solid #cbd5e1', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'white', color: '#334155', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', textDecoration: 'none' }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '15px' }}>visibility</span> Forhåndsvis
-                            </a>
-                            <button
-                                onClick={() => handleDeletePlan(plan.id)}
-                                className="btn-secondary"
-                                style={{ border: '1.5px solid #fca5a5', padding: '6px 14px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'white', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                            >
-                                <span className="material-symbols-outlined" style={{ fontSize: '15px', color: '#ef4444' }}>delete</span> Slett
-                            </button>
+                    ))}
+                </div>
+            )}
+
+            <div className="card dx-card dx-list-card pg-coll-card">
+                <div className="dx-table-top dx-coll-top">
+                    <div className="dx-coll-views">
+                        <div className="pg-views" role="tablist" aria-label="Visninger">
+                            {views.map(([key, label, count]) => (
+                                <button key={key} type="button" role="tab" aria-selected={listView === key} className={`pg-view${listView === key ? ' is-active' : ''}`} onClick={() => setListView(key)}>
+                                    {label}<span className="pg-view-count">{count}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
-                ))}
-                {plans.length === 0 && (
-                    <div style={{ gridColumn: '1/-1', textAlign: 'center', padding: '60px 0', border: '1.5px dashed #cbd5e1', borderRadius: '20px', background: '#f8fafc', color: '#94a3b8' }}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '48px', marginBottom: '12px', opacity: 0.5 }}>auto_stories</span>
-                        <p style={{ fontWeight: 600, margin: 0 }}>Ingen leseplaner opprettet enda</p>
-                        <p style={{ fontSize: '12px', margin: '4px 0 0' }}>Kom i gang ved å klikke på "+ Ny leseplan".</p>
+                    <label className="pg-coll-search">
+                        <span className="material-symbols-outlined" aria-hidden="true">search</span>
+                        <input type="search" value={listQuery} onChange={e => setListQuery(e.target.value)} placeholder="Søk i leseplaner" aria-label="Søk i leseplaner" autoComplete="off" />
+                    </label>
+                    <button type="button" onClick={handleCreateNew} className="btn btn-primary dx-rp-new">
+                        <span className="material-symbols-outlined" aria-hidden="true">add</span> Ny leseplan
+                    </button>
+                </div>
+
+                {plans.length === 0 ? (
+                    <div className="pg-coll-empty">
+                        <span className="material-symbols-outlined" aria-hidden="true">auto_stories</span>
+                        <p>Ingen leseplaner ennå.</p>
+                        <span>Klikk «Ny leseplan» for å lage den første.</span>
+                    </div>
+                ) : (
+                    <div className="table-container full-bleed">
+                        <table className="pg-coll-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Leseplan</th>
+                                    <th scope="col">Lengde</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col" className="pg-th-actions"><span className="sr-only">Handlinger</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {shown.map(plan => (
+                                    <tr className="pg-row" key={plan.id}>
+                                        <td className="pg-cell-main">
+                                            <div className="pg-row-item">
+                                                {plan.imageUrl
+                                                    ? <img className="pg-row-thumb" src={plan.imageUrl} alt="" loading="lazy" />
+                                                    : <div className="pg-row-thumb pg-row-thumb--empty"><span className="material-symbols-outlined" aria-hidden="true">auto_stories</span></div>}
+                                                <div className="pg-row-text">
+                                                    <button type="button" className="pg-row-title" onClick={() => handleEditPlan(plan)}>{plan.title || 'Uten tittel'}</button>
+                                                    <div className="pg-row-sub dx-clamp">{plan.description || 'Ingen beskrivelse.'}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="pg-cell-date">{plan.durationDays} dager</td>
+                                        <td className="pg-cell-status">
+                                            <div className="pg-pills">
+                                                {plan.published === false
+                                                    ? <span className="cms-pill pg-pill pg-pill--warning">Utkast</span>
+                                                    : <span className="cms-pill pg-pill pg-pill--success">Publisert</span>}
+                                            </div>
+                                        </td>
+                                        <td className="pg-cell-actions">
+                                            <div className="pg-row-actions">
+                                                <button type="button" className="dx-icon-btn" title="Rediger" aria-label={`Rediger ${plan.title || ''}`} onClick={() => handleEditPlan(plan)}>
+                                                    <span className="material-symbols-outlined" aria-hidden="true">edit</span>
+                                                </button>
+                                                <button type="button" className="dx-icon-btn" title={plan.published === false ? 'Publiser' : 'Gjør til utkast'} aria-label={plan.published === false ? 'Publiser' : 'Gjør til utkast'} onClick={() => handleTogglePublished(plan)}>
+                                                    <span className="material-symbols-outlined" aria-hidden="true">{plan.published === false ? 'publish' : 'visibility_off'}</span>
+                                                </button>
+                                                <a className="dx-icon-btn" title="Forhåndsvis" aria-label="Forhåndsvis" href={`/leseplan-detaljer?id=${encodeURIComponent(plan.id)}`} target="_blank" rel="noopener">
+                                                    <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
+                                                </a>
+                                                <button type="button" className="dx-icon-btn pg-row-delete" title="Slett" aria-label={`Slett ${plan.title || ''}`} onClick={() => handleDeletePlan(plan.id)}>
+                                                    <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        {shown.length === 0 && <p className="pg-coll-nohits">Ingen treff.</p>}
                     </div>
                 )}
             </div>
