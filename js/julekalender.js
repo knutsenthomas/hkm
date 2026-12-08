@@ -14,8 +14,8 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k' },
-    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI' }
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc' },
+    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE' }
   };
 
   var DAYS = {
@@ -202,10 +202,10 @@
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
-        var m = title.match(/(?:Advent|Christmas)\s*Calendar\s*[:–-]\s*Luke\s+(\d{1,2})\b/i);
+        var m = title.match(/(?:Advent|Christmas)\s*Calendar\s*[:–-]?\s*Luke\s+(\d{1,2})\b/i);
         if (m) { if (!media.en[+m[1]]) media.en[+m[1]] = id; return; }
         if (/^\d+\.\s/.test(title)) return; // nummererte kopier til podkasten hoppes over
-        m = title.match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
+        m = title.match(/Julekalender\s*[:–-]?\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
         if (m && !media.no[+m[1]]) media.no[+m[1]] = id;
       });
     }).catch(function () { /* faller tilbake til YouTube-kanalen */ });
@@ -214,7 +214,7 @@
     return fetch('/api/getPodcast').then(function (r) { return r.json(); }).then(function (data) {
       var items = (data && (data.items || (data.feed && data.feed.items) || (data.rss && data.rss.channel && data.rss.channel.item))) || [];
       items.forEach(function (it) {
-        var m = (it.title || '').match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i);
+        var m = (it.title || '').match(/Julekalender\s*[:–-]?\s*Lukas\s+(\d{1,2})\b/i);
         if (m && it.link && !media.podcast[+m[1]]) media.podcast[+m[1]] = it.link;
       });
     }).catch(function () { /* faller tilbake til showet */ });
