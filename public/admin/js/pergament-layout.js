@@ -134,8 +134,21 @@
         }
     }
 
+    // Ikonknappene i toppfeltet: egen hint under knappen i stedet for nettleserens title-boble (som ble kuttet og la seg over ikonet)
+    function headerTips() {
+        var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+        document.querySelectorAll('.main-header :is(#global-search-opener, #admin-theme-toggle, .notification-btn, .dx-nav-toggle, .user-profile-link)[title]').forEach(function (b) {
+            var t = b.getAttribute('title');
+            if (b.id === 'global-search-opener') t = 'Søk og hopp til (' + (mac ? '⌘K' : 'Ctrl K') + ')';
+            b.setAttribute('data-dx-tip', t);
+            if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', t);
+            b.removeAttribute('title');
+        });
+    }
+
     function render() {
         placeNavToggle();
+        try { headerTips(); } catch (e) { /* kun visning */ }
         var header = document.querySelector('.main-header');
         var body = document.body;
         if (!header || !body || body.classList.contains('builder-active')) return;

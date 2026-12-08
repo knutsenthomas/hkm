@@ -1421,3 +1421,11 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .pg-cmd-field:focus-within { box-shadow: inset 0 -2px 0 #cc712b; }
 /* Felt i dialoger og skuffer: fokus vises med terrakotta kant, ikke mørk ring */
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body :is(input, select, textarea):focus-visible { outline: none !important; border-color: #cc712b !important; box-shadow: 0 0 0 3px rgba(204, 113, 43, .15) !important; }
+
+/* ---------- Hint under ikonknappene i toppfeltet (erstatter title-boblen) ---------- */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-header [data-dx-tip] { position: relative !important; overflow: visible !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-header [data-dx-tip]::after { content: attr(data-dx-tip); position: absolute; top: calc(100% + 8px); right: 0; left: auto; z-index: 13000; white-space: nowrap; padding: 6px 10px; border-radius: 5px; background: #151a21; color: #fff; font: 600 12px/1.2 var(--dx-font, Inter, sans-serif); letter-spacing: 0; text-transform: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .15s ease, transform .15s ease, visibility 0s .15s; pointer-events: none; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-header [data-dx-tip]:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; transform: none; transition-delay: .35s, .35s, .35s, 0s; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"][data-theme="dark"] body .main-header [data-dx-tip]::after { background: #f3f4f6; color: #151a21; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-header .dx-nav-toggle[data-dx-tip]::after { right: auto; left: 0; }
+@media (max-width: 1024px) { html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-header [data-dx-tip]::after { display: none; } }
