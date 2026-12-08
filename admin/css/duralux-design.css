@@ -1436,3 +1436,25 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design
 @media (min-width: 1025px) {
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .main-header #global-search-opener { display: none !important; }
 }
+
+/* Listeverktøy på smal skjerm (under 768px): ryddig rutenett, venstrejustert. Søk i full bredde, filtre to og to, knapper på én rad */
+@media (max-width: 767px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 10px !important; align-items: center !important; justify-items: stretch !important; text-align: left !important; padding: 16px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top > .header-left-actions { display: contents !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top > .search-box { grid-column: 1 / -1 !important; grid-row: 1 !important; width: 100% !important; max-width: none !important; margin: 0 !important; height: 40px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top > .search-box input { width: 100% !important; height: 40px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top select { width: 100% !important; max-width: none !important; min-width: 0 !important; height: 40px !important; margin: 0 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top .header-left-actions > :is(select, .view-selector) { grid-row: 2 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top .dx-length { grid-column: 1 / -1 !important; grid-row: 3 !important; justify-self: start !important; display: inline-flex !important; gap: 8px !important; white-space: nowrap !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top .dx-length select { width: 76px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top > :is(#contacts-tools, .header-right-actions) { grid-column: 1 / -1 !important; grid-row: 4 !important; display: flex !important; flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 8px !important; margin: 4px 0 0 !important; width: 100% !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-table-top > #contacts-tools > #add-contact-btn { margin-left: auto !important; }
+}
+
+/* Sidevelger: små, separate knapper som i Duralux (tynn ramme fra temaet, aktiv knapp fyller hele knappen) */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-pages { display: flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-page-btn { margin: 0 !important; min-width: 34px !important; height: 34px !important; padding: 0 8px !important; border: 1px solid var(--dx-border) !important; border-radius: 5px !important; background: var(--dx-surface) !important; color: var(--dx-text) !important; overflow: hidden !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-page-btn:is(:first-child, :last-child) { border-radius: 5px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-page-btn:hover:not(:disabled):not(.is-active) { background: var(--dx-hover) !important; border-color: var(--dx-border-2) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-page-btn.is-active { background: var(--dx-accent-strong) !important; border-color: var(--dx-accent-strong) !important; color: #fff !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body .dx-page-btn:disabled { color: var(--dx-caption) !important; opacity: .55 !important; }
