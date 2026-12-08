@@ -33,7 +33,11 @@
         if (document.body.classList.contains('minside-body')) {
             var act = document.querySelector('.sidebar .nav-link.active[data-view]');
             var lbl = act && text(act.querySelector('.nxl-mtext, [data-i18n]'));
-            if (lbl) return { title: lbl, group: null };
+            if (lbl) {
+                var hTitle = document.getElementById('dashboard-main-header-title');
+                if (hTitle && text(hTitle) !== lbl && !hTitle.children.length) hTitle.textContent = lbl;
+                return { title: lbl, group: null };
+            }
         }
         var titleEl = document.getElementById('dashboard-main-header-title') || header.querySelector('.section-title');
         return { title: text(titleEl), group: activeGroup() };
