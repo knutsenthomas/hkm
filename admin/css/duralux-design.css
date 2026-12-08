@@ -717,3 +717,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-actions.open { z-index: 30; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .comm-subnav-row .comm-actions[hidden] { display: none !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-page-head #contacts-tools .comm-action-btn { height: 40px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table tr:has(.contact-row-actions.open) td.col-actions { z-index: 40 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-table .contact-row-menu { right: 0 !important; left: auto !important; min-width: 200px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .comm-subnav-row { margin-bottom: 24px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .comm-subnav-row + .crm-content, html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-content { padding-top: 0 !important; margin-top: 0 !important; }
