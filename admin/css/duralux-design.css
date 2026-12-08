@@ -295,3 +295,8 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat
 }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card :is(.stat-value, .stat-label) { text-align: left !important; justify-self: start !important; justify-content: flex-start !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .trend-indicator:empty { display: none !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #content-area { padding-top: 0 !important; margin-top: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll { gap: 0 !important; row-gap: 0 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll-toolbar { border-bottom: 1px solid var(--dx-border) !important; box-shadow: none !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll-toolbar + .pg-coll-card { border-top: 0 !important; border-radius: 0 0 10px 10px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body thead th .pg-sort { font: inherit !important; letter-spacing: inherit !important; text-transform: uppercase !important; color: inherit !important; }
