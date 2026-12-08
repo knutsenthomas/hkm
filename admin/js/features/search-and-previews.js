@@ -418,7 +418,8 @@ export function createSearchAndPreviewsMethods({ firebaseService, adminUtils, sh
         if (ch === ">" && inTag) { inTag = false; continue; }
         if (!inTag) out += ch;
       }
-      return out.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      const ENT = { nbsp: " ", amp: "&", quot: '"', "#39": "'", lt: "<", gt: ">" };
+      return out.replace(/&(nbsp|amp|quot|#39|lt|gt);/g, (m, e) => ENT[e]);
     },
 
     makeSnippet(text, query) {
