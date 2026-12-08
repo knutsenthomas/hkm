@@ -46,7 +46,7 @@
     // Meny-knappen (smal/full meny) flyttes ut i toppfeltet til venstre, som i Duralux-malen
     function placeNavToggle() {
         var t = document.getElementById('desktop-sidebar-toggle');
-        var sh = document.querySelector('.main-content > .main-header .section-header, .newsletter-dashboard-wrapper > .main-header .section-header');
+        var sh = document.querySelector('.main-content > .main-header .section-header, .newsletter-dashboard-wrapper > .main-header .section-header, .crm-main > .main-header .section-header');
         if (!t || !sh || t.parentElement === sh) return;
         t.classList.add('dx-nav-toggle');
         sh.insertBefore(t, sh.firstChild);
@@ -277,7 +277,7 @@
         if (document.body.classList.contains('minside-body')) return;
         var header = document.querySelector('.main-header');
         if (!header || header.querySelector('.pg-cmd-btn')) return;
-        if (!header.querySelector('.bento-search-bar') && ++triggerTries < 25) { setTimeout(addTrigger, 200); return; }
+        if (!header.querySelector('.bento-search-bar') && !header.querySelector('.section-header-actions') && ++triggerTries < 25) { setTimeout(addTrigger, 200); return; }
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'pg-cmd-btn';
@@ -286,7 +286,9 @@
         b.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">bolt</span><span class="pg-cmd-btn-text">Hopp til</span><kbd>' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
         b.addEventListener('click', openPalette);
         var search = header.querySelector('.bento-search-bar, .header-search, form[role="search"]');
+        var actions = header.querySelector('.section-header-actions');
         if (search && search.parentElement) search.parentElement.insertBefore(b, search.nextSibling);
+        else if (actions) actions.insertBefore(b, actions.firstChild);
         else header.appendChild(b);
     }
 
