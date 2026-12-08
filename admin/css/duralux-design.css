@@ -1299,3 +1299,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header :is(#mobile-nav-toggle, .comm-header-tabs, .section-header-titles) { display: none !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header .section-header-content { display: flex !important; align-items: center !important; justify-content: flex-end; }
 }
+/* Systemlogger: filterknapper i HKM-farger */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .log-filter-btn { border-radius: 4px !important; font: 600 12px/1 var(--dx-font) !important; border: 1px solid #e5e7eb !important; background: #fff !important; color: #283c50 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .log-filter-btn.active { background: #fbf1e8 !important; border-color: #cc712b !important; color: #a3531a !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .logs-header { padding: 15px 25px !important; }
