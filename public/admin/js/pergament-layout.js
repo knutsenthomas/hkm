@@ -226,8 +226,10 @@
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     function paint() {
-        var q = pal.input.value.trim().toLowerCase();
+        var raw = pal.input.value.trim(), q = raw.toLowerCase();
         palItems = navEntries().filter(function (e) { return !q || e.label.toLowerCase().indexOf(q) !== -1; });
+        // Fulltekstsøket fra det gamle «Søk i systemet»-vinduet ligger nå her, så det bare finnes ett søk
+        if (raw.length >= 2) palItems.push({ label: 'Søk i alt innhold etter «' + raw + '»', icon: 'manage_search', group: 'Søk', run: function () { fullSearch(raw); } });
         if (palIndex >= palItems.length) palIndex = 0;
         var html = '', group = '';
         palItems.forEach(function (e, i) {
@@ -248,7 +250,7 @@
             var root = document.createElement('div');
             root.className = 'pg-cmd';
             root.hidden = true;
-            root.innerHTML = '<div class="pg-cmd-backdrop" data-close></div><div class="pg-cmd-box" role="dialog" aria-modal="true" aria-label="Hopp til eller lag nytt"><div class="pg-cmd-field"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="text" role="combobox" aria-expanded="true" aria-controls="pg-cmd-list" aria-autocomplete="list" placeholder="Hopp til en side eller lag noe nytt …" autocomplete="off"><kbd>Esc</kbd></div><ul id="pg-cmd-list" class="pg-cmd-list" role="listbox"></ul></div>';
+            root.innerHTML = '<div class="pg-cmd-backdrop" data-close></div><div class="pg-cmd-box" role="dialog" aria-modal="true" aria-label="Hopp til eller lag nytt"><div class="pg-cmd-field"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="text" role="combobox" aria-expanded="true" aria-controls="pg-cmd-list" aria-autocomplete="list" placeholder="Hopp til en side, lag noe nytt eller søk …" autocomplete="off"><kbd>Esc</kbd></div><ul id="pg-cmd-list" class="pg-cmd-list" role="listbox"></ul></div>';
             document.body.appendChild(root);
             pal = { root: root, input: root.querySelector('input'), list: root.querySelector('.pg-cmd-list') };
             root.addEventListener('click', function (ev) {
@@ -271,6 +273,37 @@
         pal.root.hidden = false;
         pal.input.focus();
     }
+
+    function fullSearch(q) {
+        var am = window.adminManager;
+        if (am && typeof am.performSearch === 'function' && document.getElementById('search-section')) { am.performSearch(q); return; }
+        try { sessionStorage.setItem('hkm_pending_search', q); } catch (e) { /* ignorer */ }
+        location.href = '/admin/index.html';
+    }
+    (function runPendingSearch() {
+        var q = null;
+        try { q = sessionStorage.getItem('hkm_pending_search'); } catch (e) { return; }
+        if (!q || !/\/admin\/(index\.html)?$/.test(location.pathname)) return;
+        var tries = 0;
+        (function wait() {
+            var am = window.adminManager;
+            if (am && typeof am.performSearch === 'function' && document.getElementById('search-section') && window.__HKMAdminHeaderInitialized) {
+                try { sessionStorage.removeItem('hkm_pending_search'); } catch (e) { /* ignorer */ }
+                setTimeout(function () { am.performSearch(q); }, 600);
+            } else if (++tries < 60) setTimeout(wait, 250);
+        })();
+    })();
+
+    // Forstørrelsesglasset i toppfeltet og «Søk i systemet» i hurtigmenyen åpner samme «Hopp til»
+    document.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest && ev.target.closest('#global-search-opener');
+        if (!t || document.body.classList.contains('minside-body')) return;
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        openPalette();
+    }, true);
+    try {
+        Object.defineProperty(window, 'openGlobalSearch', { configurable: true, get: function () { return openPalette; }, set: function () { /* behold «Hopp til» */ } });
+    } catch (e) { /* ignorer */ }
 
     var triggerTries = 0;
     function addTrigger() {
