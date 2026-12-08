@@ -99,7 +99,7 @@ import '../css/todo-drawer.css';
                     <h4 class="todo-drawer-list-title">Fullførte oppgaver</h4>
                     <div id="todo-completed-list" class="todo-drawer-list">
                         <div class="todo-drawer-empty" style="padding: 20px;">
-                            <p style="font-size: 12px; color: #94a3b8;">Ingen fullførte oppgaver</p>
+                            <p style="font-size: 12px; color: #5b6470;">Ingen fullførte oppgaver</p>
                         </div>
                     </div>
                 </div>
@@ -293,7 +293,7 @@ import '../css/todo-drawer.css';
         if (completedTasks.length === 0) {
             completedList.innerHTML = `
                 <div class="todo-drawer-empty" style="padding: 20px;">
-                    <p style="font-size: 12px; color: #94a3b8; font-weight: 500;">Ingen fullførte oppgaver</p>
+                    <p style="font-size: 12px; color: #5b6470; font-weight: 500;">Ingen fullførte oppgaver</p>
                 </div>
             `;
         } else {

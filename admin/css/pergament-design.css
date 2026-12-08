@@ -10,7 +10,7 @@
 html:not(#_pg)[data-workspace-design="unified"] {
   --pg-accent: #cc712b;
   --pg-accent-hover: #b5601f;
-  --pg-accent-text: #9a4f17;
+  --pg-accent-text: #a3531a;
   --pg-tint: rgba(204, 113, 43, 0.10);
   --pg-bg: #f5f5ed;
   --pg-surface: #ffffff;
@@ -40,10 +40,10 @@ html:not(#_pg)[data-workspace-design="unified"] {
   --admin-radius-md: var(--pg-radius-sm);
 }
 html:not(#_pg)[data-workspace-design="unified"][data-theme="dark"] {
-  --pg-accent-text: #f0a76b;
+  --pg-accent-text: #d8843f;
   --pg-tint: rgba(204, 113, 43, 0.16);
-  --pg-bg: #12161c;
-  --pg-surface: #1a2029;
+  --pg-bg: #151a21;
+  --pg-surface: #1c222b;
   --pg-border: #2a313d;
   --pg-text: #f5f5ed;
   --pg-muted: #b8bcc2;
@@ -216,8 +216,8 @@ html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .dashb
 
 /* ---------- Knapper og felt ---------- */
 html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary) {
-  background: var(--pg-accent) !important; background-image: none !important;
-  border-color: var(--pg-accent) !important; color: #fff !important;
+  background: var(--pg-accent-strong, #b5601f) !important; background-image: none !important;
+  border-color: var(--pg-accent-strong, #b5601f) !important; color: #fff !important;
   border-radius: var(--pg-radius-sm) !important; font-weight: 600 !important; box-shadow: none !important;
 }
 html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary):hover {
@@ -268,7 +268,7 @@ html:not(#_pg)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-
 }
 html:not(#_pg)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item :is(.material-symbols-outlined, svg, span) { color: inherit !important; }
 html:not(#_pg)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active {
-  background: var(--pg-tint) !important; color: var(--pg-accent) !important; font-weight: 600 !important;
+  background: var(--pg-tint) !important; color: var(--pg-accent-text) !important; font-weight: 600 !important;
 }
 html:not(#_pg)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::before,
 html:not(#_pg)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::after { display: none !important; }
@@ -820,7 +820,7 @@ html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--success { backgro
 html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--warning { background: rgba(204,113,43,.20) !important; color: #f0b37e !important; }
 html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--amber   { background: rgba(210,170,40,.18) !important; color: #f0d27a !important; }
 html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--danger  { background: rgba(220,70,50,.18) !important; color: #f4a196 !important; }
-html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--info    { background: rgba(80,140,200,.18) !important; color: #9cc3ea !important; }
+html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--info    { background: rgba(204,113,43,.20) !important; color: #f0b37e !important; }
 html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--muted,
 html[data-theme="dark"]:not(#_pg):not(#_pg2) .pg-pill.pg-pill--neutral { background: rgba(255,255,255,.08) !important; color: #c9ccd1 !important; }
 
@@ -929,3 +929,56 @@ html:not(#_pg) .pg-ms-notifs .ms-overview-notifs-footer { display: none; }
     html:not(#_pg) .pg-ms-feed { padding: 12px 16px 16px; grid-template-columns: minmax(0, 1fr); }
     html:not(#_pg) .pg-ms-card-head { padding: 14px 16px; }
 }
+
+
+/* =====================================================================
+ * HKM-farger overalt (His Kingdom Designs): terrakotta #cc712b, onyx #151a21,
+ * pergament #f5f5ed. Terrakotta brukes som flate, ikon og strek; tekst og knapper
+ * bruker mørkere trinn (#a3531a tekst 5:1, #b5601f knapp med hvit tekst 4,5:1). Gamle kalde grå- og blåtoner og den gamle oransjen
+ * (#d17d39) byttes til disse. Grønn og rød beholdes bare for status.
+ * ===================================================================== */
+html:not(#_pg)[data-workspace-design="unified"] {
+  --text-dark: var(--pg-text);
+  --text-muted: var(--pg-muted);
+  --text-light: var(--pg-muted);
+  --primary-color: var(--pg-accent);
+  --secondary-color: var(--pg-accent);
+  --primary-blue: var(--pg-text);
+  --admin-border: var(--pg-border);
+  --border-color: var(--pg-border);
+  --card-border: var(--pg-border);
+  --bg-light: var(--pg-bg);
+}
+/* Knapper og aktive valg: fet tekst, så hvit/terrakotta tekst holder kontrastkravet. */
+html:not(#_pg):not(#_pg2)[data-workspace-design="unified"] body :is(.btn-primary, .pg-btn-primary, .nav-link.active, .pg-ov-date, .pg-ms-link, .pg-ms-continue-cta) { font-weight: 600; }
+html:not(#_pg):not(#_pg2)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .pg-btn-primary) {
+  background: var(--pg-accent-strong) !important; border-color: var(--pg-accent-strong) !important; color: #fff !important;
+}
+html:not(#_pg):not(#_pg2)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .pg-btn-primary):hover {
+  background: var(--pg-accent-strong-hover) !important; border-color: var(--pg-accent-strong-hover) !important;
+}
+/* Gammel oransje og kalde grå i innhold og sidemeny */
+html:not(#_pg)[data-workspace-design="unified"] body :is(.btn-ghost, .header-icon-badge) { color: var(--pg-accent-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .header-icon-badge { background: var(--pg-tint) !important; border-color: transparent !important; }
+html:not(#_pg)[data-workspace-design="unified"] body :is(.sidebar-header, .big-card-title, .section-title) { color: var(--pg-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body :is(.sidebar-control) { background: var(--pg-surface) !important; border-color: var(--pg-border) !important; color: var(--pg-muted) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body :is(.tag-badge) { background: var(--pg-tint) !important; color: var(--pg-accent-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body :is(.recent-signup-date, .meta-dot, .star-icon-elem, .mobile-sidebar-close-btn) { color: var(--pg-muted) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .recent-signup-item { border-color: var(--pg-border) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .analytics-range-select { color: var(--pg-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .main-content label { color: var(--pg-text); }
+/* Innebygde stilfarger fra eldre maler (slate og gammel oransje) */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, #view-container) :is([style*="color: #94a3b8" i], [style*="color:#94a3b8" i], [style*="color: #64748b" i], [style*="color:#64748b" i], [style*="color: #475569" i], [style*="color:#475569" i], [style*="color: #cbd5e1" i]) { color: var(--pg-muted) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, #view-container) :is([style*="color: #1e293b" i], [style*="color:#1e293b" i], [style*="color: #0f172a" i], [style*="color:#0f172a" i], [style*="color: #334155" i], [style*="color:#334155" i]) { color: var(--pg-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, #view-container) :is([style*="color: #d17d39" i], [style*="color:#d17d39" i], [style*="color: #bd4f2a" i], [style*="color:#bd4f2a" i]) { color: var(--pg-accent-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, #view-container) :is([style*="background: #f8fafc" i], [style*="background:#f8fafc" i], [style*="background-color: #f8fafc" i]) { background: var(--pg-bg) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, #view-container) :is([style*="border: 1px solid #e2e8f0" i], [style*="border:1px solid #e2e8f0" i], [style*="border: 1px solid #f1f5f9" i]) { border-color: var(--pg-border) !important; }
+
+/* Kontrast (WCAG AA): tekst minst 4,5:1, store tekster og ikoner minst 3:1. */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.user-avatar, .profile-avatar) { background: var(--pg-accent-strong, #b5601f) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .trend-indicator.trend-up { color: #1d6b3d !important; }
+html:not(#_pg)[data-workspace-design="unified"][data-theme="dark"] body .trend-indicator.trend-up { color: #8fd6a8 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .trend-indicator.trend-down { color: #a12a1c !important; }
+html:not(#_pg)[data-workspace-design="unified"][data-theme="dark"] body .trend-indicator.trend-down { color: #f4a196 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .dashboard-see-all-link { color: var(--pg-accent-text) !important; background: transparent !important; }
+html:not(#_pg) .pg-dim { color: var(--pg-muted) !important; }

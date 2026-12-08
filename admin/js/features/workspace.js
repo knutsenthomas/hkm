@@ -249,7 +249,7 @@ export function createWorkspaceMethods({ firebaseService, adminUtils, showErrorU
             ${
               isSimulated
                 ? `
-                <div style="position: absolute; top: -15px; right: 0; background: rgba(249, 115, 22, 0.1); color: #f97316; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 20px; border: 1px solid rgba(249, 115, 22, 0.2); letter-spacing: 0.05em; text-transform: uppercase; z-index: 10; display: flex; align-items: center; gap: 4px;">
+                <div style="position: absolute; top: -15px; right: 0; background: #fbf0e2; color: #8a4b12; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 20px; border: 0; z-index: 10; display: flex; align-items: center; gap: 4px;">
                     <span class="material-symbols-outlined" style="font-size: 12px;">info</span>
                     ${
                       this._analyticsUnconfigured
