@@ -1535,15 +1535,25 @@
                 integrations: { icon: 'hub', title: 'Integrasjoner & API', subtitle: 'Koble til eksterne tjenester, webhooks og API-er.' },
                 settings: { icon: 'settings', title: 'Innstillinger & Verktøy', subtitle: 'Administrer systeminnstillinger og datasync.' },
                 profile: { icon: 'account_circle', title: 'Min Profil', subtitle: 'Dine personlige innstillinger og sikkerhet.' },
-                todo: { icon: 'playlist_add_check', title: 'Huskeliste', subtitle: 'Oppgaver, notater og påminnelser.' }
+                todo: { icon: 'playlist_add_check', title: 'Huskeliste', subtitle: 'Oppgaver, notater og påminnelser.' },
+                content: { icon: 'description', title: 'Sideinnhold', subtitle: 'Rediger tekst og bilder på sidene.' },
+                blog: { icon: 'edit_note', title: 'Blogg', subtitle: 'Skriv og publiser blogginnlegg.' },
+                events: { icon: 'event', title: 'Arrangementer', subtitle: 'Arrangementer, påmeldinger og kalender.' },
+                teaching: { icon: 'school', title: 'Undervisning', subtitle: 'Undervisningsserier og bibelstudier.' },
+                'reading-plans': { icon: 'auto_stories', title: 'Leseplaner', subtitle: 'Leseplaner for nettsiden og appen.' },
+                design: { icon: 'palette', title: 'Design & Logo', subtitle: 'Logo, farger og visuell identitet.' },
+                automation: { icon: 'auto_awesome', title: 'Automatisering', subtitle: 'Automatiske e-poster og utsendelseslogg.' }
             };
+
+            // Ikonnavn som «auto_awesome» skal aldri vises som sidetittel.
+            const looksLikeIconName = (value) => /^[a-z0-9_]+$/.test(String(value || '').trim());
 
             function getNavLabelFromLink(link) {
                 if (!link) return '';
                 const spans = link.querySelectorAll('span');
                 if (!spans || spans.length === 0) return '';
                 const textSpan = Array.from(spans)
-                    .find(span => span && span.classList && !span.classList.contains('material-symbols-outlined') && !span.classList.contains('nav-badge'));
+                    .find(span => span && span.classList && !span.classList.contains('material-symbols-outlined') && !span.classList.contains('svg-icon') && !span.classList.contains('nav-badge') && !span.querySelector('svg') && !looksLikeIconName(span.textContent));
                 return (textSpan?.textContent || '').trim();
             }
 
@@ -1557,7 +1567,7 @@
                 const override = topbarSectionOverrides[sectionId] || {};
 
                 return {
-                    title: override.title || navTitle || sectionHeaderTitle?.textContent?.trim() || 'Oversikt',
+                    title: override.title || [navTitle, sectionHeaderTitle?.textContent?.trim()].find(t => t && !looksLikeIconName(t)) || 'Oversikt',
                     icon: override.icon || navIcon?.textContent?.trim() || sectionHeaderIcon?.textContent?.trim() || 'grid_view',
                     subtitle: override.subtitle || sectionHeaderSubtitle?.textContent?.trim() || 'HKM Studio administrasjonspanel'
                 };
