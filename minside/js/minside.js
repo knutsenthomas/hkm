@@ -2180,136 +2180,123 @@ class MinSideManager {
         const hour = new Date().getHours();
         const greeting = hour < 12 ? t('overview.goodMorning') : hour < 17 ? t('overview.hello') : t('overview.goodEvening');
 
+        const lang = document.documentElement.lang || 'no';
+        const locale = lang.startsWith('en') ? 'en-GB' : lang.startsWith('es') ? 'es-ES' : 'nb-NO';
+        const todayText = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+        const escName = String(name).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const quick = [
+            { view: 'profile', icon: 'person', label: t('overview.btnProfileLabel'), sub: t('overview.btnProfileSub') },
+            { view: 'reading-plans', icon: 'menu_book', label: t('overview.btnReadingPlansLabel'), sub: t('overview.myProgress') },
+            { view: 'giving', icon: 'volunteer_activism', label: t('overview.btnGivingLabel'), sub: t('overview.btnGivingSub') },
+            { view: 'courses', icon: 'school', label: t('overview.btnCoursesLabel'), sub: t('overview.btnCoursesSub') }
+        ];
+
         container.innerHTML = `
-        <div class="ms-overview-wrap">
+        <div class="ms-overview-wrap pg-ms">
 
-            <!-- Welcome banner -->
-            <div class="ms-overview-banner">
-                <div>
-                    <h2 class="ms-overview-banner-title">
-                        ${greeting}, ${name}!
-                    </h2>
-                    <p class="ms-overview-banner-quote">
-                        ${this._getDailyVerse(document.documentElement.lang || 'no')}
-                    </p>
+            <!-- Velkomst -->
+            <header class="pg-ms-head">
+                <div class="pg-ms-head-text">
+                    <p class="pg-ms-date">${todayText}</p>
+                    <h1 class="pg-ms-title">${greeting}, ${escName}</h1>
+                    <p class="pg-ms-verse">${this._getDailyVerse(lang)}</p>
                 </div>
-                <div class="ms-overview-banner-chip">
-                    <div class="ms-overview-banner-chip-label">${t('overview.memberSince')}</div>
-                    <div class="ms-overview-banner-chip-value" id="ov-member-since">—</div>
+                <div class="pg-ms-member">
+                    <span>${t('overview.memberSince')}</span>
+                    <strong id="ov-member-since">—</strong>
                 </div>
+            </header>
+
+            <!-- Fortsett der du slapp -->
+            <button type="button" class="pg-ms-continue" onclick="window.minSideManager.loadView('reading-plans')">
+                <span class="pg-ms-continue-icon material-symbols-outlined" aria-hidden="true">menu_book</span>
+                <span class="pg-ms-continue-body">
+                    <span class="pg-ms-continue-label">${t('overview.myProgress')}</span>
+                    <span class="pg-ms-continue-title" id="ov-progress-sub">…</span>
+                    <span class="pg-ms-progress"><span class="pg-ms-progress-bar" id="ov-progress-bar" style="width: 0%;"></span></span>
+                </span>
+                <span class="pg-ms-continue-pct" id="ov-progress-text">—</span>
+                <span class="pg-ms-continue-cta">${t('overview.continue')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
+            </button>
+
+            <!-- Nøkkeltall -->
+            <div class="pg-ms-stats">
+                <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('notifications')">
+                    <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">notifications</span>${t('overview.unreadNotifications')}</span>
+                    <span class="pg-ms-stat-value" id="ov-notif-count">—</span>
+                    <span class="pg-ms-stat-sub">${t('overview.clickToViewAll')}</span>
+                </button>
+                <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('giving')">
+                    <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">volunteer_activism</span>${t('overview.totalGiven')} ${year}</span>
+                    <span class="pg-ms-stat-value" id="ov-year-total">—</span>
+                    <span class="pg-ms-stat-sub" id="ov-year-sub">${t('overview.seeGivingHistory')}</span>
+                </button>
+                <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('courses')">
+                    <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">school</span>${t('overview.availableCourses')}</span>
+                    <span class="pg-ms-stat-value" id="ov-courses-count">—</span>
+                    <span class="pg-ms-stat-sub">${t('overview.teachingFromHkm')}</span>
+                </button>
             </div>
 
-            <!-- Stats row -->
-            <div class="ms-overview-stats">
-                <!-- Uleste Varslinger -->
-                <div class="bento-stat-card bento-orange" onclick="window.minSideManager.loadView('notifications')">
-                    <div class="bento-card-header">
-                        <div class="bento-icon-wrap">
-                            <span class="material-symbols-outlined">notifications_active</span>
+            <div class="pg-ms-grid">
+                <div class="pg-ms-main">
+                    <!-- Kommende arrangementer -->
+                    <section class="pg-ms-card" id="ov-events-preview-card">
+                        <div class="pg-ms-card-head">
+                            <div>
+                                <h2>${t('overview.upcomingEvents')}</h2>
+                                <p>${t('overview.upcomingEventsSub')}</p>
+                            </div>
+                            <a href="/arrangementer.html" class="pg-ms-link">${t('overview.seeAll')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
                         </div>
-                        <span class="material-symbols-outlined bento-indicator">trending_flat</span>
-                    </div>
-                    <div class="bento-card-label">${t('overview.unreadNotifications')}</div>
-                    <div class="bento-value-row">
-                        <span class="bento-card-value" id="ov-notif-count">—</span>
-                    </div>
-                    <div class="bento-card-desc">${t('overview.clickToViewAll')}</div>
+                        <div id="ov-events-feed-preview" class="pg-ms-feed">
+                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
+                        </div>
+                    </section>
+
+                    <!-- Bønneveggen -->
+                    <section class="pg-ms-card" id="ov-prayer-preview-card" style="display: none;">
+                        <div class="pg-ms-card-head">
+                            <div>
+                                <h2>${t('overview.latestPrayer')}</h2>
+                                <p>${t('overview.latestPrayerSub')}</p>
+                            </div>
+                            <button type="button" class="pg-ms-link" onclick="window.minSideManager.loadView('prayer-wall')">${t('overview.goToPrayerWall')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+                        </div>
+                        <div id="ov-prayer-feed-preview" class="pg-ms-feed">
+                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
+                        </div>
+                    </section>
                 </div>
 
-                <!-- Gitt totalt -->
-                <div class="bento-stat-card bento-blue" onclick="window.minSideManager.loadView('giving')">
-                    <div class="bento-card-header">
-                        <div class="bento-icon-wrap">
-                            <span class="material-symbols-outlined">volunteer_activism</span>
+                <aside class="pg-ms-side">
+                    <section class="pg-ms-card">
+                        <div class="pg-ms-card-head"><h2>${t('overview.quickLinks')}</h2></div>
+                        <div class="pg-ms-quick">
+                            ${quick.map(q => `
+                            <button type="button" class="pg-ms-quick-btn" data-view="${q.view}">
+                                <span class="material-symbols-outlined" aria-hidden="true">${q.icon}</span>
+                                <span><strong>${q.label}</strong><small>${q.sub}</small></span>
+                            </button>`).join('')}
                         </div>
-                        <span class="material-symbols-outlined bento-indicator">trending_up</span>
-                    </div>
-                    <div class="bento-card-label">${t('overview.totalGiven')} ${year}</div>
-                    <div class="bento-value-row">
-                        <span class="bento-card-value" id="ov-year-total">—</span>
-                    </div>
-                    <div class="bento-card-desc" id="ov-year-sub">${t('overview.seeGivingHistory')}</div>
-                </div>
+                    </section>
 
-                <!-- Available courses -->
-                <div class="bento-stat-card bento-brand-blue" onclick="window.minSideManager.loadView('courses')">
-                    <div class="bento-card-header">
-                        <div class="bento-icon-wrap">
-                            <span class="material-symbols-outlined">school</span>
+                    <section class="pg-ms-card">
+                        <div class="pg-ms-card-head">
+                            <h2>${t('overview.recentNotifications')}</h2>
+                            <button type="button" class="pg-ms-link" onclick="window.minSideManager.loadView('notifications')">${t('overview.seeAll')}</button>
                         </div>
-                        <span class="material-symbols-outlined bento-indicator">auto_awesome</span>
-                    </div>
-                    <div class="bento-card-label">${t('overview.availableCourses')}</div>
-                    <div class="bento-value-row">
-                        <span class="bento-card-value" id="ov-courses-count">—</span>
-                    </div>
-                    <div class="bento-card-desc">${t('overview.teachingFromHkm')}</div>
-                </div>
-
-                <!-- Min fremdrift -->
-                <div class="bento-stat-card bento-teal" onclick="window.minSideManager.loadView('reading-plans')">
-                    <div class="bento-card-header">
-                        <div class="bento-icon-wrap">
-                            <span class="material-symbols-outlined">analytics</span>
+                        <div id="ov-recent-notifs" class="pg-ms-notifs">
+                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
                         </div>
-                        <span class="material-symbols-outlined bento-indicator">trending_up</span>
-                    </div>
-                    <div class="bento-card-label">${t('overview.myProgress')}</div>
-                    <div class="bento-value-row">
-                        <span class="bento-card-value" id="ov-progress-text">—</span>
-                        <div class="bento-progress-track">
-                            <div class="bento-progress-bar" id="ov-progress-bar" style="width: 0%;"></div>
-                        </div>
-                    </div>
-                    <div class="bento-card-desc" id="ov-progress-sub">...</div>
-                </div>
-            </div>
-
-            <!-- Bønneveggen preview -->
-            <div class="info-card ms-overview-card-gap" id="ov-prayer-preview-card" style="display: none;">
-                <div class="info-card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <h3>${t('overview.latestPrayer')}</h3>
-                        <p style="font-size: 12px; color: #64748b; margin: 4px 0 0 0;">${t('overview.latestPrayerSub')}</p>
-                    </div>
-                    <button class="btn btn-ghost btn-sm" onclick="window.minSideManager.loadView('prayer-wall')" style="font-size: 13px; display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; padding: 6px 12px !important; height: 32px !important; border: none !important; width: auto !important;"><span style="display: inline-block; line-height: 1;">${t('overview.goToPrayerWall')}</span><span class="material-symbols-outlined" style="font-size: 16px; position: relative; top: 3px !important; display: inline-block; line-height: 1;">arrow_forward</span></button>
-                </div>
-                <div id="ov-prayer-feed-preview" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; padding: 16px; box-sizing: border-box; width: 100%;">
-                    <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
-                </div>
-            </div>
-            
-            <!-- Calendar Events preview -->
-            <div class="info-card ms-overview-card-gap" id="ov-events-preview-card">
-                <div class="info-card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <h3>${t('overview.upcomingEvents')}</h3>
-                        <p style="font-size: 12px; color: #64748b; margin: 4px 0 0 0;">${t('overview.upcomingEventsSub')}</p>
-                    </div>
-                    <a href="/arrangementer.html" class="btn btn-ghost btn-sm" style="font-size: 13px; display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important; padding: 6px 12px !important; height: 32px !important; border: none !important; width: auto !important; text-decoration: none;"><span style="display: inline-block; line-height: 1;">${t('overview.seeAll')}</span><span class="material-symbols-outlined" style="font-size: 16px; display: inline-block; line-height: 1;">arrow_forward</span></a>
-                </div>
-                <div id="ov-events-feed-preview" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; padding: 16px; box-sizing: border-box; width: 100%;">
-                    <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
-                </div>
-            </div>
-
-            <!-- Recent notifications -->
-            <div class="info-card no-border">
-                <div class="info-card-header">
-                    <h3>${t('overview.recentNotifications')}</h3>
-                    <button class="btn btn-ghost btn-sm" onclick="window.minSideManager.loadView('notifications')">
-                        ${t('overview.seeAll')}
-                    </button>
-                </div>
-                <div id="ov-recent-notifs">
-                    <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
-                </div>
+                    </section>
+                </aside>
             </div>
 
         </div>`;
 
         // Quick action clicks
-        container.querySelectorAll('.ov-action-btn').forEach(btn => {
+        container.querySelectorAll('.ov-action-btn, .pg-ms-quick-btn').forEach(btn => {
             btn?.addEventListener('click', () => this.loadView(btn.dataset.view));
         });
 

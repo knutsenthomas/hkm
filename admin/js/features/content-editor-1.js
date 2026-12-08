@@ -437,27 +437,30 @@ export function createContentEditor1Methods({ firebaseService, adminUtils, showE
                 </div>
             `;
 
+      const noun = title.toLowerCase();
       section.innerHTML = `
-            <div class="card kinetic-header-card">
-                <div class="kinetic-header-left">
-                    <div class="kinetic-header-icon-circle">
-                        <span class="material-symbols-outlined">edit_square</span>
-                    </div>
-                    <div class="kinetic-header-info">
-                        <h2>${title}</h2>
-                        <p>Administrer dine ${title.toLowerCase()}.</p>
+            <div class="pg-coll">
+                <div class="pg-coll-toolbar">
+                    <label class="pg-coll-search">
+                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                        <input type="search" id="${collectionId}-search" placeholder="Søk i ${noun}" aria-label="Søk i ${noun}" autocomplete="off">
+                    </label>
+                    <span class="pg-coll-count" id="${collectionId}-count" aria-live="polite"></span>
+                    <div class="pg-coll-actions">
+                        ${actionsHtml}
                     </div>
                 </div>
-                <div class="kinetic-header-actions">
-                    ${actionsHtml}
-                </div>
-            </div>
-            <div class="card" style="padding: 0 !important; overflow: hidden !important; border-radius: 0 !important; border: 1px solid var(--admin-border, #f1f5f9) !important; background: var(--admin-surface, white) !important; box-shadow: 0 2px 15px rgba(0,0,0,0.03) !important; width: 100% !important; box-sizing: border-box !important;">
-                <div id="${collectionId}-list" class="table-container full-bleed">
-                    <div class="loader">Laster ${title.toLowerCase()}...</div>
+                <div class="pg-coll-card">
+                    <div id="${collectionId}-list" class="table-container full-bleed">
+                        <div class="loader">Laster ${noun}...</div>
+                    </div>
                 </div>
             </div>
         `;
+      const searchInput = document.getElementById(`${collectionId}-search`);
+      searchInput?.addEventListener("input", () =>
+        this.filterCollectionRows(collectionId),
+      );
       section.setAttribute("data-rendered", "true");
 
       document
