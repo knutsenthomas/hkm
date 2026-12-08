@@ -28,6 +28,12 @@
         // Kommunikasjon-sidene har faner i toppfeltet: bruk den aktive fanen.
         var tab = header.querySelector('.comm-header-tabs a.active, .comm-header-tabs [aria-current="page"]');
         if (tab) return { title: text(tab).replace(/\s*\d+$/, ''), group: 'Kommunikasjon' };
+        // Min side: toppfeltets tittel oppdateres bare ved klikk, så bruk den aktive menylenken.
+        if (document.body.classList.contains('minside-body')) {
+            var act = document.querySelector('.sidebar .nav-link.active[data-view]');
+            var lbl = act && text(act.querySelector('.nxl-mtext, [data-i18n]'));
+            if (lbl) return { title: lbl, group: null };
+        }
         var titleEl = document.getElementById('dashboard-main-header-title') || header.querySelector('.section-title');
         return { title: text(titleEl), group: activeGroup() };
     }
