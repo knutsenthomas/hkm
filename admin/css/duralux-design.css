@@ -353,3 +353,52 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-k
 @media (min-width: 1200px) {
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-today .pg-today-list { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 }
+
+/* ---------- Toppfeltet runde 3: som malens nxl-header ---------- */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .material-symbols-outlined.svg-icon > svg.dx-feather { stroke-width: 1.75; }
+@media (min-width: 1025px) {
+  /* Meny-knappen (smal/full meny) står ytterst til venstre i toppfeltet, som i malen */
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header .section-header { display: flex !important; align-items: center !important; gap: 24px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header #desktop-sidebar-toggle.dx-nav-toggle {
+    display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    color: #283c50 !important; cursor: pointer; transition: color .3s ease;
+  }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header #desktop-sidebar-toggle.dx-nav-toggle:hover { color: var(--dx-accent) !important; background: transparent !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header #desktop-sidebar-toggle.dx-nav-toggle .material-symbols-outlined { font-size: 24px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header .section-header > .section-header-icon { display: none !important; }
+
+  /* Ikonknappene: runde, 20px ikon, lys bakgrunn og aksentfarge ved hover (malens nxl-head-link) */
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) {
+    width: 44px !important; min-width: 44px !important; max-width: 44px !important; height: 44px !important;
+    padding: 12px !important; margin: 0 0 0 3px !important; border-radius: 50% !important;
+    color: #283c50 !important; background: transparent !important; border: 0 !important;
+    transition: all .3s ease !important;
+  }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener):is(:hover, :focus-visible) {
+    color: var(--dx-accent-strong) !important; background: #eaebef !important;
+  }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) .material-symbols-outlined { font-size: 20px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header .notification-dot { top: 8px !important; right: 10px !important; width: 8px !important; height: 8px !important; border: 2px solid #fff !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header #admin-profile-trigger { margin-left: 12px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-content > .main-header .user-avatar { width: 40px !important; height: 40px !important; }
+}
+/* Nedtrekk som i malen: skygge, ramme og glir inn 8px nedenfra */
+@keyframes dx-fadein { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #global-profile-dropdown:not(.hidden) {
+  animation: dx-fadein .4s ease-in-out both;
+  border: 1px solid var(--dx-border) !important; border-radius: 10px !important;
+  box-shadow: 0 10px 24px 0 rgba(62, 57, 107, .18) !important; padding: 15px 0 !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #global-profile-dropdown .dropdown-link-item {
+  margin: 3px 10px !important; padding: 10px 15px !important; border-radius: 5px !important;
+  font: 500 13px/1.3 var(--dx-font) !important; color: #283c50 !important; transition: all .3s ease !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #global-profile-dropdown .dropdown-link-item:hover { background: #eaebef !important; color: var(--dx-text) !important; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #global-profile-dropdown:not(.hidden) { animation: none; }
+}
+@media (max-width: 1024px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #desktop-sidebar-toggle.dx-nav-toggle { display: none !important; }
+}
