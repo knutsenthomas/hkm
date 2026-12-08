@@ -132,7 +132,7 @@
         var title = info.title;
         var subtitle = text(header.querySelector('.section-subtitle'));
         var skip = !title || looksLikeIconName(title) ||
-            (body.classList.contains('minside-body') && GENERIC_SUBTITLES.indexOf(subtitle) !== -1);
+            (body.classList.contains('minside-body') && GENERIC_SUBTITLES.indexOf(subtitle) !== -1 && /^(#overview)?$/.test(location.hash));
 
         var head = document.querySelector('.pg-page-head.dx-page-head');
         document.querySelectorAll('.pg-page-head:not(.dx-page-head)').forEach(function (el) { el.remove(); });
