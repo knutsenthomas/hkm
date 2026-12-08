@@ -615,7 +615,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
               if (Number.isNaN(t)) return "";
               const d = new Date(t);
               const when = it.start?.dateTime ? d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("nb-NO", { weekday: "long" });
-              return `<li class="dx-schedule-item"><div class="dx-date-box"><span class="dx-date-day">${d.getDate()}</span><span class="dx-date-month">${d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "")}</span></div><div class="dx-list-text"><span class="dx-list-title">${esc(it.summary || "Arrangement")}</span><span class="dx-list-meta">${esc([when, it.location].filter(Boolean).join(" · "))}</span></div></li>`;
+              return `<li class="dx-schedule-item"><div class="dx-date-box"><span class="dx-date-day">${d.getDate()}</span><span class="dx-date-month">${d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "")}</span></div><div class="dx-list-text"><span class="dx-list-title">${esc(it.summary || "Arrangement")}</span><span class="dx-list-meta">${esc([when, /^https?:/i.test(String(it.location || "")) ? "Nettmøte" : it.location].filter(Boolean).join(" · "))}</span></div></li>`;
             })
             .join("");
           if (list && html) list.innerHTML = html;
@@ -1139,7 +1139,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
       const pgStartOfToday = new Date(pgNow.getFullYear(), pgNow.getMonth(), pgNow.getDate()).getTime();
       const upcoming = (fullEvents || [])
-        .map((e) => ({ title: e?.title, place: e?.location || e?.place || "", t: pgToMs(e?.date || e?.startDate) }))
+        .map((e) => ({ title: e?.title, place: /^https?:/i.test(String(e?.location || e?.place || "")) ? "Nettmøte" : e?.location || e?.place || "", t: pgToMs(e?.date || e?.startDate) }))
         .filter((e) => e.title && e.t >= pgStartOfToday)
         .sort((a, b) => a.t - b.t);
       const pgNextEvent = upcoming[0];
