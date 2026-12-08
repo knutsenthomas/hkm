@@ -1567,3 +1567,66 @@ html:not(#_dt):not(#_dt2):not(#_dt3) body .dx-trend-spark { flex: 1 1 auto; min-
 html:not(#_dt):not(#_dt2):not(#_dt3) body .dx-trend-change { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--dx-muted, #5b6470); max-width: 45%; }
 html:not(#_dt):not(#_dt2):not(#_dt3) body .dx-trend-change b { font-size: 13px; font-weight: 700; color: var(--dx-accent-text, #a3531a); }
 html:not(#_dt):not(#_dt2):not(#_dt3) body .dx-trend-change.is-down b { color: var(--dx-text, #151a21); }
+
+/* ---- Innboks og chat etter Duralux-chatten ---- */
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head { display: flex !important; align-items: center !important; gap: 16px !important; height: auto !important; min-height: 80px !important; padding: 16px 25px !important; border-bottom: 1px solid var(--dx-border) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-txt { flex: 1 1 auto; min-width: 0; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-name { font-size: 15px !important; font-weight: 700 !important; color: var(--dx-text) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-sub { margin-top: 3px; font-size: 12.5px; color: var(--dx-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-sub .email-subject-title { font: inherit !important; color: inherit !important; margin: 0 !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-tag { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dx-accent-text); display: flex; align-items: center; gap: 6px; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dx-accent); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-actions { display: flex !important; gap: 8px !important; flex: 0 0 auto; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-actions .dx-icon-btn { width: 38px !important; height: 38px !important; border-radius: 50% !important; border: 1px solid var(--dx-border) !important; background: transparent !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-head-actions .dx-icon-btn:hover { color: var(--dx-accent-text) !important; background: var(--dx-hover) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-av { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--dx-accent-strong); color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; box-shadow: none !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-av.dxc-av-lg { flex-basis: 44px; width: 44px; height: 44px; font-size: 14px; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-av.is-own { background: var(--dx-tint); color: var(--dx-accent-text); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-scroll { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; padding: 28px 25px 96px !important; background: transparent !important; display: block !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-thread { display: flex !important; flex-direction: column !important; gap: 28px !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-group { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 10px !important; max-width: 88%; margin: 0 !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-group.is-own { align-self: flex-end !important; align-items: flex-end !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-meta { display: flex; align-items: center; gap: 12px; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-group.is-own .dxc-meta { flex-direction: row-reverse; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-name { font-size: 14px; font-weight: 700; color: var(--dx-text); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--dx-border); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-time { font-size: 12px; color: var(--dx-muted); white-space: nowrap; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-mail { margin: -6px 0 0 48px; font-size: 12px; color: var(--dx-muted) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-bubbles { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 24px; background: var(--dx-hover); margin-left: 48px; max-width: 100%; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-group.is-own .dxc-bubbles { margin-left: 0; margin-right: 48px; background: var(--dx-tint); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-bubble { margin: 0 !important; padding: 12px 18px !important; border-radius: 18px !important; background: var(--dx-card, #fff) !important; color: var(--dx-text) !important; font-size: 14px !important; line-height: 1.6 !important; border: 0 !important; box-shadow: none !important; max-width: none !important; overflow-wrap: anywhere; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-bubble.email-body { white-space: pre-wrap; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-bubble .msg-time { display: none !important; }
+/* Svarfelt nederst: verktøy til venstre, felt i midten, send til høyre */
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-composer { display: flex !important; align-items: stretch !important; flex: 0 0 auto; height: 64px; padding: 0 !important; margin: 0 !important; border-top: 1px solid var(--dx-border) !important; background: transparent !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view :is(.dxc-tool, .dxc-send) { flex: 0 0 64px; display: grid; place-items: center; border: 0; border-right: 1px solid var(--dx-border); background: transparent; color: var(--dx-muted); cursor: pointer; padding: 0; border-radius: 0; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-send { border-right: 0; border-left: 1px solid var(--dx-border); color: var(--dx-accent-text); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view :is(.dxc-tool, .dxc-send):hover { color: var(--dx-accent-text); background: var(--dx-hover); }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; text-align: left; padding: 0 22px; font: inherit; font-size: 14px; color: var(--dx-muted); cursor: text; border-radius: 0; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-input:hover { color: var(--dx-text); }
+/* Chat-svarfeltet (rik tekst) i samme stil */
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply { padding: 0 !important; border-top: 1px solid var(--dx-border) !important; background: transparent !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-box { display: grid !important; grid-template-columns: auto 1fr auto; grid-template-areas: "tools editor send" "att att att" "emoji emoji emoji"; align-items: center; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-toolbar { display: contents !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-actions { grid-area: tools; display: flex !important; align-self: stretch; border-right: 1px solid var(--dx-border); padding: 0 8px; gap: 2px; align-items: center; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-editor { grid-area: editor; min-height: 64px !important; max-height: 160px; overflow-y: auto; padding: 21px 22px !important; border: 0 !important; background: transparent !important; font-size: 14px !important; color: var(--dx-text) !important; box-shadow: none !important; border-radius: 0 !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply #inbox-send-btn { grid-area: send; align-self: stretch; min-width: 64px; height: auto !important; border: 0 !important; border-left: 1px solid var(--dx-border) !important; border-radius: 0 !important; background: transparent !important; color: var(--dx-accent-text) !important; font-size: 11px !important; padding: 0 18px !important; box-shadow: none !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply #inbox-send-btn:hover { background: var(--dx-hover) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-attachments { grid-area: att; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-emoji-panel { grid-area: emoji; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-tool-btn { width: 34px; height: 34px; border: 0 !important; background: transparent !important; color: var(--dx-muted) !important; border-radius: 6px !important; display: inline-grid; place-items: center; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-chat-reply .reply-tool-btn:hover { color: var(--dx-accent-text) !important; background: var(--dx-hover) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view #inbox-reply-status:empty { display: none; }
+/* Trådlisten som Duralux-chatlisten */
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-item { padding: 18px 20px !important; gap: 14px !important; border-radius: 0 !important; border: 0 !important; border-bottom: 1px solid var(--dx-border) !important; margin: 0 !important; background: transparent !important; box-shadow: none !important; align-items: flex-start !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-item:hover { background: var(--dx-hover) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-item.active { background: var(--dx-hover) !important; box-shadow: inset 3px 0 0 var(--dx-accent) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-avatar { width: 40px !important; height: 40px !important; flex: 0 0 40px !important; border-radius: 50% !important; background: var(--dx-accent-strong) !important; color: #fff !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-avatar :is(.thread-avatar-initials, .material-symbols-outlined) { color: #fff !important; font-size: 13px; font-weight: 700; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-name { font-size: 14px !important; font-weight: 700 !important; color: var(--dx-text) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-time { font-size: 10.5px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: var(--dx-muted) !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-subject { font-size: 13px !important; color: var(--dx-text) !important; font-weight: 600 !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-preview { font-size: 13px !important; color: var(--dx-muted) !important; line-height: 1.5 !important; -webkit-line-clamp: 2; display: -webkit-box !important; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; }
+html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-threads-list .thread-item.unread :is(.thread-subject, .thread-preview) { color: var(--dx-text) !important; font-weight: 700 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-donut-center { flex-direction: column !important; gap: 2px; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-donut-center strong { font-size: 24px !important; color: var(--dx-text) !important; }
