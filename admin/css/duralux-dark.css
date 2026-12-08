@@ -1611,3 +1611,6 @@ html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):no
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .studio-tab.active { background: #262d38 !important; color: #f3f4f6 !important; box-shadow: none !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .stat-trend.positive { background: rgba(16, 185, 129, .14) !important; color: #6ee7b7 !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .stat-trend.negative { background: rgba(239, 68, 68, .14) !important; color: #fca5a5 !important; }
+/* «Hopp til»-feltet: ingen rammer rundt selve tekstfeltet i noen tilstand (bare den terrakotta streken under feltet) */
+html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8) body .pg-cmd-field input,
+html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8) body .pg-cmd-field input:is(:hover, :focus, :focus-visible, :active) { border: 0 !important; border-color: transparent !important; outline: none !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
