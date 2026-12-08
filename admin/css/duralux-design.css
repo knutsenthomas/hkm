@@ -329,26 +329,26 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-k
 
 /* Toppfeltet som i malen: snarvei-knapp til venstre, runde ikonknapper og bare profilbilde til høyre */
 @media (min-width: 1025px) {
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .section-header-actions { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .section-header-content { width: 100% !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .pg-cmd-btn {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .section-header-actions { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .section-header-content { width: 100% !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .pg-cmd-btn {
     order: -1 !important; margin-right: auto !important;
     font: 700 10.5px/1 var(--dx-font) !important; letter-spacing: 0.05em !important; text-transform: uppercase !important; color: var(--dx-text) !important;
     padding: 0 14px !important; border-radius: 4px !important; gap: 8px !important;
   }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .pg-cmd-btn kbd { font-size: 10px !important; text-transform: none; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #global-search-opener {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .pg-cmd-btn kbd { font-size: 10px !important; text-transform: none; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #global-search-opener {
     order: 1 !important; width: 40px !important; min-width: 40px !important; max-width: 40px !important; padding: 0 !important; margin: 0 !important;
     justify-content: center !important; border: 0 !important; background: transparent !important; color: var(--dx-text) !important;
   }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #global-search-opener:hover { background: var(--dx-hover) !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #global-search-opener .bento-search-text { display: none !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #global-search-opener .material-symbols-outlined { font-size: 20px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #admin-theme-toggle { order: 2 !important; margin: 0 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #todo-shortcut-btn { order: 3 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #messages-bell { order: 4 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #admin-profile-trigger { order: 5 !important; width: auto !important; margin-left: 10px !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #admin-profile-trigger .user-info-text { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #global-search-opener:hover { background: var(--dx-hover) !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #global-search-opener .bento-search-text { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #global-search-opener .material-symbols-outlined { font-size: 20px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #admin-theme-toggle { order: 2 !important; margin: 0 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #todo-shortcut-btn { order: 3 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #messages-bell { order: 4 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #admin-profile-trigger { order: 5 !important; width: auto !important; margin-left: 10px !important; padding: 0 !important; background: transparent !important; border: 0 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #admin-profile-trigger .user-info-text { display: none !important; }
 }
 @media (min-width: 1200px) {
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-today .pg-today-list { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
@@ -358,31 +358,31 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-k
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .material-symbols-outlined.svg-icon > svg.dx-feather { stroke-width: 1.75; }
 @media (min-width: 1025px) {
   /* Meny-knappen (smal/full meny) står ytterst til venstre i toppfeltet, som i malen */
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .section-header { display: flex !important; align-items: center !important; gap: 24px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #desktop-sidebar-toggle.dx-nav-toggle {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .section-header { display: flex !important; align-items: center !important; gap: 24px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #desktop-sidebar-toggle.dx-nav-toggle {
     display: inline-flex !important; align-items: center; justify-content: center; flex: 0 0 auto;
     width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important;
     background: transparent !important; border: 0 !important; box-shadow: none !important;
     color: #283c50 !important; cursor: pointer; transition: color .3s ease;
   }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #desktop-sidebar-toggle.dx-nav-toggle:hover { color: var(--dx-accent) !important; background: transparent !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #desktop-sidebar-toggle.dx-nav-toggle .material-symbols-outlined { font-size: 24px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .section-header > .section-header-icon { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #desktop-sidebar-toggle.dx-nav-toggle:hover { color: var(--dx-accent) !important; background: transparent !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #desktop-sidebar-toggle.dx-nav-toggle .material-symbols-outlined { font-size: 24px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .section-header > .section-header-icon { display: none !important; }
 
   /* Ikonknappene: runde, 20px ikon, lys bakgrunn og aksentfarge ved hover (malens nxl-head-link) */
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) {
     width: 44px !important; min-width: 44px !important; max-width: 44px !important; height: 44px !important;
     padding: 12px !important; margin: 0 0 0 3px !important; border-radius: 50% !important;
     color: #283c50 !important; background: transparent !important; border: 0 !important;
     transition: all .3s ease !important;
   }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener):is(:hover, :focus-visible) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener):is(:hover, :focus-visible) {
     color: var(--dx-accent-strong) !important; background: #eaebef !important;
   }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) .material-symbols-outlined { font-size: 20px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .notification-dot { top: 8px !important; right: 10px !important; width: 8px !important; height: 8px !important; border: 2px solid #fff !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header #admin-profile-trigger { margin-left: 12px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper) > .main-header .user-avatar { width: 40px !important; height: 40px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header :is(.notification-btn, #admin-theme-toggle, #global-search-opener) .material-symbols-outlined { font-size: 20px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .notification-dot { top: 8px !important; right: 10px !important; width: 8px !important; height: 8px !important; border: 2px solid #fff !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header #admin-profile-trigger { margin-left: 12px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .newsletter-dashboard-wrapper, .crm-main) > .main-header .user-avatar { width: 40px !important; height: 40px !important; }
 }
 /* Nedtrekk som i malen: skygge, ramme og glir inn 8px nedenfra */
 @keyframes dx-fadein { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
@@ -1270,4 +1270,32 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.pg-has-head .dx-settings-page > .section-header .section-title { display: none !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.pg-has-head .dx-settings-page > .section-header { margin: 0 0 16px !important; padding: 0 !important; min-height: 0 !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.pg-has-head .dx-settings-page > .section-header :is(p, .section-subtitle) { margin: 0 !important; font: 500 13px/1.5 var(--dx-font) !important; color: var(--dx-muted) !important; }
+}
+
+/* ===== Egne sider (Analyse, Segmenter, Systemlogger): toppfelt som i hovedappen ===== */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .main-content > .main-header #mobile-nav-toggle { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.pg-has-head .main-content > .main-header .section-header > .section-title,
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.pg-has-head .main-content > .main-header .section-header > div > .section-title { display: none !important; }
+}
+/* Analyse: nøkkeltall som Duralux-kort */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stats-grid-premium { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; gap: 24px !important; margin-bottom: 24px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium { padding: 25px !important; min-height: 0 !important; display: flex !important; flex-direction: column; justify-content: flex-start !important; gap: 14px !important; background: #fff !important; box-shadow: 0 0 20px rgba(0,0,0,.04) !important; border: 0 !important; border-radius: 10px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium .stat-card-title { font: 600 13px/1.3 var(--dx-font) !important; color: #283c50 !important; text-transform: none !important; letter-spacing: 0 !important; gap: 8px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium .stat-card-title .material-symbols-outlined { color: #64748b !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium .stat-card-value { font: 700 26px/1.15 var(--dx-font) !important; color: #283c50 !important; letter-spacing: 0 !important; margin: 0 0 4px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium .stat-card-meta { font: 500 12px/1.4 var(--dx-font) !important; color: #64748b !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium .stat-card-trend { border-radius: 4px !important; font: 600 11px/1 var(--dx-font) !important; padding: 4px 7px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium[style*="flex-direction: row"] { flex-direction: row !important; align-items: center !important; gap: 16px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .stat-card-premium[style*="flex-direction: row"] :is(div, span, p)[style*="text-transform: uppercase"] { text-transform: none !important; font: 600 13px/1.3 var(--dx-font) !important; letter-spacing: 0 !important; color: #283c50 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .analytics-header-row h2 { font: 700 15px/1.3 var(--dx-font) !important; color: #283c50 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .period-selector { border-radius: 6px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .period-btn { border-radius: 4px !important; font: 600 12px/1 var(--dx-font) !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .period-btn.active { background: #b5601f !important; color: #fff !important; }
+/* Kommunikasjon-sidene på PC: samme toppfelt som resten av admin (menyknapp, Hopp til, ikoner) */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header { height: 80px !important; min-height: 80px !important; padding: 0 30px !important; display: flex !important; align-items: center !important; background: #fff !important; border-bottom: 1px solid var(--dx-border) !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header > .section-header { flex: 1 1 auto; height: auto !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header :is(#mobile-nav-toggle, .comm-header-tabs, .section-header-titles) { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .crm-main > .main-header .section-header-content { display: flex !important; align-items: center !important; justify-content: flex-end; }
 }
