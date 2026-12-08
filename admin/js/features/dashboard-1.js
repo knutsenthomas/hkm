@@ -606,6 +606,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       let youtubeStats = { subscribers: "N/A", videos: "N/A", views: "0" };
       let podcastCount = "...";
       let fullEvents = [];
+      let recentPosts = [];
 
       try {
         const [
@@ -655,6 +656,24 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             ? Object.keys(causesData.items).length
             : 0;
         indexStats = indexData || {};
+        try {
+          const blogList = Array.isArray(blogData)
+            ? blogData
+            : blogData?.items
+              ? Object.values(blogData.items)
+              : [];
+          recentPosts = blogList
+            .filter((b) => b && b.title)
+            .map((b) => ({
+              title: String(b.title),
+              author: b.author ? String(b.author) : "",
+              time: Date.parse(b.date || b.createdAt || "") || 0,
+            }))
+            .sort((a, b) => b.time - a.time)
+            .slice(0, 5);
+        } catch (e) {
+          recentPosts = [];
+        }
         youtubeStats = yt || { subscribers: "N/A", videos: "N/A", views: "0" };
         podcastCount = Array.isArray(pod)
           ? pod.length
@@ -958,11 +977,8 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
         if (catWidgets.length === 0) return;
 
         widgetsHtml += `
-                <div class="hkm-dashboard-section" style="width: 100%;">
-                    <div class="dashboard-col-header" style="margin-bottom: 16px;">
-                        <span class="material-symbols-outlined" style="color: #1B4965;">${cat.icon}</span>
-                        <h4>${cat.label}</h4>
-                    </div>
+                <div class="pg-kpi-group" data-group="${cat.id}">
+                    <div class="pg-kpi-group-label">${cat.label}</div>
                     <div class="hkm-widgets-grid">
             `;
 
@@ -1058,7 +1074,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
           widgetsHtml += `
                     <div class="stat-card modern" data-id="${id}">
-                        <div class="stat-label">${w.label}</div>
+                        <div class="stat-label"><span class="pg-kpi-icon material-symbols-outlined" aria-hidden="true">${w.icon || "insights"}</span>${w.label}</div>
                         <div class="stat-value">${value}</div>
                         ${trend}
                     </div>
@@ -1099,6 +1115,41 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       const sparklineHtml = `
             <div id="analytics-svg-chart-container" style="width: 100%; height: 100%; position: relative; overflow: visible;"></div>
         `;
+
+      const pgEsc = (v) =>
+        String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const pgNow = new Date();
+      const pgHour = pgNow.getHours();
+      const pgHello = pgHour < 10 ? "God morgen" : pgHour < 18 ? "God dag" : "God kveld";
+      const pgNameRaw = (document.getElementById("admin-name")?.textContent || "").trim();
+      const pgFirst = pgNameRaw && !/^laster/i.test(pgNameRaw) && !/^admin/i.test(pgNameRaw) ? pgNameRaw.split(/\s+/)[0] : "";
+      const pgGreeting = pgEsc(pgFirst ? `${pgHello}, ${pgFirst}` : pgHello);
+      const pgToday = pgEsc(pgNow.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      const pgQuick = [
+        ["dashboard_customize", "Sideinnhold", "content"],
+        ["menu_book", "Leseplaner", "reading-plans"],
+        ["event", "Arrangementer", "events"],
+        ["volunteer_activism", "Gaver", "causes"],
+        ["shopping_cart", "Butikk", "shop"],
+        ["mail", "Nyhetsbrev", null],
+      ];
+      const pgQuickLinks = pgQuick
+        .map(([icon, label, sec]) => {
+          const action = sec
+            ? `if(window.handleSectionSwitch){window.handleSectionSwitch('${sec}')}else{window.location.hash='${sec}'}`
+            : `window.location.href='/admin/admin-nyhetsbrev.html'`;
+          return `<button type="button" class="pg-quick-item" onclick="${action}"><span class="material-symbols-outlined">${icon}</span><span>${label}</span><span class="material-symbols-outlined pg-quick-chev">chevron_right</span></button>`;
+        })
+        .join("");
+      const pgRecentHtml = recentPosts.length
+        ? recentPosts
+            .map((r) => {
+              const d = r.time ? new Date(r.time).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" }) : "";
+              const meta = [r.author, d].filter(Boolean).map(pgEsc).join(" · ");
+              return `<li class="pg-list-item"><span class="pg-list-title">${pgEsc(r.title)}</span><span class="pg-list-meta">${meta}</span></li>`;
+            })
+            .join("")
+        : `<li class="pg-list-empty">Ingen innlegg ennå.</li>`;
 
       const analyticsFooterHtml = `
             <style>
@@ -1328,41 +1379,53 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                     border-color: #475569 !important;
                 }
             </style>
-            <div class="overview-hero-card" style="background: var(--admin-orange-gradient); border-radius: 16px; padding: 48px; position: relative; overflow: hidden; color: white;">
-                <div class="overview-hero-content" style="position: relative; z-index: 2;">
-                    <h2 class="overview-hero-title" style="font-size: 36px; font-weight: 800; margin-bottom: 12px;">Velkommen tilbake!</h2>
-                    <p class="overview-hero-text" style="font-size: 16px; opacity: 0.9; max-width: 600px; line-height: 1.6;">
-                        Her har du en fullstendig oversikt over HKM Studio. Se sanntidsdata, administrer innhold og svar på meldinger fra én sentral flate.
-                    </p>
-                    <div class="hero-actions-container" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; align-items: center !important; justify-content: flex-start !important;">
-                        <button type="button" class="overview-hero-action" onclick="window.location.href='/admin/admin-meldinger.html'">
+            <div class="pg-ov">
+                <header class="pg-ov-head">
+                    <div class="pg-ov-head-text">
+                        <p class="pg-ov-date">${pgToday}</p>
+                        <h2 class="pg-ov-title">${pgGreeting}</h2>
+                        <p class="pg-ov-sub">Her er det som skjer i His Kingdom Ministry i dag.</p>
+                    </div>
+                    <div class="pg-ov-head-actions">
+                        <button type="button" class="pg-btn pg-btn-secondary" onclick="window.location.href='/admin/admin-meldinger.html'">
                             <span class="material-symbols-outlined">mail</span>
-                            Gå til meldinger
+                            Meldinger
                         </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="window.location.href='/admin/index.html#content'">
-                            <span class="material-symbols-outlined">dashboard_customize</span>
-                            Se sideinnhold
-                        </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="if(window.handleSectionSwitch){window.handleSectionSwitch('causes')}else{window.location.hash='causes'}">
-                            <span class="material-symbols-outlined">volunteer_activism</span>
-                            Se gaver
-                        </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="if(window.handleSectionSwitch){window.handleSectionSwitch('shop')}else{window.location.hash='shop'}">
-                            <span class="material-symbols-outlined">shopping_cart</span>
-                            Se butikk
+                        <button type="button" class="pg-btn pg-btn-primary" onclick="if(window.handleSectionSwitch){window.handleSectionSwitch('blog')}else{window.location.hash='blog'}">
+                            <span class="material-symbols-outlined">add</span>
+                            Nytt innlegg
                         </button>
                     </div>
+                </header>
+                <section class="pg-ov-kpis" aria-label="Nøkkeltall">
+                    ${widgetsHtml}
+                </section>
+                <div class="pg-ov-grid">
+                    <div class="pg-ov-main">
+                        <div class="analytics-footer-section">
+                            ${analyticsFooterHtml}
+                        </div>
+                        ${courseSignupsCardHtml}
+                    </div>
+                    <aside class="pg-ov-side">
+                        <div class="pg-card">
+                            <h3 class="pg-card-title">Hurtigvalg</h3>
+                            <div class="pg-quick">
+                                ${pgQuickLinks}
+                            </div>
+                        </div>
+                        <div class="pg-card">
+                            <div class="pg-card-head">
+                                <h3 class="pg-card-title">Siste innlegg</h3>
+                                <a href="/admin/index.html#blog" class="pg-link" onclick="if(window.handleSectionSwitch){event.preventDefault();window.handleSectionSwitch('blog')}">Se alle</a>
+                            </div>
+                            <ul class="pg-list">
+                                ${pgRecentHtml}
+                            </ul>
+                        </div>
+                    </aside>
                 </div>
-                <!-- Subtle background decoration -->
-                <span class="material-symbols-outlined" style="position: absolute; right: -40px; bottom: -40px; font-size: 320px; opacity: 0.1; transform: rotate(-15deg);">auto_graph</span>
             </div>
-            <div class="hkm-dashboard-grid-saas">
-                ${widgetsHtml}
-            </div>
-            <div class="analytics-footer-section">
-                ${analyticsFooterHtml}
-            </div>
-            ${courseSignupsCardHtml}
         `;
       // Initialize supporting systems
       this._initOverviewRealtimeSubscriptions();
