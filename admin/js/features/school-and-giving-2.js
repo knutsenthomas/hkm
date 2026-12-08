@@ -692,7 +692,7 @@ export function createSchoolAndGiving2Methods({ firebaseService, adminUtils, sho
 
             <!-- VIEW 1: COURSES VIEW -->
             <div id="courses-tab-view">
-                <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:16px;">
+                <div class="dx-courses-actions" style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:24px;">
                     <button class="btn btn-secondary" id="see-course-purchases-btn" type="button" style="display:inline-flex; align-items:center; gap:6px; background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; padding:8px 16px; border-radius:8px; font-weight:600; font-size:13px; cursor:pointer;" onclick="if(window.adminManager?.navigateToShopTab){window.adminManager.navigateToShopTab('kurs');}else if(typeof window.handleSectionSwitch==='function'){window.handleSectionSwitch('shop');}else{window.location.hash='shop';}">
                         <span class="material-symbols-outlined" style="font-size:18px;">payments</span> Se kurskjøp
                     </button>
@@ -701,12 +701,11 @@ export function createSchoolAndGiving2Methods({ firebaseService, adminUtils, sho
                     </button>
                 </div>
 
-                <div class="design-ui-shell">
-                    <div class="design-ui-workspace" style="padding: 0;">
-                        <div class="design-ui-panel" style="border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                            <div id="courses-list">
-                                <div class="loader" style="text-align:center;padding:40px;color:#94a3b8;">Laster kurs...</div>
-                            </div>
+                <div class="pg-coll dx-coll dx-courses">
+                    <div class="dx-row dx-coll-stats" id="courses-stats"></div>
+                    <div class="card dx-card dx-list-card pg-coll-card">
+                        <div id="courses-list">
+                            <div class="loader" style="text-align:center;padding:40px;color:#94a3b8;">Laster kurs...</div>
                         </div>
                     </div>
                 </div>
@@ -1095,33 +1094,25 @@ export function createSchoolAndGiving2Methods({ firebaseService, adminUtils, sho
                 : "Gratis";
 
             return `
-                    <tr>
-                        <td>
-                            <div class="user-info-cell">
-                                <div style="width:44px;height:44px;min-width:44px;border-radius:8px;overflow:hidden;flex-shrink:0;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;background:#fff7ed;color:#f97316;">
-                                    ${
-                                      course.imageUrl
-                                        ? `<img src="${this.escapeHtml(course.imageUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;">`
-                                        : `<span class="material-symbols-outlined" style="font-size:20px;">menu_book</span>`
-                                    }
-                                </div>
-                                <div style="min-width: 0; max-width: 240px; flex: 1;">
-                                    <div class="user-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${title}">${title}</div>
-                                    ${shortDesc ? `<div class="text-muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.82rem; color: #64748b;" title="${description}">${shortDesc}</div>` : ""}
+                    <tr class="pg-row">
+                        <td class="pg-cell-main">
+                            <div class="pg-row-item">
+                                ${course.imageUrl
+                                  ? `<img class="pg-row-thumb" src="${this.escapeHtml(course.imageUrl)}" alt="" loading="lazy">`
+                                  : '<div class="pg-row-thumb pg-row-thumb--empty"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span></div>'}
+                                <div class="pg-row-text">
+                                    <button type="button" class="pg-row-title" onclick="window.adminManager._openCourseModal(${i})">${title}</button>
+                                    ${shortDesc ? `<div class="pg-row-sub dx-clamp" title="${description}">${shortDesc}</div>` : ""}
                                 </div>
                             </div>
                         </td>
                         <td>${category}</td>
-                        <td>${price > 0 ? `<span class="badge status-pending" style="text-transform:none; font-weight:600;">${priceText}</span>` : `<span class="badge status-read" style="text-transform:none; font-weight:600;">${priceText}</span>`}</td>
+                        <td><span class="cms-pill pg-pill pg-pill--${price > 0 ? "warning" : "success"}">${priceText}</span></td>
                         <td>${lessonsCount}</td>
-                        <td class="col-actions">
-                            <div style="display:flex; gap:6px; justify-content: flex-end;">
-                                <button type="button" class="btn-secondary" onclick="window.adminManager._openCourseModal(${i})" style="padding:8px 12px;border-radius:8px;font-size:12px;">
-                                    Rediger
-                                </button>
-                                <button type="button" class="btn-secondary" onclick="window.adminManager.createEventFromCourse(${i})" style="padding:8px 12px;border-radius:8px;font-size:12px;background:#f0fdf4;border-color:#bbf7d0;color:#15803d;display:inline-flex;align-items:center;gap:4px;" title="Opprett kalenderarrangement">
-                                    <span class="material-symbols-outlined" style="font-size:16px;">calendar_add_on</span> Kalender
-                                </button>
+                        <td class="pg-cell-actions">
+                            <div class="pg-row-actions">
+                                <button type="button" class="dx-icon-btn" title="Rediger" aria-label="Rediger ${title}" onclick="window.adminManager._openCourseModal(${i})"><span class="material-symbols-outlined" aria-hidden="true">edit</span></button>
+                                <button type="button" class="dx-icon-btn" title="Lag arrangement i kalenderen" aria-label="Lag arrangement for ${title}" onclick="window.adminManager.createEventFromCourse(${i})"><span class="material-symbols-outlined" aria-hidden="true">calendar_add_on</span></button>
                             </div>
                         </td>
                     </tr>
@@ -1129,16 +1120,43 @@ export function createSchoolAndGiving2Methods({ firebaseService, adminUtils, sho
           })
           .join("");
 
+        // Nøkkeltall over kurslisten (bare tall fra listen selv)
+        const statsEl = document.getElementById("courses-stats");
+        if (statsEl) {
+          const n = items.length;
+          const paid = items.filter((c) => Number(c.price || 0) > 0).length;
+          const lessons = items.reduce((sum, c) => sum + (Array.isArray(c.lessons) ? c.lessons.length : 0), 0);
+          const withImg = items.filter((c) => !!c.imageUrl).length;
+          const pct = (v) => (n ? Math.round((v / n) * 100) : 0);
+          const defs = [
+            ["menu_book", "Kurs", n, "Andel av alle", 100, null],
+            ["sell", "Betalte kurs", paid, "Andel av alle", pct(paid), "warning"],
+            ["volunteer_activism", "Gratis kurs", n - paid, "Andel av alle", pct(n - paid), "success"],
+            ["play_lesson", "Leksjoner i alt", lessons, "Med bilde", pct(withImg), null],
+          ];
+          statsEl.innerHTML = defs.map(([icon, label, v, foot, p, tone]) => `
+            <div class="dx-col dx-col-3"><div class="card dx-card dx-stat dx-stat-sm">
+                <div class="dx-stat-top"><div class="dx-stat-main">
+                    <div class="dx-avatar dx-avatar-lg"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span></div>
+                    <div><div class="dx-stat-value">${v}</div><h3 class="dx-stat-title">${label}</h3></div>
+                </div></div>
+                <div class="dx-stat-foot">
+                    <div class="dx-stat-foot-row"><span class="dx-stat-foot-label">${foot}</span><span class="dx-stat-foot-right"><span class="dx-stat-pct">${p} %</span></span></div>
+                    <div class="dx-progress"><div class="dx-progress-bar${tone ? ` is-${tone}` : ""}" style="width:${p}%"></div></div>
+                </div>
+            </div></div>`).join("");
+        }
+
         list.innerHTML = `
                 <div class="table-container full-bleed">
-                    <table class="crm-table">
+                    <table class="pg-coll-table">
                         <thead>
                             <tr>
                                 <th>Kurs</th>
                                 <th>Kategori</th>
                                 <th>Pris</th>
                                 <th>Leksjoner</th>
-                                <th class="col-actions" style="text-align: right; padding-right: 24px;">Handlinger</th>
+                                <th class="pg-th-actions"><span class="sr-only">Handlinger</span></th>
                             </tr>
                         </thead>
                         <tbody>${rows}</tbody>
