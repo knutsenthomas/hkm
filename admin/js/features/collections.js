@@ -229,6 +229,13 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
                 : collectionId === "blog"
                   ? "Blogg"
                   : "Innhold");
+          const viewKeys = ["all"];
+          if (item.published === false) viewKeys.push("draft");
+          else viewKeys.push("published");
+          if (collectionId === "blog" || collectionId === "teaching") {
+            const lvl = this._getBlogTranslationStatus(item).level;
+            if (lvl !== "ok") viewKeys.push("untranslated");
+          }
           const searchText = this.escapeHtml(
             [rawTitle, item.category, item.author, subline]
               .filter(Boolean)
@@ -237,7 +244,7 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
           );
 
           return `
-                <tr class="pg-row" data-search="${searchText}">
+                <tr class="pg-row" data-search="${searchText}" data-view="${viewKeys.join(" ")}" data-title="${this.escapeHtml(String(rawTitle).toLowerCase())}" data-date="${this.escapeHtml(String(item.date || "").split("T")[0])}" data-order="${index}">
                     <td class="pg-cell-main">
                         <div class="pg-row-item">
                             ${imageCell}
@@ -275,14 +282,38 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
             `
           : "";
 
+      const hasViews =
+        collectionId === "blog" || collectionId === "teaching";
+      const viewDefs = hasViews
+        ? [
+            ["all", "Alle"],
+            ["published", "Publisert"],
+            ["draft", "Utkast"],
+            ["untranslated", "Mangler oversettelse"],
+          ]
+        : [];
+      const countView = (key) =>
+        (rowsHtml.match(new RegExp(`data-view="[^"]*\\b${key}\\b`, "g")) || []).length;
+      const currentView =
+        (this._collectionView && this._collectionView[collectionId]) || "all";
+      const viewsHtml = hasViews
+        ? `<div class="pg-views" role="tablist" aria-label="Visninger">${viewDefs
+            .map(
+              ([key, label]) =>
+                `<button type="button" role="tab" class="pg-view${key === currentView ? " is-active" : ""}" aria-selected="${key === currentView}" data-view="${key}">${label}<span class="pg-view-count">${countView(key)}</span></button>`,
+            )
+            .join("")}</div>`
+        : "";
+
       container.innerHTML = `
             ${overviewHtml}
+            ${viewsHtml}
             <div class="pg-coll-scroll">
                 <table class="pg-coll-table">
                     <thead>
                         <tr>
-                            <th scope="col">Innhold</th>
-                            <th scope="col">Dato</th>
+                            <th scope="col" aria-sort="none"><button type="button" class="pg-sort" data-sort="title">Innhold<span class="material-symbols-outlined" aria-hidden="true">unfold_more</span></button></th>
+                            <th scope="col" aria-sort="none"><button type="button" class="pg-sort" data-sort="date">Dato<span class="material-symbols-outlined" aria-hidden="true">unfold_more</span></button></th>
                             <th scope="col">Forfatter</th>
                             <th scope="col">Status</th>
                             <th scope="col" class="pg-th-actions"><span class="sr-only">Handlinger</span></th>
@@ -295,7 +326,64 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
                 <p class="pg-coll-nohits" hidden>Ingen treff.</p>
             </div>
         `;
+      container.querySelectorAll(".pg-view").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this._collectionView = this._collectionView || {};
+          this._collectionView[collectionId] = btn.dataset.view;
+          container.querySelectorAll(".pg-view").forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+          this.filterCollectionRows(collectionId);
+        });
+      });
+      container.querySelectorAll(".pg-sort").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          this.sortCollectionRows(collectionId, btn),
+        );
+      });
       this.filterCollectionRows(collectionId);
+    },
+
+    sortCollectionRows(collectionId, btn) {
+      const container = document.getElementById(`${collectionId}-list`);
+      const tbody = container?.querySelector(".pg-coll-table tbody");
+      if (!tbody) return;
+      const th = btn.closest("th");
+      const key = btn.dataset.sort;
+      const prev = th.getAttribute("aria-sort");
+      const dir =
+        prev === "ascending"
+          ? "descending"
+          : prev === "descending"
+            ? "none"
+            : key === "date"
+              ? "descending"
+              : "ascending";
+      container.querySelectorAll(".pg-coll-table th[aria-sort]").forEach((h) => {
+        h.setAttribute("aria-sort", "none");
+        const ic = h.querySelector(".pg-sort .material-symbols-outlined");
+        if (ic) ic.textContent = "unfold_more";
+      });
+      th.setAttribute("aria-sort", dir);
+      const icon = btn.querySelector(".material-symbols-outlined");
+      if (icon)
+        icon.textContent =
+          dir === "ascending"
+            ? "arrow_upward"
+            : dir === "descending"
+              ? "arrow_downward"
+              : "unfold_more";
+      const rows = Array.from(tbody.querySelectorAll("tr.pg-row"));
+      rows.sort((a, b) => {
+        if (dir === "none") return Number(a.dataset.order) - Number(b.dataset.order);
+        const av = a.dataset[key] || "";
+        const bv = b.dataset[key] || "";
+        const cmp = av.localeCompare(bv, "nb");
+        return dir === "ascending" ? cmp : -cmp;
+      });
+      rows.forEach((r) => tbody.appendChild(r));
     },
 
     _updateCollectionCount(collectionId, total, shown = total) {
@@ -313,9 +401,12 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
       const rows = container.querySelectorAll("tr.pg-row");
       if (!rows.length) return;
       const q = (input?.value || "").trim().toLowerCase();
+      const view =
+        (this._collectionView && this._collectionView[collectionId]) || "all";
       let shown = 0;
       rows.forEach((row) => {
-        const hit = !q || (row.dataset.search || "").includes(q);
+        const inView = (row.dataset.view || "all").split(" ").includes(view);
+        const hit = inView && (!q || (row.dataset.search || "").includes(q));
         row.hidden = !hit;
         if (hit) shown += 1;
       });

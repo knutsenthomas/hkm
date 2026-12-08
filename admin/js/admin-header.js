@@ -432,42 +432,45 @@ const initAdminHeader = () => {
 
         const renderHeader = (category, label) => `
             <li class="nav-category-header" data-target-category="${category}">
-                <span class="material-symbols-outlined nav-category-icon" aria-hidden="true">${({ nettsted: 'web', kommunikasjon: 'forum', administrasjon: 'admin_panel_settings' })[category] || 'folder'}</span>
+                <span class="material-symbols-outlined nav-category-icon" aria-hidden="true">${({ nettsted: 'web', kommunikasjon: 'forum', administrasjon: 'more_horiz' })[category] || 'folder'}</span>
                 <span>${label}</span>
                 <span class="material-symbols-outlined expand-icon">expand_more</span>
             </li>
         `;
 
+        // Oppbygning etter CRM-mønster (Pipedrive/Attio): det som brukes daglig ligger alltid synlig øverst,
+        // innholdsverktøy i «Innhold», resten samlet under «Mer».
         const mainItems = [
             { label: 'Oversikt', icon: 'home', section: 'overview', href: '/admin/index.html#overview', alwaysVisible: true },
-            { label: 'Min Side', icon: 'account_circle', href: '/minside/index.html', alwaysVisible: true, id: 'admin-profile-trigger-sidebar' },
-            { label: 'Se nettside', icon: 'visibility', href: '/', alwaysVisible: true, target: '_blank' },
-            { header: 'nettsted', label: 'Nettsted' },
-            { label: 'Sideinnhold', icon: 'description', section: 'content', category: 'nettsted' },
+            { label: 'Innboks', icon: 'inbox', href: '/admin/admin-meldinger.html', path: 'admin-meldinger', alwaysVisible: true, badgeId: 'messages-badge' },
+            { label: 'Kontakter', icon: 'contacts', href: '/admin/admin-kommunikasjon.html', path: 'admin-kommunikasjon', alwaysVisible: true },
+            { label: 'Gaver', icon: 'volunteer_activism', section: 'causes', alwaysVisible: true },
+            { label: 'Arrangementer', icon: 'event', section: 'events', alwaysVisible: true },
+            { label: 'Nyhetsbrev', icon: 'mail', href: '/admin/admin-nyhetsbrev.html', path: 'admin-nyhetsbrev', alwaysVisible: true },
+            { label: 'Huskeliste', icon: 'playlist_add_check', section: 'todo', alwaysVisible: true },
+            { header: 'nettsted', label: 'Innhold' },
             { label: 'Blogg', icon: 'edit_note', section: 'blog', category: 'nettsted' },
-            { label: 'Media', icon: 'image', section: 'media', category: 'nettsted' },
-            { label: 'Podcast', icon: 'podcasts', section: 'podcast', category: 'nettsted' },
-            { label: 'Hero Slider', icon: 'view_carousel', section: 'hero', category: 'nettsted' },
             { label: 'Undervisning', icon: 'school', section: 'teaching', category: 'nettsted' },
-            { label: 'Kursadministrasjon', icon: 'menu_book', section: 'courses', category: 'nettsted' },
+            { label: 'Podcast', icon: 'podcasts', section: 'podcast', category: 'nettsted' },
             { label: 'Leseplaner', icon: 'auto_stories', section: 'reading-plans', category: 'nettsted' },
+            { label: 'Kursadministrasjon', icon: 'menu_book', section: 'courses', category: 'nettsted' },
+            { label: 'Sideinnhold', icon: 'description', section: 'content', category: 'nettsted' },
+            { label: 'Media', icon: 'image', section: 'media', category: 'nettsted' },
+            { label: 'Hero Slider', icon: 'view_carousel', section: 'hero', category: 'nettsted' },
             { label: 'Design & Logo', icon: 'palette', section: 'design', category: 'nettsted' },
-            { header: 'kommunikasjon', label: 'Kommunikasjon' },
-            { label: 'Innboks', icon: 'inbox', href: '/admin/admin-meldinger.html', commArea: true, category: 'kommunikasjon', badgeId: 'messages-badge' },
-            { label: 'HKM Studio', icon: 'auto_awesome', href: '/admin/admin-nyhetsbrev.html', path: 'admin-nyhetsbrev', category: 'kommunikasjon', studioArea: 'studio' },
-            { label: 'Arrangementer', icon: 'event', section: 'events', category: 'kommunikasjon' },
-            { header: 'administrasjon', label: 'Administrasjon' },
-            { label: 'Huskeliste', icon: 'playlist_add_check', section: 'todo', category: 'administrasjon', alwaysVisible: true },
-            { label: 'Gaver', icon: 'volunteer_activism', section: 'causes', category: 'administrasjon' },
+            { label: 'Kommentarer', icon: 'forum', section: 'comments', category: 'nettsted' },
+            { header: 'administrasjon', label: 'Mer' },
+            { label: 'Analyse', icon: 'analytics', href: '/admin/admin-analytics.html', path: 'admin-analytics', category: 'administrasjon' },
+            { label: 'Segmenter', icon: 'filter_alt', href: '/admin/admin-segmenter.html', path: 'admin-segmenter', category: 'administrasjon' },
             { label: 'Butikk', icon: 'shopping_cart', section: 'shop', category: 'administrasjon' },
+            { label: 'Regnskap', icon: 'account_balance', section: 'accounting', category: 'administrasjon' },
             { label: 'Brukere', icon: 'group', section: 'users', category: 'administrasjon' },
             { label: 'Automatisering', icon: 'auto_awesome', section: 'automation', category: 'administrasjon' },
             { label: 'SEO & Meta', icon: 'search_insights', section: 'seo', category: 'administrasjon' },
-            { label: 'Innstillinger', icon: 'settings', section: 'settings', category: 'administrasjon' },
-            { label: 'Regnskap', icon: 'account_balance', section: 'accounting', category: 'administrasjon' },
             { label: 'Integrasjoner', icon: 'hub', section: 'integrations', category: 'administrasjon' },
-            { label: 'Analyse', icon: 'analytics', href: '/admin/admin-analytics.html', path: 'admin-analytics', category: 'administrasjon', alwaysVisible: true },
-            { label: 'Systemlogger', icon: 'assignment', href: '/admin/admin-logger.html', path: 'admin-logger', category: 'administrasjon', alwaysVisible: true }
+            { label: 'HKM-appen', icon: 'smartphone', section: 'app', category: 'administrasjon' },
+            { label: 'Systemlogger', icon: 'assignment', href: '/admin/admin-logger.html', path: 'admin-logger', category: 'administrasjon' },
+            { label: 'Innstillinger', icon: 'settings', section: 'settings', category: 'administrasjon' }
         ];
 
         const favoritedItems = mainItems
@@ -485,7 +488,10 @@ const initAdminHeader = () => {
             `;
         }
 
-        const footerItems = [];
+        const footerItems = [
+            { label: 'Min Side', icon: 'account_circle', href: '/minside/index.html', alwaysVisible: true, id: 'admin-profile-trigger-sidebar' },
+            { label: 'Se nettside', icon: 'visibility', href: '/', alwaysVisible: true, target: '_blank' }
+        ];
 
         // Split mainItems into top-level items and categorized items
         const topLevelItems = mainItems.filter(item => !item.header && !item.category);
@@ -762,10 +768,11 @@ const initAdminHeader = () => {
                 const pageActive = document.querySelector('.nav-item[data-nav-category] a.nav-link.active:not([data-section])');
                 const pageCat = pageActive?.closest('.nav-item')?.getAttribute('data-nav-category');
                 const activeCat = (pageCat && pageCat !== 'all' && pageCat !== 'favoritter') ? pageCat : matchingNavItem?.closest('.nav-item')?.getAttribute('data-nav-category');
+                const activeCatClean = (activeCat === 'all' || activeCat === 'favoritter') ? null : activeCat;
 
-                let shouldBeOpen = (cat === 'kommunikasjon');
-                if (activeCat) {
-                    shouldBeOpen = (cat === activeCat);
+                let shouldBeOpen = (cat === 'nettsted');
+                if (activeCatClean) {
+                    shouldBeOpen = (cat === activeCatClean);
                 }
                 setCategory(cat, shouldBeOpen);
             });
