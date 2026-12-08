@@ -1114,3 +1114,12 @@ html:not(#_pg):not(#_pg2) .pg-rec-actions .btn { width: auto !important; flex: 0
 html:not(#_pg):not(#_pg2) .pg-rec-avatar { background: var(--pg-accent-strong, #b5601f) !important; color: #fff !important; }
 html:not(#_pg) .pg-today-label { white-space: normal; overflow: visible; }
 html:not(#_pg) .pg-today-value { white-space: nowrap; font-size: 18px; }
+
+/* Tellemerker i menyen (f.eks. Varslinger, Innboks): hvit tekst på mørk terrakotta, også på aktiv rad. */
+html:not(#_pg):not(#_pg2)[data-workspace-design="unified"] body .sidebar .nav-link .nav-badge,
+html:not(#_pg):not(#_pg2)[data-workspace-design="unified"] body .sidebar .nav-link.active .nav-badge,
+html:not(#_pg):not(#_pg2) .nav-link .nav-badge {
+  background: var(--pg-accent-strong, #b5601f) !important; color: #fff !important;
+  font: 600 12px/1 var(--pg-font) !important; min-width: 20px; height: 20px; padding: 0 6px !important;
+  border-radius: 999px !important; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+}
