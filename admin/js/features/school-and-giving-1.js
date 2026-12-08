@@ -547,12 +547,15 @@ export function createSchoolAndGiving1Methods({ firebaseService, adminUtils, sho
           const agreements = Array.from(new Map(snapshots.flatMap(
             (snapshot) => snapshot.docs.map((doc) => [doc.id, doc.data()]),
           )).values());
-          list.innerHTML = agreements.length ? `<ul>${agreements.map((agreement) =>
-            `<li><strong>${this.escapeHtml(agreement.name || "Ukjent giver")}</strong> ·
-              ${this.formatDonationCurrency(agreement.amount)} per måned ·
-              ${this.escapeHtml(this.getDonationMethodLabel(agreement.provider))} ·
-              ${this.escapeHtml(agreement.status || "Ukjent status")}</li>`
-          ).join("")}</ul>` : "Ingen faste giveravtaler funnet.";
+          // Tabell som malens lister; samme felter som før.
+          const statusLabel = (value) => ({ active: "Aktiv", stopped: "Stoppet", expired: "Utløpt", pending: "Venter", paused: "Pause", cancelled: "Avbrutt" })[String(value || "").toLowerCase()] || value || "Ukjent status";
+          const statusTone = (value) => (/^(active)$/i.test(value || "") ? "cms-pill pg-pill--success" : (/^(pending|paused)$/i.test(value || "") ? "cms-pill pg-pill--warning" : "cms-pill pg-pill--muted"));
+          list.innerHTML = agreements.length ? `<table class="pg-coll-table dx-recurring-table"><thead><tr><th>Giver</th><th class="text-right">Beløp per måned</th><th>Metode</th><th>Status</th></tr></thead><tbody>${agreements.map((agreement) =>
+            `<tr class="pg-row"><td><strong>${this.escapeHtml(agreement.name || "Ukjent giver")}</strong></td>
+              <td class="text-right">${this.formatDonationCurrency(agreement.amount)}</td>
+              <td>${this.escapeHtml(this.getDonationMethodLabel(agreement.provider))}</td>
+              <td><span class="pg-pill ${statusTone(agreement.status)}">${this.escapeHtml(statusLabel(agreement.status))}</span></td></tr>`
+          ).join("")}</tbody></table>` : '<p class="dx-empty-note">Ingen faste giveravtaler funnet.</p>';
         } catch (error) {
           console.error("Kunne ikke hente faste giveravtaler", error);
           list.textContent = "Kunne ikke hente faste giveravtaler.";
