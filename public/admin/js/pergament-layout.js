@@ -19,11 +19,8 @@
     // Gruppen den aktive menylenken hører til (f.eks. «Innhold» eller «Mer»), for brødsmulene.
     function activeGroup() {
         var a = document.querySelector('.sidebar .nav-link.active');
-        var li = a && a.closest('.nav-item');
-        var cat = li && li.getAttribute('data-nav-category');
-        if (!cat || cat === 'all' || cat === 'favoritter') return null;
-        var head = document.querySelector('.sidebar .nav-category-header[data-target-category="' + cat + '"]');
-        var label = text(head && head.querySelector('span:not(.material-symbols-outlined):not(.svg-icon-name)'));
+        var group = a && a.closest('.nxl-hasmenu');
+        var label = text(group && group.querySelector(':scope > .nxl-link .nxl-mtext'));
         return label && !looksLikeIconName(label) ? label : null;
     }
 
@@ -97,7 +94,7 @@
         var seen = {}, out = [];
         document.querySelectorAll('.sidebar .nav-link').forEach(function (a) {
             if (a.classList.contains('logout') || a.id === 'logout-btn') return;
-            var label = text(a.querySelector('span:not(.material-symbols-outlined):not(.nav-badge)')) || text(a);
+            var label = text(a.querySelector('.nxl-mtext')) || text(a.querySelector('span:not(.material-symbols-outlined):not(.nav-badge)')) || text(a);
             if (!label || seen[label]) return;
             seen[label] = 1;
             var icon = text(a.querySelector('.material-symbols-outlined')) || 'arrow_forward';
