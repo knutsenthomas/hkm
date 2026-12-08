@@ -1547,3 +1547,7 @@ html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch::after { content: ""; 
 html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch.is-on { background: var(--dx-accent-strong, #b5601f); }
 html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch.is-on::after { transform: translateX(14px); }
 html:not(#_dp):not(#_dp2):not(#_dp3) body .main-header .user-profile-link { cursor: pointer; }
+/* Innboks lesevisning: luft under teksten så +-knappen ikke dekker siste linje, og 20 px mellom avsender og tekst */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #inbox-thread-view .threads-scroll { padding-bottom: 96px !important; overflow-y: auto !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #inbox-thread-view .email-view-container { padding: 0 !important; background: transparent !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #inbox-thread-view .email-sender-row { padding-bottom: 20px !important; margin-bottom: 20px !important; border-bottom: 1px solid var(--dx-border) !important; }
