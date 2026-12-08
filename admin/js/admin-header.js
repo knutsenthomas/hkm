@@ -362,6 +362,81 @@ const initAdminHeader = () => {
         }
     };
 
+    // Duralux-undermenyer: åpne og lukk med glidende høyde (0,3 s), én gruppe åpen om gangen,
+    // og gruppen med aktiv side åpnes automatisk.
+    const setupDuraluxGroups = (root) => {
+        const groups = Array.from(root.querySelectorAll('.nxl-hasmenu'));
+        const setOpen = (li, open, animate) => {
+            const sub = li.querySelector(':scope > .nxl-submenu');
+            const toggle = li.querySelector(':scope > .dx-group-toggle');
+            if (!sub) return;
+            if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (!animate) {
+                li.classList.toggle('nxl-trigger', open);
+                sub.style.height = open ? '' : '0px';
+                sub.style.display = open ? 'block' : 'none';
+                return;
+            }
+            sub.style.display = 'block';
+            sub.style.overflow = 'hidden';
+            const target = open ? sub.scrollHeight : 0;
+            sub.style.height = open ? '0px' : sub.scrollHeight + 'px';
+            li.classList.toggle('nxl-trigger', open);
+            requestAnimationFrame(() => {
+                sub.style.transition = 'height 0.3s ease';
+                sub.style.height = target + 'px';
+            });
+            const done = () => {
+                sub.removeEventListener('transitionend', done);
+                sub.style.transition = '';
+                if (open) { sub.style.height = ''; sub.style.overflow = ''; }
+                else sub.style.display = 'none';
+            };
+            sub.addEventListener('transitionend', done);
+        };
+        const openActive = (animate) => {
+            const active = root.querySelector('.nxl-submenu .nav-link.active');
+            const activeGroup = active ? active.closest('.nxl-hasmenu') : null;
+            groups.forEach(li => {
+                const shouldOpen = li === activeGroup;
+                if (shouldOpen !== li.classList.contains('nxl-trigger') || !animate) {
+                    if (shouldOpen || !animate) setOpen(li, shouldOpen, animate);
+                }
+                li.classList.toggle('active', li === activeGroup);
+            });
+        };
+        groups.forEach(li => {
+            const toggle = li.querySelector(':scope > .dx-group-toggle');
+            if (!toggle) return;
+            toggle.addEventListener('click', (e) => {
+                e.preventDefault();
+                const open = !li.classList.contains('nxl-trigger');
+                if (open) groups.forEach(other => { if (other !== li && other.classList.contains('nxl-trigger')) setOpen(other, false, true); });
+                setOpen(li, open, true);
+            });
+        });
+        openActive(false);
+        // Når en annen del av admin markerer en ny aktiv lenke, åpnes riktig gruppe.
+        if (!root.__dxObserver) {
+            let queued = false;
+            root.__dxObserver = new MutationObserver((records) => {
+                if (!records.some(r => r.target.classList && r.target.classList.contains('nav-link'))) return;
+                if (queued) return;
+                queued = true;
+                requestAnimationFrame(() => { queued = false; if (root.__dxOpenActive) root.__dxOpenActive(true); });
+            });
+            root.__dxObserver.observe(root, { attributes: true, attributeFilter: ['class'], subtree: true });
+        }
+        if (!window.__dxGroupsHash) {
+            window.__dxGroupsHash = true;
+            window.addEventListener('hashchange', () => setTimeout(() => {
+                const r = document.querySelector('.sidebar-nav');
+                if (r && r.__dxOpenActive) r.__dxOpenActive(true);
+            }, 60));
+        }
+        root.__dxOpenActive = openActive;
+    };
+
     const normalizeSidebarNavigation = (force = false) => {
         const sidebarNav = document.querySelector('.sidebar-nav');
         if (!sidebarNav || (sidebarNav.dataset.hkmNormalized === '1' && !force)) return;
@@ -400,6 +475,9 @@ const initAdminHeader = () => {
 
         const favorites = getFavorites();
 
+        const DX_FEATHER = {"home": "<path d=\"M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><polyline points=\"9 22 9 12 15 12 15 22\"/>", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>", "contacts": "<path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M23 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "volunteer_activism": "<polyline points=\"20 12 20 22 4 22 4 12\"/><rect x=\"2\" y=\"7\" width=\"20\" height=\"5\"/><line x1=\"12\" y1=\"22\" x2=\"12\" y2=\"7\"/><path d=\"M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z\"/><path d=\"M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z\"/>", "event": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/>", "mail": "<path d=\"M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z\"/><polyline points=\"22,6 12,13 2,6\"/>", "playlist_add_check": "<polyline points=\"9 11 12 14 22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/>", "web": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"/><line x1=\"3\" y1=\"9\" x2=\"21\" y2=\"9\"/><line x1=\"9\" y1=\"21\" x2=\"9\" y2=\"9\"/>", "more_horiz": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "account_circle": "<path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", "visibility": "<path d=\"M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "logout": "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" y1=\"12\" x2=\"9\" y2=\"12\"/>", "star": "<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/>", "folder": "<path d=\"M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z\"/>", "chevron": "<polyline points=\"9 18 15 12 9 6\"/>", "forum": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>"};
+        const dxIcon = (name) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${DX_FEATHER[name] || DX_FEATHER.folder}</svg>`;
+
         const renderItem = (item, isFavSection = false) => {
             const active = isActive(item) ? ' active' : '';
             const visible = item.alwaysVisible ? ' visible' : '';
@@ -415,11 +493,11 @@ const initAdminHeader = () => {
             const isFav = favorites.includes(item.label);
 
             return `
-                <li class="nav-item${visible}${hiddenClass}"${hiddenStyle}${categoryAttr}>
+                <li class="nav-item nxl-item${visible}${hiddenClass}"${hiddenStyle}${categoryAttr}>
                     <div class="nav-link-wrap">
-                        <a href="${href}" class="nav-link${active}"${dataSection}${id}${target}${rel} title="${item.label}">
-                            <span class="material-symbols-outlined">${item.icon}</span>
-                            <span>${item.label}</span>
+                        <a href="${href}" class="nav-link nxl-link${active}"${dataSection}${id}${target}${rel} title="${item.label}">
+                            ${(item.category && !isFavSection) ? '' : `<span class="nxl-micon">${dxIcon(item.icon)}</span>`}
+                            <span class="nxl-mtext">${item.label}</span>
                             ${item.badgeId ? `<span id="${item.badgeId}" class="nav-badge" style="display: none;">0</span>` : ''}
                         </a>
                         <button class="nav-fav-toggle-btn${isFav ? ' active-fav' : ''}" data-label="${item.label}" title="${isFav ? 'Fjern fra favoritter' : 'Legg til i favoritter'}">
@@ -495,34 +573,55 @@ const initAdminHeader = () => {
 
         // Split mainItems into top-level items and categorized items
         const topLevelItems = mainItems.filter(item => !item.header && !item.category);
-        const categorizedItems = mainItems.filter(item => item.header || item.category);
+        const groups = mainItems.filter(item => item.header);
+        const groupIcon = { nettsted: 'web', kommunikasjon: 'forum', administrasjon: 'more_horiz' };
+
+        // Duralux-oppbygning: hver gruppe er en menylinje med pil, og undervalgene ligger i en egen undermeny.
+        const renderGroup = (key, label, itemsHtml) => `
+            <li class="nxl-item nxl-hasmenu" data-dx-group="${key}">
+                <a href="#" class="nxl-link dx-group-toggle" role="button" aria-expanded="false">
+                    <span class="nxl-micon">${dxIcon(groupIcon[key] || 'folder')}</span>
+                    <span class="nxl-mtext">${label}</span>
+                    <span class="nxl-arrow">${dxIcon('chevron')}</span>
+                </a>
+                <ul class="nxl-submenu">${itemsHtml}</ul>
+            </li>`;
 
         const topLevelHtml = topLevelItems.map(item => renderItem(item)).join('');
-        const categorizedHtml = categorizedItems.map((item) => (
-            item.header ? renderHeader(item.header, item.label) : renderItem(item)
-        )).join('');
+        const groupsHtml = groups.map(g => renderGroup(g.header, g.label,
+            mainItems.filter(item => !item.header && item.category === g.header).map(item => renderItem(item)).join(''))).join('');
+        const favGroupHtml = favoritedItems.length
+            ? renderGroup('favoritter', 'Favoritter', favoritedItems.map(item => renderItem(item, true)).join(''))
+            : '';
 
         const footerHtml = footerItems.map(item => renderItem(item)).join('') + `
-            <li class="nav-item visible" data-nav-category="all">
-                <button id="logout-btn" class="nav-link logout" title="Logg ut">
-                    <span class="material-symbols-outlined">logout</span>
-                    <span>Logg ut</span>
+            <li class="nav-item nxl-item visible" data-nav-category="all">
+                <button id="logout-btn" class="nav-link nxl-link logout" title="Logg ut">
+                    <span class="nxl-micon">${dxIcon('logout')}</span>
+                    <span class="nxl-mtext">Logg ut</span>
                 </button>
             </li>
         `;
 
         sidebarNav.innerHTML = `
-            <div class="nav-group">
-                <ul class="nav-list">
+            <div class="nav-group dx-nav">
+                <ul class="nav-list nxl-navbar">
+                    <li class="nxl-caption"><label>Navigasjon</label></li>
                     ${topLevelHtml}
-                    ${favHtml}
-                    ${categorizedHtml}
+                    ${favGroupHtml}
+                    ${groupsHtml}
                 </ul>
             </div>
-            <div class="nav-group bottom">
-                <ul class="nav-list">${footerHtml}</ul>
+            <div class="nav-group bottom dx-nav">
+                <ul class="nav-list nxl-navbar">
+                    <li class="nxl-caption"><label>Konto</label></li>
+                    ${footerHtml}
+                </ul>
             </div>
         `;
+        const sidebarEl = sidebarNav.closest('.sidebar');
+        if (sidebarEl) sidebarEl.classList.add('nxl-navigation');
+        setupDuraluxGroups(sidebarNav);
         sidebarNav.dataset.hkmNormalized = '1';
         setupDesktopSidebarToggle();
     };
