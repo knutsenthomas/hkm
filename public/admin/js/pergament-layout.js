@@ -219,7 +219,7 @@
             var icon = text(a.querySelector('.material-symbols-outlined')) || 'arrow_forward';
             out.push({ label: label, icon: icon, group: 'Gå til', run: function () { a.click(); } });
         });
-        var onAdmin = !!document.querySelector('.sidebar .nav-link[data-section]') && /\/admin\/(index\.html)?$/.test(location.pathname);
+        var onAdmin = !!document.querySelector('.sidebar .nav-link[data-section]') && /\/admin(\/(index(\.html)?)?)?$/.test(location.pathname);
         CREATE.forEach(function (c) {
             out.push({ label: c.label, icon: c.icon, group: 'Lag nytt', run: function () {
                 if (!onAdmin) { location.href = '/admin/index.html#' + c.section; return; }
@@ -266,7 +266,7 @@
         var d = v && typeof v.toDate === 'function' ? v.toDate() : (v && v.seconds ? new Date(v.seconds * 1000) : new Date(v));
         return isNaN(d) ? '' : d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
     }
-    function onAdminIndex() { return /\/admin\/(index\.html)?$/.test(location.pathname) && !!document.getElementById('search-section'); }
+    function onAdminIndex() { return /\/admin(\/(index(\.html)?)?)?$/.test(location.pathname) && !!document.getElementById('search-section'); }
     function goSection(section, then) {
         if (!onAdminIndex()) {
             try { if (then) sessionStorage.setItem('hkm_pending_open', JSON.stringify(then)); } catch (e) { /* ignorer */ }
@@ -293,7 +293,7 @@
         var t = null;
         try { t = JSON.parse(sessionStorage.getItem('hkm_pending_open') || 'null'); sessionStorage.removeItem('hkm_pending_open'); } catch (e) { return; }
         if (!t) return;
-        if (t.col && /\/admin\/(index\.html)?$/.test(location.pathname)) { setTimeout(function () { openWhenReady(t); }, 800); return; }
+        if (t.col && /\/admin(\/(index(\.html)?)?)?$/.test(location.pathname)) { setTimeout(function () { openWhenReady(t); }, 800); return; }
         var tries = 0;
         (function wait() {
             if (t.contact && window.crm && typeof window.crm.openDrawer === 'function' && window.crm.contacts && window.crm.contacts.length) { window.crm.openDrawer(t.contact); return; }
@@ -302,7 +302,7 @@
         })();
     })();
     function goPage(path, then) {
-        if (location.pathname === path) {
+        if (location.pathname.replace(/\.html$/, '') === path.replace(/\.html$/, '')) {
             if (then.contact && window.crm) window.crm.openDrawer(then.contact);
             if (then.message && window.messagesManager) window.messagesManager.selectThread(then.message, 'email');
             return;
@@ -441,7 +441,7 @@
     (function runPendingSearch() {
         var q = null;
         try { q = sessionStorage.getItem('hkm_pending_search'); } catch (e) { return; }
-        if (!q || !/\/admin\/(index\.html)?$/.test(location.pathname)) return;
+        if (!q || !/\/admin(\/(index(\.html)?)?)?$/.test(location.pathname)) return;
         var tries = 0;
         (function wait() {
             var am = window.adminManager;
