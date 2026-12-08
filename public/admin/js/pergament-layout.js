@@ -63,6 +63,27 @@
         }
     }
 
+    // Andre sider: et element merket data-dx-tools i den aktive seksjonen (f.eks. «Legg til ny»)
+    // flyttes til høyre i sidelinjen på PC, og tilbake på mobil eller når seksjonen byttes.
+    function placeSectionTools(head) {
+        var wide = !!head && window.innerWidth >= 1025;
+        var active = document.querySelector('#content-area > .section-content.active');
+        document.querySelectorAll('[data-dx-tools]').forEach(function (el) {
+            if (!el.__dxHome) { el.__dxHome = document.createComment('dx-tools'); el.parentNode.insertBefore(el.__dxHome, el); }
+            var home = el.__dxHome;
+            if (!home.isConnected) { el.remove(); return; }
+            if (wide && active && active.contains(home)) {
+                var w = head.querySelector('.dx-tools');
+                if (!w) { w = document.createElement('div'); w.className = 'dx-tools'; head.appendChild(w); }
+                if (el.parentNode !== w) w.appendChild(el);
+            } else if (el.previousSibling !== home) {
+                home.parentNode.insertBefore(el, home.nextSibling);
+            }
+        });
+        var w2 = head && head.querySelector('.dx-tools');
+        if (w2 && !w2.children.length) w2.remove();
+    }
+
     function render() {
         placeNavToggle();
         var header = document.querySelector('.main-header');
@@ -77,7 +98,7 @@
         var head = document.querySelector('.pg-page-head.dx-page-head');
         document.querySelectorAll('.pg-page-head:not(.dx-page-head)').forEach(function (el) { el.remove(); });
         body.classList.toggle('pg-has-head', !skip);
-        if (skip) { placeTools(null); if (head) head.remove(); return; }
+        if (skip) { placeTools(null); placeSectionTools(null); if (head) head.remove(); return; }
 
         if (!head) {
             head = document.createElement('div');
@@ -97,6 +118,7 @@
         var crumbs = head.querySelector('.dx-crumbs');
         if (crumbs.innerHTML !== html) crumbs.innerHTML = html;
         placeTools(head);
+        placeSectionTools(head);
 
         // Handlinger til høyre i sidelinjen (malen har datovelger/filter der). På Oversikt kopieres
         // knappene fra hilsen-blokken; de bruker onclick-attributter, så kopiene virker likt.

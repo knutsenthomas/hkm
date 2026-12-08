@@ -142,6 +142,12 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
       if (!container) return;
       this._updateCollectionCount(collectionId, items.length);
       if (items.length === 0) {
+        const st0 = document.getElementById(`${collectionId}-stats`);
+        if (st0) st0.innerHTML = "";
+        const pg0 = document.getElementById(`${collectionId}-pager`);
+        if (pg0) pg0.hidden = true;
+        const vw0 = document.getElementById(`${collectionId}-views`);
+        if (vw0) vw0.innerHTML = "";
         container.innerHTML =
           '<div class="pg-coll-empty"><span class="material-symbols-outlined" aria-hidden="true">inbox</span><p>Ingen elementer ennå.</p><span>Klikk «Legg til ny» for å lage det første.</span></div>';
         return;
@@ -259,8 +265,8 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
                     <td class="pg-cell-status"><div class="pg-pills">${statusPill}</div></td>
                     <td class="pg-cell-actions">
                         <div class="pg-row-actions">
-                            <button type="button" class="pg-row-edit" onclick="window.adminManager.editCollectionItem('${collectionId}', ${index})">Rediger</button>
-                            <button type="button" class="pg-row-delete" title="Slett" aria-label="Slett «${title}»" onclick="window.adminManager.deleteItem('${collectionId}', ${index})">
+                            <button type="button" class="pg-row-edit dx-icon-btn" title="Rediger" aria-label="Rediger «${title}»" onclick="window.adminManager.editCollectionItem('${collectionId}', ${index})"><span class="material-symbols-outlined" aria-hidden="true">edit</span></button>
+                            <button type="button" class="pg-row-delete dx-icon-btn" title="Slett" aria-label="Slett «${title}»" onclick="window.adminManager.deleteItem('${collectionId}', ${index})">
                                 <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                             </button>
                         </div>
@@ -270,17 +276,59 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
         })
         .join("");
 
-      const overviewHtml =
-        isPodcastTranscriptCollection && podcastOverview
-          ? `
-                <div class="pg-coll-stats">
-                    <div class="pg-coll-stat"><span>Totalt</span><strong>${podcastOverview.total}</strong></div>
-                    <div class="pg-coll-stat pg-coll-stat--danger"><span>Mangler tekst</span><strong>${podcastOverview.missingTranscript}</strong></div>
-                    <div class="pg-coll-stat pg-coll-stat--warning"><span>Mangler oppsummering</span><strong>${podcastOverview.missingSummary}</strong></div>
-                    <div class="pg-coll-stat pg-coll-stat--success"><span>Komplette</span><strong>${podcastOverview.complete}</strong></div>
+      // Nøkkeltall øverst, som statistikk-kortene i malens lister. Bare ekte tall fra listen.
+      const nowMs = Date.now();
+      const recent = items.filter((it) => {
+        const d = new Date(String(it.date || "").split("T")[0]);
+        return !Number.isNaN(d.getTime()) && nowMs - d.getTime() <= 30 * 864e5 && d.getTime() <= nowMs + 864e5;
+      }).length;
+      const pct = (n) => (items.length ? Math.round((n / items.length) * 100) : 0);
+      let statDefs;
+      if (isPodcastTranscriptCollection && podcastOverview) {
+        statDefs = [
+          ["podcasts", "Episoder totalt", podcastOverview.total, null],
+          ["check_circle", "Komplette", podcastOverview.complete, "success"],
+          ["description", "Mangler tekst", podcastOverview.missingTranscript, "danger"],
+          ["summarize", "Mangler oppsummering", podcastOverview.missingSummary, "warning"],
+        ];
+      } else if (collectionId === "blog" || collectionId === "teaching") {
+        const drafts = items.filter((it) => it.published === false).length;
+        const untr = items.filter((it) => this._getBlogTranslationStatus(it).level !== "ok").length;
+        statDefs = [
+          [collectionId === "blog" ? "edit_note" : "school", "Totalt", items.length, null],
+          ["check_circle", "Publisert", items.length - drafts, "success"],
+          ["draft", "Utkast", drafts, "warning"],
+          ["translate", "Mangler oversettelse", untr, "danger"],
+        ];
+      } else {
+        const withImg = items.filter((it) => !!it.imageUrl).length;
+        statDefs = [
+          ["list", "Totalt", items.length, null],
+          ["schedule", "Siste 30 dager", recent, null],
+          ["image", "Med bilde", withImg, "success"],
+          ["hide_image", "Uten bilde", items.length - withImg, "warning"],
+        ];
+      }
+      const statsHtml = statDefs
+        .map(([icon, label, value, tone]) => `
+            <div class="dx-col dx-col-3">
+                <div class="card dx-card dx-stat dx-stat-sm">
+                    <div class="dx-stat-top">
+                        <div class="dx-stat-main">
+                            <div class="dx-avatar dx-avatar-lg"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span></div>
+                            <div><div class="dx-stat-value">${value}</div><h3 class="dx-stat-title">${label}</h3></div>
+                        </div>
+                    </div>
+                    <div class="dx-stat-foot">
+                        <div class="dx-stat-foot-row"><span class="dx-stat-foot-label">Andel av alle</span><span class="dx-stat-foot-right"><span class="dx-stat-pct">${pct(value)} %</span></span></div>
+                        <div class="dx-progress"><div class="dx-progress-bar${tone ? ` is-${tone}` : ""}" style="width:${pct(value)}%"></div></div>
+                    </div>
                 </div>
-            `
-          : "";
+            </div>`)
+        .join("");
+      const statsEl = document.getElementById(`${collectionId}-stats`);
+      if (statsEl) statsEl.innerHTML = statsHtml;
+      const overviewHtml = "";
 
       const hasViews =
         collectionId === "blog" || collectionId === "teaching";
@@ -305,9 +353,11 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
             .join("")}</div>`
         : "";
 
+      const viewsSlot = document.getElementById(`${collectionId}-views`);
+      if (viewsSlot) viewsSlot.innerHTML = viewsHtml;
       container.innerHTML = `
             ${overviewHtml}
-            ${viewsHtml}
+            ${viewsSlot ? "" : viewsHtml}
             <div class="pg-coll-scroll">
                 <table class="pg-coll-table">
                     <thead>
@@ -326,11 +376,14 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
                 <p class="pg-coll-nohits" hidden>Ingen treff.</p>
             </div>
         `;
-      container.querySelectorAll(".pg-view").forEach((btn) => {
+      const viewRoot = viewsSlot || container;
+      viewRoot.querySelectorAll(".pg-view").forEach((btn) => {
         btn.addEventListener("click", () => {
           this._collectionView = this._collectionView || {};
           this._collectionView[collectionId] = btn.dataset.view;
-          container.querySelectorAll(".pg-view").forEach((b) => {
+          this._collPage = this._collPage || {};
+          this._collPage[collectionId] = 1;
+          viewRoot.querySelectorAll(".pg-view").forEach((b) => {
             const on = b === btn;
             b.classList.toggle("is-active", on);
             b.setAttribute("aria-selected", String(on));
@@ -384,6 +437,7 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
         return dir === "ascending" ? cmp : -cmp;
       });
       rows.forEach((r) => tbody.appendChild(r));
+      this.filterCollectionRows(collectionId);
     },
 
     _updateCollectionCount(collectionId, total, shown = total) {
@@ -403,16 +457,55 @@ export function createCollectionsMethods({ firebaseService, adminUtils, showErro
       const q = (input?.value || "").trim().toLowerCase();
       const view =
         (this._collectionView && this._collectionView[collectionId]) || "all";
-      let shown = 0;
+      const hits = [];
       rows.forEach((row) => {
         const inView = (row.dataset.view || "all").split(" ").includes(view);
         const hit = inView && (!q || (row.dataset.search || "").includes(q));
-        row.hidden = !hit;
-        if (hit) shown += 1;
+        if (hit) hits.push(row);
+        row.hidden = true;
       });
+      const shown = hits.length;
+      // Sidevelger nederst, som i malens lister
+      let size = 25;
+      try { size = Number(localStorage.getItem("hkm_coll_page_size")) || 25; } catch (e) {}
+      this._collPage = this._collPage || {};
+      const pages = Math.max(1, Math.ceil(shown / size));
+      let page = Math.min(Math.max(1, this._collPage[collectionId] || 1), pages);
+      this._collPage[collectionId] = page;
+      const start = (page - 1) * size;
+      hits.slice(start, start + size).forEach((row) => { row.hidden = false; });
       const nohits = container.querySelector(".pg-coll-nohits");
       if (nohits) nohits.hidden = shown !== 0;
       this._updateCollectionCount(collectionId, rows.length, shown);
+      const pager = document.getElementById(`${collectionId}-pager`);
+      if (pager) {
+        if (!shown) { pager.hidden = true; pager.innerHTML = ""; }
+        else {
+          const to = Math.min(start + size, shown);
+          let nums = "";
+          for (let i = 1; i <= pages; i++) {
+            if (pages > 7 && i !== 1 && i !== pages && Math.abs(i - page) > 1) {
+              if (!nums.endsWith("…</span>")) nums += '<span class="dx-page-gap">…</span>';
+              continue;
+            }
+            nums += `<button type="button" class="dx-page-btn${i === page ? " is-active" : ""}" data-page="${i}"${i === page ? ' aria-current="page"' : ""}>${i}</button>`;
+          }
+          pager.innerHTML = `<span class="dx-page-info">Viser ${start + 1} til ${to} av ${shown}</span>
+            <nav class="dx-pages" aria-label="Sider">
+              <button type="button" class="dx-page-btn" data-page="${page - 1}" aria-label="Forrige side"${page === 1 ? " disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+              ${nums}
+              <button type="button" class="dx-page-btn" data-page="${page + 1}" aria-label="Neste side"${page === pages ? " disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+            </nav>`;
+          pager.hidden = false;
+          pager.querySelectorAll("button[data-page]").forEach((b) => {
+            b.addEventListener("click", () => {
+              this._collPage[collectionId] = Number(b.dataset.page) || 1;
+              this.filterCollectionRows(collectionId);
+              container.closest(".pg-coll-card")?.scrollIntoView({ block: "start", behavior: "smooth" });
+            });
+          });
+        }
+      }
     },
 
     async addNewItem(collectionId) {
