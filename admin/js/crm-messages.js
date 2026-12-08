@@ -842,7 +842,7 @@ class MessagesManager {
             return;
         }
 
-        const date = msg.createdAt ? (msg.createdAt.toDate ? msg.createdAt.toDate() : new Date(msg.createdAt)).toLocaleString('no-NO') : 'Ukjent';
+        const date = msg.createdAt ? (msg.createdAt.toDate ? msg.createdAt.toDate() : new Date(msg.createdAt)).toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Ukjent';
         const replySubject = /^re:/i.test(msg.subject || '') ? (msg.subject || '') : `Re: ${msg.subject || 'Kontakt'}`;
         const adminEmail = this.currentAdminEmail || window.firebaseService?.auth?.currentUser?.email || '';
 
@@ -897,11 +897,17 @@ class MessagesManager {
                     <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
                         <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
                     </button>
-                    <h1 class="email-subject-title" style="font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(msg.subject || 'Seerkurs med aktivering')}</h1>
+                    <h1 class="email-subject-title" style="font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(msg.subject || '(Uten emne)')}</h1>
                 </div>
-                <div class="view-actions" style="display:flex; gap:8px; flex-shrink: 0;">
-                    <button class="btn btn-outline btn-sm delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" style="padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;">
-                        Delete
+                <div class="view-actions dx-mail-actions" style="display:flex; gap:8px; flex-shrink: 0;">
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar">
+                        <span class="material-symbols-outlined">reply</span>
+                    </button>
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend">
+                        <span class="material-symbols-outlined">forward</span>
+                    </button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" aria-label="Slett">
+                        <span class="material-symbols-outlined">delete</span>
                     </button>
                 </div>
             </div>
@@ -911,20 +917,17 @@ class MessagesManager {
                     
                     <!-- Sender Row -->
                     <div class="email-sender-row" style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px;">
-                        <div style="display: flex; align-items: center; gap: 14px;">
+                        <div class="email-sender-main" style="display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1;">
                             <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #d17d39, #b95d20); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(209, 125, 57, 0.25); flex-shrink: 0;">
-                                ${initials || 'BK'}
+                                ${initials || '?'}
                             </div>
-                            <div>
-                                <div class="email-sender-name" style="font-size: 15px; font-weight: 700; line-height: 1.2;">${this.escapeHtml(msg.name || 'Bente Klevberg Tynes')}</div>
-                                <div class="email-sender-email" style="font-size: 13px; font-weight: 500; margin-top: 2px;">${this.escapeHtml(msg.email || 'bent@klevbergtynes.no')}</div>
+                            <div style="min-width: 0;">
+                                <div class="email-sender-name" style="font-size: 15px; font-weight: 700; line-height: 1.2;">${this.escapeHtml(msg.name || msg.email || 'Ukjent avsender')}</div>
+                                <div class="email-sender-email" style="font-size: 13px; font-weight: 500; margin-top: 2px;">${this.escapeHtml(msg.email || '')}</div>
                             </div>
                         </div>
-                        <div class="email-sender-date-col" style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500;">
+                        <div class="email-sender-date-col" style="display: flex; align-items: center; font-size: 13px; font-weight: 500; white-space: nowrap; flex-shrink: 0; margin-left: 16px;">
                             <span>${date}</span>
-                            <button onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" class="email-delete-btn" style="background: none; border: none; cursor: pointer; padding: 4px; display: inline-flex; align-items: center;">
-                                <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
-                            </button>
                         </div>
                     </div>
 
