@@ -252,190 +252,189 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
       const section = document.getElementById("integrations-section");
       if (!section) return;
 
+      // Hub-oppsett: søk + filter øverst, tjenestene som rolige rader i to kolonner,
+      // og innstillingene for én tjeneste i et panel fra høyre. Skjemaene (med samme id-er)
+      // ligger i panelet, så lasting og lagring virker som før.
+      const services = [
+        { id: "youtube", group: "Innhold og media", icon: "smart_display", title: "YouTube", detail: "Kanal, API-nøkkel og spillelister på nettsiden" },
+        { id: "podcast", group: "Innhold og media", icon: "podcasts", title: "Podcast & RSS", detail: "RSS-feed, Spotify og Apple Podcasts" },
+        { id: "gcal", group: "Google", icon: "calendar_month", title: "Google Calendar", detail: "Arrangementer fra Google-kalendere" },
+        { id: "ga", group: "Google", icon: "monitoring", title: "Google Analytics 4", detail: "Besøksstatistikk i Analyse" },
+        { id: "gtasks", group: "Google", icon: "task_alt", title: "Google Tasks", detail: "Huskelisten synkronisert med Google" },
+        { id: "ai", group: "AI og app", icon: "translate", title: "AI & Oversettelse", detail: "Oversettelse til engelsk og spansk" },
+        { id: "app", group: "AI og app", icon: "smartphone", title: "HKM Mobilapp & PWA", detail: "Synkronisering av innhold til appen" },
+      ];
+      const groups = [...new Set(services.map((s) => s.group))];
+      const row = (s) => `
+                <li class="ix-row" data-ix-row="${s.id}">
+                    <button type="button" class="ix-row-main" data-ix-open="${s.id}" aria-haspopup="dialog">
+                        <span class="ix-icon ix-icon-${s.id}"><span class="material-symbols-outlined">${s.icon}</span></span>
+                        <span class="ix-row-text">
+                            <strong>${s.title}</strong>
+                            <small>${s.detail}</small>
+                            <span class="ix-row-meta"><span class="ix-dot is-loading" aria-hidden="true"></span><span data-ix-label>Henter …</span></span>
+                        </span>
+                    </button>
+                    <span class="ix-row-actions">
+                        <button type="button" class="ix-action" data-ix-open="${s.id}" hidden>Koble til</button>
+                        <button type="button" class="ix-more" data-ix-open="${s.id}" aria-label="Administrer ${s.title}"><span class="material-symbols-outlined">more_horiz</span></button>
+                    </span>
+                </li>`;
+
       section.innerHTML = `
-            <div class="integrations-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px; align-items: stretch;">
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column;">
-                    <div class="card-header flex-between">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #fff1f2; color: #e11d48; display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 20px;">video_library</span>
-                            </div>
-                            <h3 class="card-title">YouTube</h3>
-                        </div>
-                    </div>
-                    <div class="card-body" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div class="form-section">
-                            <div class="form-group">
-                                <label>YouTube Channel ID</label>
-                                <input type="text" id="yt-channel-id" class="form-control" placeholder="f.eks. UCxxxxxxxxxxxx">
-                            </div>
-                            <div class="form-group" style="margin-top: 15px;">
-                                <label>YouTube API-nøkkel</label>
-                                <input type="password" id="yt-api-key" class="form-control" placeholder="Din Google Cloud API-nøkkel for YouTube">
-                            </div>
-                            <div class="form-group" style="margin-top: 15px;">
-                                <label>YouTube Kategorier (Playlister)</label>
-                                <textarea id="yt-playlists" class="form-control" style="height: 100px;" placeholder="Navn: PlaylistID (én per linje)"></textarea>
-                            </div>
-                        </div>
-                        <div style="margin-top: 24px;">
-                            <button class="btn-primary" id="save-youtube-settings" style="width: 100%;">Lagre YouTube-innstillinger</button>
-                        </div>
+            <div class="ix">
+                <div class="ix-toolbar">
+                    <label class="ix-search">
+                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                        <span class="sr-only">Søk i integrasjoner</span>
+                        <input type="search" id="ix-search" placeholder="Søk" autocomplete="off">
+                    </label>
+                    <div class="ix-segments" role="group" aria-label="Vis">
+                        <button type="button" data-ix-filter="all" aria-pressed="true">Alle<span data-ix-count="all"></span></button>
+                        <button type="button" data-ix-filter="ok" aria-pressed="false">Tilkoblet<span data-ix-count="ok"></span></button>
+                        <button type="button" data-ix-filter="off" aria-pressed="false">Ikke tilkoblet<span data-ix-count="off"></span></button>
                     </div>
                 </div>
+                ${groups.map((g) => `
+                <section class="ix-section" data-ix-group="${g}" aria-label="${g}">
+                    <div class="ix-section-head"><h3>${g}</h3><span data-ix-group-count></span></div>
+                    <ul class="ix-list">${services.filter((s) => s.group === g).map(row).join("")}</ul>
+                </section>`).join("")}
+                <p class="ix-empty" hidden>Ingen integrasjoner passer søket.</p>
+            </div>
+        `;
 
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column;">
-                    <div class="card-header flex-between">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #e0f2fe; color: #0ea5e9; display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 20px;">calendar_month</span>
-                            </div>
-                            <h3 class="card-title">Google Calendar API</h3>
-                        </div>
-                        <div class="status-badge" id="gcal-status" style="font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #fee2e2; color: #991b1b; font-weight: 600;">Frakoblet</div>
+      document.getElementById("ix-drawer")?.remove();
+      const drawer = document.createElement("div");
+      drawer.id = "ix-drawer";
+      drawer.className = "ix-drawer";
+      drawer.hidden = true;
+      drawer.innerHTML = `
+            <div class="ix-panel" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="ix-panel-title">
+                <header>
+                    <span class="ix-icon" id="ix-panel-icon"><span class="material-symbols-outlined"></span></span>
+                    <div>
+                        <h3 id="ix-panel-title"></h3>
+                        <p id="ix-panel-status"></p>
                     </div>
-                    <div class="card-body" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
+                    <button type="button" class="ix-close" aria-label="Lukk"><span class="material-symbols-outlined">close</span></button>
+                </header>
+                <div class="ix-panel-body">
+                    <div class="ix-detail" data-ix-detail="youtube" hidden>
+                        <div class="ix-card">
                             <div class="form-group">
-                                <label>Google API Key</label>
+                                <label for="yt-channel-id">YouTube Channel ID</label>
+                                <input type="text" id="yt-channel-id" class="form-control" placeholder="f.eks. UCxxxxxxxxxxxx">
+                            </div>
+                            <div class="form-group">
+                                <label for="yt-api-key">YouTube API-nøkkel</label>
+                                <input type="password" id="yt-api-key" class="form-control" placeholder="Din Google Cloud API-nøkkel for YouTube">
+                            </div>
+                            <div class="form-group">
+                                <label for="yt-playlists">YouTube Kategorier (Playlister)</label>
+                                <textarea id="yt-playlists" class="form-control" style="height: 160px;" placeholder="Navn: PlaylistID (én per linje)"></textarea>
+                                <p class="ix-hint">Én spilleliste per linje, som «Navn: PlaylistID».</p>
+                            </div>
+                        </div>
+                        <div class="ix-panel-actions"><button class="btn-primary" id="save-youtube-settings">Lagre YouTube-innstillinger</button></div>
+                    </div>
+
+                    <div class="ix-detail" data-ix-detail="gcal" hidden>
+                        <div class="ix-card">
+                            <div class="ix-card-head"><strong>Status</strong><div class="status-badge" id="gcal-status">Frakoblet</div></div>
+                            <div class="form-group">
+                                <label for="gcal-api-key">Google API Key</label>
                                 <input type="password" id="gcal-api-key" class="form-control" placeholder="Din Google Cloud API Key">
                             </div>
-                            <div class="form-group" style="margin-top: 15px;">
+                            <div class="form-group">
                                 <label>Calendar ID</label>
-                                <div id="gcal-list" class="gcal-list" style="margin-bottom: 8px;"></div>
-                                <button type="button" class="btn btn-outline" id="add-gcal" style="width: 100%;">
-                                    <span class="material-symbols-outlined" style="font-size: 18px; margin-right: 4px;">add</span>
+                                <div id="gcal-list" class="gcal-list"></div>
+                                <button type="button" class="btn btn-outline" id="add-gcal">
+                                    <span class="material-symbols-outlined">add</span>
                                     Legg til kalender
                                 </button>
                             </div>
                         </div>
-                        <div id="google-auth-status" style="margin-top: 20px;"></div>
-                    </div>
-                </div>
-
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column;">
-                    <div class="card-header flex-between">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #fef2f2; color: #ef4444; display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 20px;">monitoring</span>
-                            </div>
-                            <h3 class="card-title">Google Analytics 4</h3>
+                        <div class="ix-card">
+                            <div class="ix-card-head"><strong>Skrivetilgang</strong></div>
+                            <div id="google-auth-status"></div>
                         </div>
+                        <div class="ix-panel-actions"><button class="btn-primary" id="save-gcal-settings">Lagre kalenderinnstillinger</button></div>
                     </div>
-                    <div class="card-body" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <div class="form-group" style="margin-bottom: 12px;">
-                                <label>GA4 Property ID</label>
+
+                    <div class="ix-detail" data-ix-detail="ga" hidden>
+                        <div class="ix-card">
+                            <div class="form-group">
+                                <label for="ga-property-id">GA4 Property ID</label>
                                 <input type="text" id="ga-property-id" class="form-control" placeholder="f.eks. 123456789">
+                                <p class="ix-hint">Statistikken hentes med prosjektets egen Google-konto. Ingen nøkkel trengs.</p>
                             </div>
-                            <p style="font-size: 12px; color: #64748b; margin: 0;">Statistikken hentes med prosjektets egen Google-konto. Ingen nøkkel trengs.</p>
                         </div>
-                        <div style="margin-top: 24px;">
-                            <button class="btn-primary" id="save-ga-settings" style="width: 100%; background: #ef4444;">Lagre Analytics</button>
-                        </div>
+                        <div class="ix-panel-actions"><button class="btn-primary" id="save-ga-settings">Lagre Analytics</button></div>
                     </div>
-                </div>
 
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column;">
-                    <div class="card-header flex-between">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #f5f3ff; color: #7c3aed; display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 20px;">translate</span>
-                            </div>
-                            <h3 class="card-title">AI & Oversettelse</h3>
-                        </div>
-                    </div>
-                    <div class="card-body" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <div class="form-group" style="margin-bottom: 15px;">
-                                <label>Leverandør</label>
+                    <div class="ix-detail" data-ix-detail="ai" hidden>
+                        <div class="ix-card">
+                            <div class="form-group">
+                                <label for="translation-provider">Leverandør</label>
                                 <select id="translation-provider" class="form-control">
                                     <option value="google">Google Oversettelse</option>
                                     <option value="gemini">Gemini (Google AI)</option>
                                 </select>
+                                <p class="ix-hint">Gemini-nøkkelen ligger sikkert på serveren.</p>
                             </div>
-                            <p style="font-size: 12px; color: #64748b; margin: 0 0 15px;">Gemini-nøkkelen ligger sikkert på serveren.</p>
                             <div class="form-group">
-                                <label>Modell</label>
+                                <label for="gemini-model">Modell</label>
                                 <input type="text" id="gemini-model" class="form-control" placeholder="gemini-2.5-flash">
                             </div>
                         </div>
-                        <div style="margin-top: 24px;">
-                            <button type="button" id="test-translation" class="btn-secondary">Test oversettelse</button><p id="translation-test-result" role="status"></p>
-                            <button class="btn-primary" id="save-ai-settings" style="width: 100%; background: #7c3aed;">Lagre AI-innstillinger</button>
+                        <div class="ix-card">
+                            <div class="ix-card-head"><strong>Test</strong><button type="button" id="test-translation" class="btn-secondary">Test oversettelse</button></div>
+                            <p id="translation-test-result" class="ix-hint" role="status"></p>
                         </div>
+                        <div class="ix-panel-actions"><button class="btn-primary" id="save-ai-settings">Lagre AI-innstillinger</button></div>
                     </div>
-                </div>
 
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column;">
-                    <div class="card-header flex-between">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 32px; height: 32px; border-radius: 8px; background: #fff7ed; color: #d17d39; display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 20px;">podcasts</span>
-                            </div>
-                            <h3 class="card-title">Podcast & RSS Feed</h3>
-                        </div>
-                    </div>
-                    <div class="card-body" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <div class="form-group" style="margin-bottom: 15px;">
-                                <label>RSS Feed URL</label>
+                    <div class="ix-detail" data-ix-detail="podcast" hidden>
+                        <div class="ix-card">
+                            <div class="form-group">
+                                <label for="integ-podcast-rss-url">RSS Feed URL</label>
                                 <input type="text" id="integ-podcast-rss-url" class="form-control" placeholder="https://anchor.fm/s/f7a13dec/podcast/rss">
                             </div>
-                            <div class="form-group" style="margin-bottom: 15px;">
-                                <label>Spotify Podcast URL</label>
+                            <div class="form-group">
+                                <label for="integ-podcast-spotify-url">Spotify Podcast URL</label>
                                 <input type="text" id="integ-podcast-spotify-url" class="form-control" placeholder="https://open.spotify.com/show/...">
                             </div>
-                            <div class="form-group" style="margin-bottom: 15px;">
-                                <label>Apple Podcasts URL</label>
+                            <div class="form-group">
+                                <label for="integ-podcast-apple-url">Apple Podcasts URL</label>
                                 <input type="text" id="integ-podcast-apple-url" class="form-control" placeholder="https://podcasts.apple.com/...">
                             </div>
                             <div class="form-group">
-                                <label>Globale kategorier (hurtigvalg)</label>
+                                <label for="integ-podcast-custom-categories">Globale kategorier (hurtigvalg)</label>
                                 <input type="text" id="integ-podcast-custom-categories" class="form-control" placeholder="Separer med komma, f.eks. Vitnesbyrd, Lydbok">
                             </div>
                         </div>
-                        <div style="margin-top: 24px;">
-                            <button class="btn-primary" id="save-integ-podcast-settings" style="width: 100%;">Lagre podcast-integrasjon</button>
-                        </div>
+                        <div class="ix-panel-actions"><button class="btn-primary" id="save-integ-podcast-settings">Lagre podcast-integrasjon</button></div>
                     </div>
-                </div>
 
-                <div id="google-tasks-integration-card" style="width: 100%;"></div>
-
-                <!-- HKM Mobilapp Card inside Integrasjoner -->
-                <div class="card modern" style="height: 100%; display: flex; flex-direction: column; border-radius: 16px; padding: 24px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; border-bottom: 1px solid var(--border-color, #e2e8f0); padding-bottom: 12px;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 36px; height: 36px; border-radius: 10px; background: #fff7ed; border: 1px solid rgba(209, 125, 57, 0.2); display: flex; align-items: center; justify-content: center;">
-                                <span class="material-symbols-outlined" style="font-size: 22px; color: #d17d39;&display=block">smartphone</span>
-                            </div>
-                            <h3 class="card-title" style="margin: 0; font-size: 17px; font-weight: 700;">HKM Mobilapp & PWA</h3>
-                        </div>
-                        <span class="status-badge" style="background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 10px;">Synkronisert</span>
+                    <div class="ix-detail" data-ix-detail="gtasks" hidden>
+                        <div id="google-tasks-integration-card"></div>
                     </div>
-                    <div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                        <div>
-                            <p style="font-size: 13px; color: var(--text-secondary, #64748b); margin: 0 0 16px 0; line-height: 1.5;">
-                                Sanntidssynkronisering av bibeloversettelser, leseplaner, undervisning og podcaster til mobilappen (PWA).
-                            </p>
-                            <div style="font-size: 12px; color: var(--text-muted, #64748b); margin-bottom: 16px;">
-                                Sist synkronisert: <span id="integ-pwa-last-sync" style="color: #d17d39; font-weight: 600;">Henter...</span>
-                            </div>
+
+                    <div class="ix-detail" data-ix-detail="app" hidden>
+                        <div class="ix-card">
+                            <p class="ix-lead">Sanntidssynkronisering av bibeloversettelser, leseplaner, undervisning og podcaster til mobilappen (PWA).</p>
+                            <div class="ix-card-head"><span>Sist synkronisert</span><strong id="integ-pwa-last-sync">Henter...</strong></div>
                         </div>
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                            <button class="btn btn-primary" id="btn-integ-force-app-sync" style="background: #d17d39; color: white; font-weight: 700; border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                                <span class="material-symbols-outlined" style="font-size: 18px;&display=block">sync</span>
-                                Tving app-synk
-                            </button>
-                            <button class="btn btn-secondary" onclick="window.location.hash='app'" style="padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;">
-                                Åpne app-panel
-                            </button>
+                        <div class="ix-panel-actions">
+                            <button type="button" class="btn-secondary" data-ix-goto="app">Åpne app-panel</button>
+                            <button class="btn-primary" id="btn-integ-force-app-sync"><span class="material-symbols-outlined">sync</span>Tving app-synk</button>
                         </div>
                     </div>
                 </div>
             </div>
         `;
+      document.body.appendChild(drawer);
 
       section.setAttribute("data-rendered", "true");
       this.loadMediaSettings();
@@ -447,27 +446,157 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
         window.mountGoogleTasksIntegration();
       }
 
-      const integForceBtn = document.getElementById("btn-integ-force-app-sync");
-      if (integForceBtn) {
-        integForceBtn.addEventListener("click", () => {
-          this.syncPwaApp();
-          setTimeout(() => this._loadIntegPwaSyncStatus(), 1200);
+      // --- Status for hver rad (leses fra skjemaene etter at de er fylt ut) ---
+      const val = (id) => (document.getElementById(id)?.value || "").trim();
+      const statusOf = (id) => {
+        switch (id) {
+          case "youtube": {
+            if (!val("yt-channel-id")) return { state: "off", label: "Ikke tilkoblet" };
+            const n = val("yt-playlists").split("\n").filter((l) => l.includes(":")).length;
+            return { state: "ok", label: "Tilkoblet", meta: n ? `${n} spillelister` : "" };
+          }
+          case "podcast": {
+            const url = val("integ-podcast-rss-url");
+            if (!url) return { state: "off", label: "Ikke tilkoblet" };
+            let host = "";
+            try { host = new URL(url).hostname.replace(/^www\./, ""); } catch (e) { host = ""; }
+            return { state: "ok", label: "Tilkoblet", meta: host };
+          }
+          case "gcal": {
+            const ok = (document.getElementById("gcal-status")?.textContent || "").trim() === "Konfigurert";
+            const n = [...document.querySelectorAll("#gcal-list .gcal-id")].filter((i) => i.value.trim()).length;
+            return ok ? { state: "ok", label: "Tilkoblet", meta: n ? `${n} ${n === 1 ? "kalender" : "kalendere"}` : "" } : { state: "off", label: "Ikke tilkoblet" };
+          }
+          case "ga": {
+            const p = val("ga-property-id");
+            return p ? { state: "ok", label: "Tilkoblet", meta: "Property " + p } : { state: "off", label: "Ikke tilkoblet" };
+          }
+          case "gtasks": {
+            const badges = [...document.querySelectorAll("#google-tasks-integration-card .card-header *")].map((el) => el.childElementCount ? "" : el.textContent.trim());
+            if (badges.includes("Tilkoblet")) return { state: "ok", label: "Tilkoblet" };
+            if (badges.includes("Frakoblet")) return { state: "off", label: "Ikke tilkoblet" };
+            return { state: "loading", label: "Henter …" };
+          }
+          case "ai": {
+            const prov = val("translation-provider") || "google";
+            return { state: "ok", label: "Aktiv", meta: prov === "gemini" ? "Gemini" + (val("gemini-model") ? " · " + val("gemini-model") : "") : "Google Oversettelse" };
+          }
+          case "app": {
+            const t = (document.getElementById("integ-pwa-last-sync")?.textContent || "").trim();
+            return { state: "ok", label: "Synkronisert", meta: t && !/^Henter/.test(t) && t !== "Aktiv" ? t : "" };
+          }
+        }
+        return { state: "off", label: "" };
+      };
+
+      let filter = "all";
+      const statuses = {};
+      const refresh = () => {
+        if (!document.body.contains(section)) return;
+        services.forEach((s) => (statuses[s.id] = statusOf(s.id)));
+        const q = (document.getElementById("ix-search")?.value || "").trim().toLocaleLowerCase("nb-NO");
+        let visibleTotal = 0;
+        section.querySelectorAll("[data-ix-row]").forEach((li) => {
+          const s = services.find((x) => x.id === li.dataset.ixRow);
+          const st = statuses[s.id];
+          const dot = li.querySelector(".ix-dot");
+          dot.className = "ix-dot is-" + st.state;
+          li.querySelector("[data-ix-label]").textContent = st.label + (st.meta ? " · " + st.meta : "");
+          li.querySelector(".ix-action").hidden = st.state !== "off";
+          li.querySelector(".ix-more").hidden = st.state === "off";
+          const text = (s.title + " " + s.detail + " " + (st.meta || "")).toLocaleLowerCase("nb-NO");
+          const show = (!q || text.includes(q)) && (filter === "all" || (filter === "ok" ? st.state === "ok" : st.state === "off"));
+          li.hidden = !show;
+          if (show) visibleTotal++;
         });
-      }
+        section.querySelectorAll("[data-ix-group]").forEach((g) => {
+          const n = g.querySelectorAll("[data-ix-row]:not([hidden])").length;
+          g.hidden = n === 0;
+          g.querySelector("[data-ix-group-count]").textContent = n;
+        });
+        const counts = { all: services.length, ok: 0, off: 0 };
+        services.forEach((s) => { if (statuses[s.id].state === "ok") counts.ok++; if (statuses[s.id].state === "off") counts.off++; });
+        section.querySelectorAll("[data-ix-count]").forEach((el) => (el.textContent = counts[el.dataset.ixCount]));
+        section.querySelector(".ix-empty").hidden = visibleTotal > 0;
+        if (current) setPanelStatus(current);
+      };
+
+      let current = null;
+      const setPanelStatus = (id) => {
+        const st = statuses[id] || statusOf(id);
+        drawer.querySelector("#ix-panel-status").textContent = st.label + (st.meta ? " · " + st.meta : "");
+      };
+      const open = (id) => {
+        const s = services.find((x) => x.id === id);
+        if (!s) return;
+        current = id;
+        drawer.querySelectorAll("[data-ix-detail]").forEach((d) => (d.hidden = d.dataset.ixDetail !== id));
+        const icon = drawer.querySelector("#ix-panel-icon");
+        icon.className = "ix-icon ix-icon-" + id;
+        icon.firstElementChild.textContent = s.icon;
+        drawer.querySelector("#ix-panel-title").textContent = s.title;
+        setPanelStatus(id);
+        section.querySelectorAll("[data-ix-row]").forEach((li) => li.classList.toggle("is-active", li.dataset.ixRow === id));
+        drawer.hidden = false;
+        document.documentElement.classList.add("ix-drawer-open");
+        drawer.querySelector(".ix-panel").focus();
+      };
+      const close = () => {
+        if (drawer.hidden) return;
+        drawer.hidden = true;
+        document.documentElement.classList.remove("ix-drawer-open");
+        section.querySelectorAll(".ix-row.is-active").forEach((li) => li.classList.remove("is-active"));
+        const last = current;
+        current = null;
+        refresh();
+        section.querySelector(`[data-ix-row="${last}"] .ix-row-main`)?.focus();
+      };
 
       section.addEventListener("click", (event) => {
-        if (event.target.id === "test-translation") this.testTranslation();
-        if (event.target.id === "save-youtube-settings")
-          this.saveMediaSettings("save-youtube-settings");
-        if (
-          event.target.id === "save-ai-settings" ||
-          event.target.id === "save-ga-settings"
-        )
-          this.saveIntegrationsSettings();
-        if (event.target.id === "save-integ-podcast-settings")
-          this.savePodcastSettings("save-integ-podcast-settings");
-        if (event.target.id === "add-gcal") this.addGCalInput();
+        const opener = event.target.closest("[data-ix-open]");
+        if (opener) return open(opener.dataset.ixOpen);
+        const f = event.target.closest("[data-ix-filter]");
+        if (f) {
+          filter = f.dataset.ixFilter;
+          section.querySelectorAll("[data-ix-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b === f)));
+          refresh();
+        }
       });
+      section.querySelector("#ix-search").addEventListener("input", refresh);
+
+      drawer.addEventListener("mousedown", (event) => { if (event.target === drawer) close(); });
+      drawer.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+      drawer.addEventListener("input", () => setTimeout(refresh, 0));
+      drawer.addEventListener("click", (event) => {
+        const btn = event.target.closest("button");
+        if (!btn) return;
+        if (btn.classList.contains("ix-close")) return close();
+        if (btn.dataset.ixGoto) { close(); window.location.hash = btn.dataset.ixGoto; return; }
+        switch (btn.id) {
+          case "test-translation": this.testTranslation(); break;
+          case "save-youtube-settings": this.saveMediaSettings("save-youtube-settings"); break;
+          case "save-ai-settings":
+          case "save-ga-settings":
+          case "save-gcal-settings": this.saveIntegrationsSettings(); break;
+          case "save-integ-podcast-settings": this.savePodcastSettings("save-integ-podcast-settings"); break;
+          case "add-gcal": this.addGCalInput(); break;
+          case "btn-integ-force-app-sync":
+            this.syncPwaApp();
+            setTimeout(() => this._loadIntegPwaSyncStatus(), 1200);
+            break;
+        }
+        setTimeout(refresh, 1500);
+      });
+      window.addEventListener("hashchange", close);
+
+      // Skjemaene fylles asynkront; oppdater radene når data kommer inn.
+      const observer = new MutationObserver(() => {
+        clearTimeout(this._ixRefreshTimer);
+        this._ixRefreshTimer = setTimeout(refresh, 120);
+      });
+      observer.observe(drawer, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["value", "style"] });
+      [400, 1200, 2500, 5000].forEach((ms) => setTimeout(refresh, ms));
+      refresh();
     },
 
     async _loadIntegPwaSyncStatus() {
