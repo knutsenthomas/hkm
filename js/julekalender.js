@@ -1,6 +1,6 @@
 /* Julekalender «Jul med Lukas» – felles skript for /julekalender, /en/advent-calendar og /es/calendario-de-adviento.
  * Titler og tekster kommer fra leseplanen «Jul med Lukas» (Firestore-id o4mqjq87Ld4e1GYtlMM2).
- * Hver luke åpner kl. 00.00 norsk tid på sin dato. Videoer og podkast-episoder finnes automatisk ut fra titlene,
+ * Hver luke åpner på sin dato kl. 08.00 norsk tid på norsk og kl. 18.00 på engelsk og spansk. Videoer og podkast-episoder finnes automatisk ut fra titlene,
  * men kan også legges inn for hånd i VIDEOS under (YouTube-id per dag). */
 (function () {
   'use strict';
@@ -14,8 +14,8 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY' },
-    en: { 1: 'cCD0ClNFyz0' }
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc' },
+    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE' }
   };
 
   var DAYS = {
@@ -106,10 +106,10 @@
       listen: 'Lytt i podkasten', listenSub: '«Tro og Liv» på Spotify',
       read: 'Les hele andakten', readSub: 'Andakt og bønn i leseplanen',
       share: 'Del luken', shared: 'Lenken er kopiert',
-      lockedMsg: 'Denne luken åpner {d}. desember. Kom tilbake da!',
+      lockedMsg: 'Denne luken åpner {d}. desember kl. 08.00. Kom tilbake da!',
       before: 'Vi starter om', beforeUnit: ['dag', 'dager'], running: 'Dagens luke', of: 'av 24', after: 'God jul!', afterUnit: 'Alle 24 lukene er åpne',
       close: 'Lukk', open: 'Åpne luke {d}', planUrl: '/leseplan-detaljer?id=' + PLAN_ID,
-      back: 'Tilbake til kalenderen', langLabel: 'Språk', prev: 'Forrige luke', next: 'Neste luke', noEnVideo: 'Den engelske videoen er ikke ute ennå. Her er den norske.', noVideo: 'Videoen kommer snart. Se etter den på YouTube-kanalen vår.', podcastNo: '«Tro og Liv» på Spotify (norsk)'
+      back: 'Tilbake til kalenderen', langLabel: 'Språk', prev: 'Forrige luke', next: 'Neste luke', noEnVideo: 'Den engelske videoen publiseres kl. 18.00 (norsk tid). Kom tilbake i kveld!', noVideo: 'Videoen kommer snart. Se etter den på YouTube-kanalen vår.', podcastNo: '«Tro og Liv» på Spotify (norsk)'
     },
     en: {
       months: 'December', short: 'Dec', chapter: 'Luke', today: 'Today', opens: 'Opens',
@@ -117,10 +117,10 @@
       listen: 'Listen to the podcast', listenSub: '"Tro og Liv" on Spotify (Norwegian)',
       read: 'Read the full devotional', readSub: 'Devotional and prayer in the reading plan',
       share: 'Share this door', shared: 'Link copied',
-      lockedMsg: 'This door opens on {d} December. Come back then!',
+      lockedMsg: 'This door opens on {d} December at 6 pm CET. Come back then!',
       before: 'We start in', beforeUnit: ['day', 'days'], running: "Today's door", of: 'of 24', after: 'Merry Christmas!', afterUnit: 'All 24 doors are open',
       close: 'Close', open: 'Open door {d}', planUrl: '/en/reading-plan-details?id=' + PLAN_ID,
-      back: 'Back to the calendar', langLabel: 'Language', prev: 'Previous door', next: 'Next door', noEnVideo: 'The English video is not out yet. Here is the Norwegian one.', noVideo: 'The video is coming soon. Look for it on our YouTube channel.', podcastNo: '"Tro og Liv" on Spotify (Norwegian)'
+      back: 'Back to the calendar', langLabel: 'Language', prev: 'Previous door', next: 'Next door', noEnVideo: 'The English version is published at 6 pm CET. Check back this evening!', noVideo: 'The video is coming soon. Look for it on our YouTube channel.', podcastNo: '"Tro og Liv" on Spotify (Norwegian)'
     },
     es: {
       months: 'diciembre', short: 'dic.', chapter: 'Lucas', today: 'Hoy', opens: 'Abre el',
@@ -128,10 +128,10 @@
       listen: 'Escuchar el pódcast', listenSub: '«Tro og Liv» en Spotify (en noruego)',
       read: 'Leer el devocional completo', readSub: 'Devocional y oración en el plan de lectura',
       share: 'Compartir', shared: 'Enlace copiado',
-      lockedMsg: 'Esta casilla se abre el {d} de diciembre. ¡Vuelve entonces!',
+      lockedMsg: 'Esta casilla se abre el {d} de diciembre a las 18:00 (CET). ¡Vuelve entonces!',
       before: 'Empezamos en', beforeUnit: ['día', 'días'], running: 'Casilla de hoy', of: 'de 24', after: '¡Feliz Navidad!', afterUnit: 'Las 24 casillas están abiertas',
       close: 'Cerrar', open: 'Abrir casilla {d}', planUrl: '/es/detalles-plan-lectura?id=' + PLAN_ID,
-      back: 'Volver al calendario', langLabel: 'Idioma', prev: 'Casilla anterior', next: 'Casilla siguiente', noEnVideo: 'El vídeo en inglés aún no está disponible. Aquí está el noruego.', noVideo: 'El vídeo llegará pronto. Búscalo en nuestro canal de YouTube.', podcastNo: '«Tro og Liv» en Spotify (en noruego)'
+      back: 'Volver al calendario', langLabel: 'Idioma', prev: 'Casilla anterior', next: 'Casilla siguiente', noEnVideo: 'La versión en inglés se publica a las 18:00 (CET). ¡Vuelve esta tarde!', noVideo: 'El vídeo llegará pronto. Búscalo en nuestro canal de YouTube.', podcastNo: '«Tro og Liv» en Spotify (en noruego)'
     }
   };
 
@@ -140,19 +140,26 @@
   var t = TEXT[lang];
   var days = DAYS[lang];
 
-  // Dagens dato i norsk tid (Europe/Oslo), uansett hvor besøkeren er.
-  function osloToday() {
+  // Dagens dato og time i norsk tid (Europe/Oslo), uansett hvor besøkeren er.
+  function osloNow() {
     try {
-      var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
-      return { y: +parts[0], m: +parts[1], d: +parts[2] };
+      var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+      var o = {}; parts.forEach(function (p) { o[p.type] = +p.value; });
+      return { y: o.year, m: o.month, d: o.day, h: o.hour };
     } catch (e) {
-      var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+      var n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate(), h: n.getHours() };
     }
   }
-  var now = osloToday();
+  var now = osloNow();
+  // Lukene åpner når dagens video kommer: kl. 08.00 på norsk, kl. 18.00 på engelsk og spansk (engelsk video).
+  var OPEN_HOUR = lang === 'no' ? 8 : 18;
+  function releasedDay(hour) { return now.y > YEAR ? 99 : now.y < YEAR || now.m < 12 ? 0 : now.d - (now.h < hour ? 1 : 0); }
+  var dayNow = releasedDay(OPEN_HOUR);
+  // Siste dag som har sin video ute: norsk kl. 08.00, engelsk kl. 18.00 (gjelder også når man bytter språk inne i en luke).
+  var videoDay = { no: releasedDay(8), en: releasedDay(18) };
   // Hvor mange luker er åpne (0–24)?
-  var openCount = now.y > YEAR ? 24 : now.y < YEAR || now.m < 12 ? 0 : Math.min(now.d, 24);
-  var todayDoor = now.y === YEAR && now.m === 12 && now.d <= 24 ? now.d : 0;
+  var openCount = Math.max(0, Math.min(dayNow, 24));
+  var todayDoor = dayNow >= 1 && dayNow <= 24 ? dayNow : 0;
 
   var opened = {};
   try { opened = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { opened = {}; }
@@ -182,25 +189,32 @@
   Object.keys(VIDEOS.no).forEach(function (d) { media.no[d] = VIDEOS.no[d]; });
   Object.keys(VIDEOS.en).forEach(function (d) { media.en[d] = VIDEOS.en[d]; });
 
+  function fetchItems(url) {
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) { return (data && data.items) || []; }).catch(function () { return []; });
+  }
   function loadVideos() {
-    return fetch('/api/youtube?action=channel&channelId=' + CHANNEL_ID + '&maxResults=50').then(function (r) { return r.json(); }).then(function (data) {
-      var items = (data && data.items) || [];
+    // Kanalens RSS-feed (uten API-nøkkel, alltid fersk) først, så søk via API-et som reserve.
+    return Promise.all([
+      fetchItems('/api/youtube?action=rss&channelId=' + CHANNEL_ID),
+      fetchItems('/api/youtube?action=channel&channelId=' + CHANNEL_ID + '&maxResults=50')
+    ]).then(function (lists) {
+      var items = lists[0].concat(lists[1]);
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
-        var m = title.match(/Advent\s*Calendar\s*[:–-]\s*Luke\s+(\d{1,2})\b/i);
+        var m = title.match(/(?:Advent|Christmas)\s*Calendar\s*[:–-]?\s*Luke\s+(\d{1,2})\b/i);
         if (m) { if (!media.en[+m[1]]) media.en[+m[1]] = id; return; }
         if (/^\d+\.\s/.test(title)) return; // nummererte kopier til podkasten hoppes over
-        m = title.match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
+        m = title.match(/Julekalender\s*[:–-]?\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
         if (m && !media.no[+m[1]]) media.no[+m[1]] = id;
       });
     }).catch(function () { /* faller tilbake til YouTube-kanalen */ });
   }
   function loadPodcast() {
     return fetch('/api/getPodcast').then(function (r) { return r.json(); }).then(function (data) {
-      var items = (data && (data.items || (data.feed && data.feed.items))) || [];
+      var items = (data && (data.items || (data.feed && data.feed.items) || (data.rss && data.rss.channel && data.rss.channel.item))) || [];
       items.forEach(function (it) {
-        var m = (it.title || '').match(/Julekalender\s*[:–-]\s*Lukas\s+(\d{1,2})\b/i);
+        var m = (it.title || '').match(/Julekalender\s*[:–-]?\s*Lukas\s+(\d{1,2})\b/i);
         if (m && it.link && !media.podcast[+m[1]]) media.podcast[+m[1]] = it.link;
       });
     }).catch(function () { /* faller tilbake til showet */ });
@@ -216,7 +230,7 @@
     if (!label) return;
     if (openCount === 0) {
       var start = new Date(Date.UTC(YEAR, 11, 1)); var today = new Date(Date.UTC(now.y, now.m - 1, now.d));
-      var diff = Math.round((start - today) / 86400000);
+      var diff = Math.max(1, Math.round((start - today) / 86400000));
       label.textContent = t.before; num.textContent = diff; unit.textContent = diff === 1 ? t.beforeUnit[0] : t.beforeUnit[1];
     } else if (todayDoor) {
       label.textContent = t.running; num.textContent = todayDoor + '.'; unit.textContent = t.months;
@@ -273,11 +287,10 @@
   }
   function videoBlock(d, tt) {
     var videoLang = readLang === 'no' ? 'no' : 'en';
-    var id = media[videoLang][d]; var note = '';
-    if (!id && videoLang === 'en' && media.no[d]) { id = media.no[d]; note = tt.noEnVideo; }
+    var id = d <= videoDay[videoLang] ? media[videoLang][d] : null;
+    if (!id && videoLang === 'en') return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noEnVideo) + '</p></div>';
     if (!id) return '<div class="jk-video jk-video-empty"><p>' + esc(tt.noVideo) + '</p><a class="fst-btn fst-btn-primary" href="' + CHANNEL_URL + '" target="_blank" rel="noopener">' + esc(tt.watchYt) + '</a></div>';
-    return (note ? '<p class="jk-note">' + esc(note) + '</p>' : '') +
-      '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+    return '<div class="jk-video"><iframe data-privacy-src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="' + esc(t.chapter + ' ' + d) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
   }
   function renderDay(d) {
     var locked = d > openCount;

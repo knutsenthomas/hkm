@@ -160,16 +160,15 @@
   [data-theme="dark"] .jk-page #luker::before { background-size: 190px 190px, 190px 190px; background-position: 0 0, 95px 95px; }
 }
 
-/* Finere lenker i teksten: tynn, luftig understrek som fylles ved hover */
-.jk-page .fst-link {
-  color: var(--fst-terracotta); font-weight: 600; padding-bottom: 0;
-  background: none; text-decoration: underline; text-decoration-thickness: 1px;
-  text-underline-offset: 5px; text-decoration-color: rgba(204,113,43,.45); white-space: nowrap; -webkit-hyphens: none; hyphens: none;
-  transition: color 200ms, text-decoration-color 200ms;
+/* Rolig lenke inne i brødtekst: samme vekt som teksten, oransje, tynn strek */
+.jk-page p .fst-link {
+  font-weight: inherit; color: #a9561b; padding-bottom: 0; background: none;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: rgba(204,113,43,.55); transition: color 200ms, text-decoration-color 200ms;
 }
-.jk-page .fst-link:hover { color: var(--fst-terracotta); text-decoration-color: var(--fst-terracotta); }
-.jk-page .fst-link::after { content: "\2197"; display: inline-block; margin-left: 3px; font-size: .85em; transform: translateY(-1px); text-decoration: none; }
-.jk-page .fst-link[href^="/"]::after { content: "\2192"; }
+.jk-page p .fst-link:hover { color: var(--fst-terracotta); text-decoration-color: currentColor; }
+[data-theme="dark"] .jk-page p .fst-link { color: #e8a06a; text-decoration-color: rgba(232,160,106,.55); }
+[data-theme="dark"] .jk-page p .fst-link:hover { color: #f3bd93; text-decoration-color: currentColor; }
 
 /* Lukesiden på stor skjerm: video til venstre, tekst og knapper til høyre */
 @media (min-width: 1024px) {
