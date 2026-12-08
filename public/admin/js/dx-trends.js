@@ -89,10 +89,25 @@
     function getAll(col) { var db = fs(); return db ? db.collection(col).get() : Promise.reject(new Error('ingen db')); }
     function docs(snap) { var a = []; snap.forEach(function (d) { a.push(d.data() || {}); }); return a; }
 
-    function lastNDays(items, dateKey, title, icon, key, totalLabel) {
+    // Hittil i år mot samme tid i fjor, kurve per måned de siste 12 månedene
+    function yearCard(dates, weights, o) {
+        var now = new Date(), y = now.getFullYear(), cur = 0, prev = 0, months = new Array(12).fill(0);
+        dates.forEach(function (d, i) {
+            if (!d) return;
+            var w = weights ? weights[i] : 1;
+            var mAgo = (y - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
+            if (mAgo >= 0 && mAgo < 12) months[11 - mAgo] += w;
+            if (d.getFullYear() === y && d <= now) cur += w;
+            else if (d.getFullYear() === y - 1 && (d.getMonth() < now.getMonth() || (d.getMonth() === now.getMonth() && d.getDate() <= now.getDate()))) prev += w;
+        });
+        return { key: o.key, icon: o.icon, title: o.title + ' ' + y, sub: o.sub || 'Per måned siste 12 måneder', value: (o.fmt || num)(cur), series: months, cur: cur, prev: prev, label: 'samme tid i fjor' };
+    }
+
+    function lastNDays(items, dateKey, title, icon, key, totalLabel, yearTitle) {
         var dates = items.map(function (x) { return toDate(typeof dateKey === 'function' ? dateKey(x) : x[dateKey]); });
         var cur = inRange(dates, 0, 30), prev = inRange(dates, 30, 60);
-        return [{ key: key, icon: icon, title: title, sub: num(items.length) + ' ' + totalLabel, value: num(cur), series: perWeek(dates, 12), cur: cur, prev: prev, label: 'forrige 30 dager' }];
+        return [{ key: key, icon: icon, title: title, sub: num(items.length) + ' ' + totalLabel, value: num(cur), series: perWeek(dates, 12), cur: cur, prev: prev, label: 'forrige 30 dager' },
+            yearCard(dates, null, { key: key + '-y', icon: 'calendar_month', title: yearTitle })];
     }
 
     var SOURCES = {
@@ -100,7 +115,8 @@
             return getAll('tasks').then(function (snap) {
                 var all = docs(snap), done = all.filter(function (t) { return t.status === 'fullført' || t.completed === true; });
                 var dates = done.map(function (t) { return toDate(t.completed_at || t.completedAt); });
-                return [{ key: 'todo', icon: 'task_alt', title: 'Fullførte oppgaver', sub: done.length + ' av ' + all.length + ' fullført', value: done.length + '/' + all.length, series: perDay(dates, 14), cur: inRange(dates, 0, 7), prev: inRange(dates, 7, 14), label: 'forrige uke' }];
+                return [{ key: 'todo', icon: 'task_alt', title: 'Fullførte oppgaver', sub: done.length + ' av ' + all.length + ' fullført', value: done.length + '/' + all.length, series: perDay(dates, 14), cur: inRange(dates, 0, 7), prev: inRange(dates, 7, 14), label: 'forrige uke' },
+                    (function () { var cd = all.map(function (t) { return toDate(t.created_at || t.createdAt); }); return { key: 'todo-new', icon: 'add_task', title: 'Nye oppgaver', sub: 'Lagt til siste 14 dager', value: num(inRange(cd, 0, 14)), series: perDay(cd, 14), cur: inRange(cd, 0, 7), prev: inRange(cd, 7, 14), label: 'forrige uke' }; })()];
             });
         },
         gifts: function () {
@@ -124,35 +140,37 @@
                     if (d >= monthStart) { cur += amt[i]; count++; }
                     else if (d >= prevStart && d <= prevEnd) prev += amt[i];
                 });
-                return [{ key: 'gifts', icon: 'volunteer_activism', title: 'Gaver denne måneden', sub: count + (count === 1 ? ' gave' : ' gaver') + ' så langt', value: kr(cur), series: perDay(dates, 30, amt), cur: cur, prev: prev, label: 'samme dager forrige måned' }];
+                return [{ key: 'gifts', icon: 'volunteer_activism', title: 'Gaver denne måneden', sub: count + (count === 1 ? ' gave' : ' gaver') + ' så langt', value: kr(cur), series: perDay(dates, 30, amt), cur: cur, prev: prev, label: 'samme dager forrige måned' },
+                    yearCard(dates, amt, { key: 'gifts-y', icon: 'calendar_month', title: 'Gaver hittil i', fmt: kr })];
             });
         },
         courses: function () {
-            return getAll('courseEnrollments').then(function (snap) { return lastNDays(docs(snap), function (x) { return x.enrolledAt || x.createdAt; }, 'Kurspåmeldinger siste 30 dager', 'school', 'courses', 'påmeldinger totalt'); });
+            return getAll('courseEnrollments').then(function (snap) { return lastNDays(docs(snap), function (x) { return x.enrolledAt || x.createdAt; }, 'Kurspåmeldinger siste 30 dager', 'school', 'courses', 'påmeldinger totalt', 'Påmeldinger hittil i'); });
         },
         contacts: function () {
-            return getAll('contacts').then(function (snap) { return lastNDays(docs(snap), 'createdAt', 'Nye kontakter siste 30 dager', 'person_add', 'contacts', 'kontakter totalt'); });
+            return getAll('contacts').then(function (snap) { return lastNDays(docs(snap), 'createdAt', 'Nye kontakter siste 30 dager', 'person_add', 'contacts', 'kontakter totalt', 'Nye kontakter hittil i'); });
         },
         newsletter: function () {
-            return getAll('newsletter_subscriptions').then(function (snap) { return lastNDays(docs(snap), function (x) { return x.subscribedAt || x.createdAt; }, 'Nye abonnenter siste 30 dager', 'mail', 'newsletter', 'abonnenter totalt'); });
+            return getAll('newsletter_subscriptions').then(function (snap) { return lastNDays(docs(snap), function (x) { return x.subscribedAt || x.createdAt; }, 'Nye abonnenter siste 30 dager', 'mail', 'newsletter', 'abonnenter totalt', 'Nye abonnenter hittil i'); });
         },
         mygifts: function () {
             var ms = window.minSideManager, list = ms && ms.currentGivingDonations;
             if (!Array.isArray(list)) return Promise.resolve(null);
-            var now = new Date(), y = now.getFullYear(), cur = 0, prev = 0, months = new Array(12).fill(0), count = 0;
+            var now = new Date(), y = now.getFullYear(), cur = 0, prev = 0, months = new Array(12).fill(0), count = 0, ds = [];
             list.forEach(function (x) {
                 var st = String(x.status || '').toLowerCase(), ty = String(x.type || '').toLowerCase();
                 if (x.isInKind || ['completed', 'succeeded', 'captured'].indexOf(st) === -1 || ['butikk', 'kurs', 'course', 'product'].indexOf(ty) !== -1) return;
                 var d = ms._getDonationDate ? ms._getDonationDate(x) : toDate(x.completedAt || x.timestamp || x.createdAt);
                 var a = ms._normalizeDonationAmountNok ? ms._normalizeDonationAmountNok(x) : (Number(x.amountNok) || Number(x.amount) || 0);
                 if (!d) return;
+                ds.push(d);
                 // Siste 12 måneder til kurven
                 var mAgo = (y - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
                 if (mAgo >= 0 && mAgo < 12) months[11 - mAgo] += a;
                 if (d.getFullYear() === y) { cur += a; count++; }
                 else if (d.getFullYear() === y - 1 && (d.getMonth() < now.getMonth() || (d.getMonth() === now.getMonth() && d.getDate() <= now.getDate()))) prev += a;
             });
-            return Promise.resolve([{ key: 'mygifts', icon: 'volunteer_activism', title: 'Mine gaver i ' + y, sub: count + (count === 1 ? ' gave' : ' gaver') + ' i år', value: kr(cur), series: months, cur: cur, prev: prev, label: 'samme tid i fjor' }]);
+            return Promise.resolve([{ key: 'mygifts', icon: 'volunteer_activism', title: 'Mine gaver i ' + y, sub: count + (count === 1 ? ' gave' : ' gaver') + ' i år', value: kr(cur), series: months, cur: cur, prev: prev, label: 'samme tid i fjor' }, yearCard(ds, null, { key: 'mygifts-n', icon: 'favorite', title: 'Antall gaver i', sub: 'Per måned siste 12 måneder' })]);
         }
     };
 
