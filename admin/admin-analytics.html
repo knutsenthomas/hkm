@@ -1060,17 +1060,6 @@
                         <div class="stat-card-value" id="live-user-count">--</div>
                         <div class="stat-card-meta">Aktive økter på nettstedet de siste 5 minutter</div>
                     </div>
-                    <!-- Sparkline graphic showing real-time pulses -->
-                    <div class="mini-sparkline" id="live-sparkline">
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar highlighted" style="height: 0%"></div>
-                    </div>
                 </div>
 
                 <!-- Sidevisninger Card -->
@@ -2313,28 +2302,10 @@
                     if (result.status === 'success' && result.data) {
                         const data = result.data;
 
-                        // 3a. Live Brukere (med tilfeldig mikrosvingning for dynamisk effekt)
+                        // 3a. Live brukere: bare det ekte tallet fra Google Analytics (ingen tilfeldige svingninger eller oppdiktede søyler)
                         const liveCounterEl = document.getElementById('live-user-count');
-                        const baseUsers = parseInt(data.activeUsers) || 0;
-                        liveCounterEl.textContent = baseUsers;
-
+                        liveCounterEl.textContent = parseInt(data.activeUsers) || 0;
                         if (window.liveOscillateInterval) clearInterval(window.liveOscillateInterval);
-                        window.liveOscillateInterval = setInterval(() => {
-                            const current = parseInt(liveCounterEl.textContent) || baseUsers;
-                            const shift = Math.random() > 0.5 ? 1 : -1;
-                            let next = current + shift;
-                            if (next < Math.max(0, baseUsers - 3)) next = Math.max(0, baseUsers - 3);
-                            if (next > baseUsers + 3) next = baseUsers + 3;
-                            liveCounterEl.textContent = next;
-
-                            // Beveg sparkline-søylene til venstre
-                            const bars = document.getElementById('live-sparkline').children;
-                            for (let i = 0; i < bars.length - 1; i++) {
-                                bars[i].style.height = bars[i + 1].style.height;
-                            }
-                            const newHeight = Math.floor(Math.random() * 60) + 30;
-                            bars[bars.length - 1].style.height = newHeight + '%';
-                        }, 4000);
 
                         // 3b. Oversiktskort
                         pageviewsValEl.textContent = parseInt(data.screenPageViews || 0).toLocaleString('no-NO');
