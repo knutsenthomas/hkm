@@ -1388,3 +1388,16 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body :is(.main-content, .crm-main, .newsletter-dashboard-wrapper) :is([style*="color: #d17d39" i], [style*="color:#d17d39" i], [style*="color: #cc712b" i]):not(.material-symbols-outlined):not(:is(.dx-dark-card, .design-ui-brand-profile) *) { color: #a3531a !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .log-level.warn { color: #92400e !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body .prompt-close-btn { color: #64748b !important; }
+
+/* ---------- Jevn luft (30 px) rundt innholdet og full bredde ---------- */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #content-area { padding-left: 0 !important; padding-right: 0 !important; max-width: none !important; }
+}
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov { container-type: inline-size; }
+@container (min-width: 760px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-3 { grid-column: span 3 !important; }
+}
+@container (min-width: 900px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-4 { grid-column: span 4 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-8 { grid-column: span 8 !important; }
+}
