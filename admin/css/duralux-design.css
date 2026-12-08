@@ -1136,3 +1136,8 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body.minside-body .activity-icon { width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 50% !important; background: #f1f2f4 !important; color: #283c50 !important; border: 0 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body.minside-body .activity-icon :is(.material-symbols-outlined, svg) { color: #283c50 !important; font-size: 18px !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]:not([data-theme="dark"]) body.minside-body .ms-section-header-row .btn { height: 36px !important; padding: 0 12px !important; border-radius: 4px !important; font: 700 11px/1 var(--dx-font) !important; text-transform: uppercase !important; letter-spacing: .04em !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+/* Min side mobil: tittelen står i toppfeltet, så sidelinjen trengs ikke */
+@media (max-width: 1024px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.minside-body .dx-page-head { display: none !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.minside-body .ms-section-header-row > .ms-section-title { display: none !important; }
+}
