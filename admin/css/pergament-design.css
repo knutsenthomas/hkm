@@ -583,3 +583,85 @@ html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) :is(.s
   html:not(#_pg)[data-workspace-design="unified"] body #overview-section .hero-actions-container { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
   html:not(#_pg)[data-workspace-design="unified"] body #overview-section .hero-actions-container > .overview-hero-action-secondary { flex: 1 1 0 !important; min-width: 0 !important; padding: 8px !important; font-size: 13px !important; white-space: nowrap; }
 }
+
+/* =====================================================================
+ * Ny Oversikt (admin): hilsen, nøkkeltall, hovedkolonne og sidekolonne
+ * ===================================================================== */
+html:not(#_pg)[data-workspace-design="unified"] body #overview-section .pg-ov { display: flex; flex-direction: column; gap: 28px; max-width: 1480px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-head-text { min-width: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-date { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-accent-text); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-title { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--pg-text); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-sub { margin: 6px 0 0; font-size: 15px; color: var(--pg-muted); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px;
+  font: 600 14px/1 var(--pg-font); cursor: pointer; transition: background .15s, border-color .15s;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn .material-symbols-outlined { font-size: 18px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn-primary { background: var(--pg-accent-strong); border: 1px solid var(--pg-accent-strong); color: #fff; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn-primary:hover { background: var(--pg-accent-strong-hover); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn-secondary { background: var(--pg-surface); border: 1px solid var(--pg-border); color: var(--pg-text); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-btn-secondary:hover { background: var(--pg-hover); }
+
+/* Nøkkeltall: alle tall i ett rutenett (gruppene flates ut) */
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis {
+  display: grid !important; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important; gap: 12px !important; margin: 0 !important;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis :is(.pg-kpi-group, .hkm-widgets-grid) { display: contents !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-kpi-group-label { display: none !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis .stat-card.modern { padding: 16px 18px !important; margin: 0 !important; width: auto !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis .stat-card .stat-label { display: flex !important; align-items: center; gap: 8px; font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis .stat-card .stat-value { font-size: 24px !important; white-space: nowrap; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-kpi-icon {
+  width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; flex: none;
+  background: var(--pg-tint); color: var(--pg-accent) !important; font-size: 17px !important;
+}
+
+/* To kolonner: analyse til venstre, hurtigvalg og siste innlegg til høyre */
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 1180px) {
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-grid { grid-template-columns: 1fr; }
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-side { order: -1; }
+}
+html:not(#_pg)[data-workspace-design="unified"] body .pg-card { background: var(--pg-surface); border: 1px solid var(--pg-border); border-radius: var(--pg-radius); padding: 20px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-card-title { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--pg-text); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-card-head .pg-card-title { margin: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-link { font-size: 13px; font-weight: 600; color: var(--pg-accent-text); text-decoration: none; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-link:hover { text-decoration: underline; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 10px;
+  background: var(--pg-bg); border: 1px solid transparent; color: var(--pg-text); font: 600 13px/1.2 var(--pg-font); cursor: pointer; text-align: left;
+}
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item:hover { border-color: var(--pg-border); background: var(--pg-surface); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item > .material-symbols-outlined:first-child { font-size: 18px; color: var(--pg-accent); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-chev { display: none; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list { list-style: none; margin: 8px 0 0; padding: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--pg-border); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list-item:first-child { border-top: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list-title { font-size: 14px; font-weight: 600; color: var(--pg-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list-meta { font-size: 12px; color: var(--pg-muted); }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-list-empty { font-size: 14px; color: var(--pg-muted); padding: 8px 0; }
+@media (max-width: 640px) {
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-title { font-size: 24px; }
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-head-actions { width: 100%; }
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-head-actions .pg-btn { flex: 1 1 0; justify-content: center; }
+  html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+}
+/* Nettsidens generelle section-regel gir 80px luft; nullstill den her */
+html:not(#_pg)[data-workspace-design="unified"] body section.pg-ov-kpis { padding: 0 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main > * { margin-top: 0 !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item { hyphens: manual !important; -webkit-hyphens: manual !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-quick-item > .pg-quick-chev { display: none !important; }
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main .analytics-footer-section > *,
+html:not(#_pg)[data-workspace-design="unified"] body .pg-ov-main .analytics-footer-section > * > * { margin-top: 0 !important; }
+/* Gammel marineblå (#1B4965) byttes til HKM-farger */
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="background"][style*="1B4965" i] { background: var(--pg-accent) !important; }
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="color: #1B4965" i],
+html:not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content [style*="color:#1B4965" i] { color: var(--pg-accent-text) !important; }
+html:not(#_pg)[data-workspace-design="unified"] { --admin-accent-color: var(--pg-accent); --admin-surface-muted: var(--pg-hover); --admin-text: var(--pg-text); }
