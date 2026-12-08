@@ -1112,3 +1112,5 @@ html:not(#_pg) .pg-rec-list strong { color: var(--pg-text); font-weight: 600; }
 @media (max-width: 560px) { html:not(#_pg) .pg-rec-fields { grid-template-columns: 1fr; } }
 html:not(#_pg):not(#_pg2) .pg-rec-actions .btn { width: auto !important; flex: 0 0 auto !important; height: 36px !important; padding: 0 14px !important; }
 html:not(#_pg):not(#_pg2) .pg-rec-avatar { background: var(--pg-accent-strong, #b5601f) !important; color: #fff !important; }
+html:not(#_pg) .pg-today-label { white-space: normal; overflow: visible; }
+html:not(#_pg) .pg-today-value { white-space: nowrap; font-size: 18px; }
