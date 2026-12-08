@@ -2,16 +2,16 @@
  * Hub-utseende for HKM Studio (admin) og Min side.
  * Lastes sist, etter studio-design.css, og gir samme uttrykk som TK-design Hub:
  * Manrope, lys grå flate (#f8fafc), hvite kort med tynn ramme og 16px hjørner,
- * oransje aksent #FE5E2A, aktiv meny i lys oransje (#FFF2ED) med mørk oransje tekst.
+ * HKM sin terrakotta #cc712b som aksent (Thomas valgte å beholde HKM-fargen), aktiv meny i lys terrakotta (#fbf1e8) med mørk tekst.
  * Kun utseende. Ingen markup eller funksjoner endres.
  * :not(#_hub) gir reglene høy nok spesifisitet til å vinne over de eldre lagene.
  */
 
 html:not(#_hub)[data-workspace-design="unified"] {
-  --hub-accent: #FE5E2A;
-  --hub-accent-hover: #E85526;
-  --hub-accent-text: #b33b16;
-  --hub-tint: #FFF2ED;
+  --hub-accent: #cc712b;
+  --hub-accent-hover: #b5601f;
+  --hub-accent-text: #9a4a14;
+  --hub-tint: #fbf1e8;
   --hub-bg: #f8fafc;
   --hub-surface: #ffffff;
   --hub-border: #e3e7ed;
@@ -40,8 +40,8 @@ html:not(#_hub)[data-workspace-design="unified"] {
   --admin-radius-md: var(--hub-radius-sm);
 }
 html:not(#_hub)[data-workspace-design="unified"][data-theme="dark"] {
-  --hub-accent-text: #ff9a77;
-  --hub-tint: #2a1611;
+  --hub-accent-text: #f0a76b;
+  --hub-tint: #2a1a0f;
   --hub-bg: #020617;
   --hub-surface: #0f172a;
   --hub-border: #1e293b;
@@ -230,11 +230,11 @@ html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.
   border-color: var(--hub-border) !important;
 }
 html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(input, select, textarea):focus {
-  outline: none !important; border-color: #fe5e2a70 !important; box-shadow: 0 0 0 3px #fe5e2a1f !important;
+  outline: none !important; border-color: #cc712b70 !important; box-shadow: 0 0 0 3px #cc712b1f !important;
 }
 html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .mobile-fab {
   background: var(--hub-accent) !important; background-image: none !important; border-radius: 999px !important;
-  box-shadow: 0 8px 24px #fe5e2a40 !important;
+  box-shadow: 0 8px 24px #cc712b40 !important;
 }
 
 /* ---------- Mobil ---------- */
@@ -269,3 +269,89 @@ html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile
 }
 html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::before,
 html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::after { display: none !important; }
+
+/* ---------- Sideoppsett som i Hub: stor sidetittel, undertekst og handlinger til høyre ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 16px !important;
+  margin: 0 0 20px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) > .section-header-icon { display: none !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) > .section-header-content {
+  display: flex !important; flex-direction: row !important; align-items: flex-start !important; justify-content: space-between !important;
+  flex-wrap: wrap !important; gap: 12px 16px !important; width: 100% !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-header-titles {
+  flex: 1 1 320px !important; min-width: 0 !important; gap: 4px !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-title {
+  font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.02em !important; line-height: 1.2 !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-subtitle {
+  font-size: 14px !important; font-weight: 400 !important; color: var(--hub-muted) !important; margin: 0 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-header-actions {
+  display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-end !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; width: auto !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-header-actions :is(button, .btn, a.btn) {
+  min-height: 40px; border-radius: var(--hub-radius-sm) !important; font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important;
+}
+@media (max-width: 1024px) {
+  html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) { padding: 0 !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-title { font-size: 24px !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-header-actions { width: 100% !important; justify-content: stretch !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:is(.admin-body, .minside-body):not(.builder-active) .section-content > .section-header:not(.in-topbar) .section-header-actions > * { flex: 1 1 auto; }
+}
+
+/* Toppfeltet: søket rett etter sidenavnet, ikonene til høyre */
+@media (min-width: 1025px) {
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-header-content { justify-content: flex-start !important; gap: 16px !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-header-titles { flex: 0 0 auto !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-header-subtitle,
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-subtitle { display: none !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-header-actions { flex: 1 1 auto !important; justify-content: flex-end !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .section-header-actions :is(.bento-search-bar, #global-search-opener) { order: -1 !important; margin-right: auto !important; width: 280px !important; max-width: 280px !important; }
+}
+
+/* Faner og tabeller */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(th, thead td) {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(.tab-btn, .tab-button, .admin-tab, .nav-tab, [role="tab"]) {
+  font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(.tab-btn, .tab-button, .admin-tab, .nav-tab, [role="tab"]):is(.active, [aria-selected="true"]) {
+  color: var(--hub-accent-text) !important; border-color: var(--hub-accent) !important; font-weight: 600 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(.stat-label, .metric-label, .card-label, .kpi-label, .field-label, .form-label, label) {
+  text-transform: none !important; letter-spacing: 0 !important;
+}
+
+/* Sidetittel i innholdet (lages av admin/js/hub-layout.js) */
+html:not(#_hub)[data-workspace-design="unified"] body .hub-page-head {
+  display: block; margin: 4px 0 20px; padding: 0; min-width: 0;
+}
+html:not(#_hub)[data-workspace-design="unified"] body .hub-page-head .hub-page-title {
+  margin: 0; font-family: var(--hub-font); font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--hub-text);
+}
+html:not(#_hub)[data-workspace-design="unified"] body .hub-page-head .hub-page-subtitle {
+  margin: 6px 0 0; font-family: var(--hub-font); font-size: 14px; line-height: 1.5; color: var(--hub-muted);
+}
+html:not(#_hub)[data-workspace-design="unified"] body.builder-active .hub-page-head { display: none !important; }
+@media (max-width: 1024px) {
+  html:not(#_hub)[data-workspace-design="unified"] body .hub-page-head .hub-page-title { font-size: 24px; }
+}
+
+/* Hub bruker ikke store bokstaver i etiketter */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main, #view-container) *:not(.material-symbols-outlined):not(.material-icons) {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body .hub-page-head { box-sizing: border-box; width: 100%; flex: 0 0 100%; max-width: 100%; }
