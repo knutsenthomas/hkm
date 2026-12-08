@@ -1287,6 +1287,17 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
       this._initialOverviewRenderComplete = true;
 
+      // Hent gavedata i bakgrunnen, slik at Gaver åpner med en gang.
+      if (!this._givingPrefetchArmed && typeof this.prefetchGivingData === "function") {
+        this._givingPrefetchArmed = true;
+        const warm = () => this.prefetchGivingData();
+        document.addEventListener("pointerover", (event) => {
+          if (event.target.closest?.('[data-section="causes"], a[href$="#causes"]')) warm();
+        }, { passive: true });
+        const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+        setTimeout(() => idle(warm, { timeout: 4000 }), 2500);
+      }
+
       // Remove splash/cloak after initial render
       setTimeout(() => this.removeSplashScreen(), 300);
 

@@ -51,6 +51,31 @@ export function createGivingCausesMethods({ firebaseService, adminUtils, showErr
       }
     },
 
+    // Henter gavedata parallelt. Et forhåndshentet løfte (prefetchGivingData)
+    // brukes én gang, slik at Gaver åpner uten å vente på tre runder etter hverandre.
+    _fetchGivingData() {
+      const pending = this._givingPrefetch;
+      this._givingPrefetch = null;
+      if (pending && Date.now() - pending.at < 120000) return pending.promise;
+      const db = firebaseService.db;
+      return Promise.all([
+        db.collection("donations").get(),
+        db.collection("users").get(),
+        firebaseService.getPageContent("collection_causes"),
+      ]);
+    },
+
+    prefetchGivingData() {
+      if (this._givingPrefetch || !firebaseService.db) return;
+      const section = document.getElementById("causes-section");
+      if (section?.getAttribute("data-rendered") === "true") return;
+      const promise = this._fetchGivingData();
+      promise.catch(() => {
+        if (this._givingPrefetch?.promise === promise) this._givingPrefetch = null;
+      });
+      this._givingPrefetch = { at: Date.now(), promise };
+    },
+
     async renderCausesManager() {
       const section = document.getElementById("causes-section");
       if (!section) return;
@@ -62,11 +87,18 @@ export function createGivingCausesMethods({ firebaseService, adminUtils, showErr
       let donationRecords = [];
       let users = [];
 
+      if (section.getAttribute("data-rendered") !== "true" && !section.querySelector(".dx-giving-loading")) {
+        section.insertAdjacentHTML("beforeend", `
+          <div class="dx-giving-loading" role="status" aria-label="Laster gaver">
+            <div class="dx-skel-row">${'<div class="dx-skel-card"><span></span><span></span></div>'.repeat(4)}</div>
+            <div class="dx-skel-table">${'<span></span>'.repeat(6)}</div>
+          </div>`);
+      }
+
       try {
         if (firebaseService.db) {
-          const donationsSnapshot = await firebaseService.db
-            .collection("donations")
-            .get();
+          const [donationsSnapshot, usersSnapshot, causesData] =
+            await this._fetchGivingData();
           donationRecords = donationsSnapshot.docs.map((doc) => ({
             id: doc.id,
             ...doc.data(),
@@ -93,9 +125,6 @@ export function createGivingCausesMethods({ firebaseService, adminUtils, showErr
               }
             });
           }
-          const usersSnapshot = await firebaseService.db
-            .collection("users")
-            .get();
           users = usersSnapshot.docs.map((doc) => ({
             id: doc.id,
             ...doc.data(),
@@ -103,8 +132,6 @@ export function createGivingCausesMethods({ firebaseService, adminUtils, showErr
           if (completedDonationCount > 0) {
             averageDonation = totalDonations / completedDonationCount;
           }
-          const causesData =
-            await firebaseService.getPageContent("collection_causes");
           this.allCauses =
             causesData && Array.isArray(causesData.items)
               ? causesData.items
@@ -1059,9 +1086,8 @@ export function createGivingCausesMethods({ firebaseService, adminUtils, showErr
 
       this.bindDonationAdminFilters();
       this.renderDonationAdminViews();
-      await this.loadCauses();
-
       this.bindCausesTabs();
+      this.loadCauses();
 
       document
         .getElementById("manual-inkind-user")
