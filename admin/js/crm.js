@@ -555,6 +555,13 @@ class CRMManager {
             };
         });
 
+        document.querySelectorAll('.contact-view-btn').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                this.openDrawer(btn.dataset.id);
+            };
+        });
+
         document.querySelectorAll('.contact-actions-btn').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
