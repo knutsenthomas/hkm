@@ -623,6 +623,8 @@ const initAdminHeader = () => {
         if (sidebarEl) sidebarEl.classList.add('nxl-navigation');
         setupDuraluxGroups(sidebarNav);
         sidebarNav.dataset.hkmNormalized = '1';
+        // Kopi til neste sidelasting: pergament-layout.js viser den med en gang, før Firebase er lastet.
+        try { localStorage.setItem('hkm_dx_sidebar_v1', sidebarNav.innerHTML); } catch (e) { /* full lagring */ }
         setupDesktopSidebarToggle();
     };
 
@@ -688,13 +690,13 @@ const initAdminHeader = () => {
                 console.warn('[admin-header] Could not fetch user role:', e);
             }
 
-            const isAdmin = typeof adminUtils.isElevatedAdminRole === 'function'
-                ? adminUtils.isElevatedAdminRole(role)
+            const isAdmin = typeof (window.HKMAdminUtils || adminUtils).isElevatedAdminRole === 'function'
+                ? (window.HKMAdminUtils || adminUtils).isElevatedAdminRole(role)
                 : ['admin', 'superadmin'].includes(String(role || '').toLowerCase());
 
             if (!isAdmin) {
-                const redirect = typeof adminUtils.redirectToMinSideWithAccessDenied === 'function'
-                    ? adminUtils.redirectToMinSideWithAccessDenied
+                const redirect = typeof (window.HKMAdminUtils || adminUtils).redirectToMinSideWithAccessDenied === 'function'
+                    ? (window.HKMAdminUtils || adminUtils).redirectToMinSideWithAccessDenied
                     : () => { window.location.href = '/minside/index.html'; };
                 redirect({
                     path: '/minside/index.html',
@@ -1171,8 +1173,14 @@ const initAdminHeader = () => {
     // Sidebar Category logic is now handled in the main dashboard script in index.html
 };
 
+// Lastes async: start så snart HTML-en er lest (readyState «interactive»), uten å vente på Firebase-skriptene.
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAdminHeader);
+    const startWhenParsed = () => {
+        if (document.readyState === 'loading') return;
+        document.removeEventListener('readystatechange', startWhenParsed);
+        initAdminHeader();
+    };
+    document.addEventListener('readystatechange', startWhenParsed);
 } else {
     initAdminHeader();
 }
