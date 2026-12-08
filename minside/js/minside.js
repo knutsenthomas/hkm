@@ -2187,7 +2187,7 @@ class MinSideManager {
             <div class="ms-overview-banner">
                 <div>
                     <h2 class="ms-overview-banner-title">
-                        ${greeting}, ${name}! 👋
+                        ${greeting}, ${name}!
                     </h2>
                     <p class="ms-overview-banner-quote">
                         ${this._getDailyVerse(document.documentElement.lang || 'no')}
