@@ -52,6 +52,12 @@
             var w = head.querySelector('.dx-tools');
             if (!w) { w = document.createElement('div'); w.className = 'dx-tools'; head.appendChild(w); }
             if (tools.parentNode !== w) w.appendChild(tools);
+            ['import-export-btn', 'add-contact-btn'].forEach(function (id) {
+                var b = document.getElementById(id);
+                if (b && b.parentNode !== tools) tools.appendChild(b);
+            });
+            var row = document.querySelector('.comm-subnav-row .comm-actions');
+            if (row && !row.children.length) row.hidden = true;
         } else if (homeMark.parentNode && tools.previousSibling !== homeMark) {
             homeMark.parentNode.insertBefore(tools, homeMark.nextSibling);
         }
