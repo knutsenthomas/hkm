@@ -144,7 +144,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main
 /* ---------- Sidelinje under toppfeltet: tittel | Hjem › gruppe › side ---------- */
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head {
   display: flex !important; align-items: center !important; gap: 14px !important;
-  min-height: 65px !important; height: 65px; box-sizing: border-box;
+  min-height: 65px !important; height: 65px !important; max-height: none !important; flex: 0 0 auto !important; box-sizing: border-box; width: auto !important;
   margin: 0 !important; padding: 0 30px !important;
   background: var(--dx-surface) !important;
   box-shadow: var(--dx-shadow) !important;
@@ -267,7 +267,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-
 /* ---------- Mobil ---------- */
 @media (max-width: 1024px) {
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .main-header { height: 64px !important; min-height: 64px !important; padding: 0 16px !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head { height: auto; min-height: 52px !important; padding: 12px 16px !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head { height: auto !important; min-height: 52px !important; padding: 12px 16px !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .dx-crumbs { display: none; }
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-page-head.dx-page-head .pg-page-title { border-right: 0 !important; padding: 0 !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #content-area > .section-content.active, html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #view-container { padding: 16px !important; }
@@ -279,3 +279,19 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .crm-
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll-toolbar + .pg-coll-card,
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll > .pg-coll-card { margin-top: 0 !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-coll { margin-top: 0 !important; padding-top: 0 !important; }
+
+/* Nøkkeltall: fast rutenett (malen har fire i bredden) og riktig plassering i kortet */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card {
+  grid-template-columns: 48px minmax(0, 1fr) !important; grid-template-rows: auto auto auto !important;
+  column-gap: 16px !important; row-gap: 2px !important; min-height: 0 !important; height: auto !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .stat-value { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; align-self: end; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .stat-label { grid-column: 2 !important; grid-row: 2 !important; margin: 0 !important; align-self: start; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .trend-indicator { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .stat-label .pg-kpi-icon { top: 24px !important; left: 24px !important; position: absolute !important; }
+@media (min-width: 1200px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-ov-kpis .hkm-widgets-grid,
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card :is(.stat-value, .stat-label) { text-align: left !important; justify-self: start !important; justify-content: flex-start !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card .trend-indicator:empty { display: none !important; }
