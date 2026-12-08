@@ -402,3 +402,33 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #glob
 @media (max-width: 1024px) {
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #desktop-sidebar-toggle.dx-nav-toggle { display: none !important; }
 }
+
+/* ---------- Runde 3: kort, tabeller og knapper med malens mål og overganger ---------- */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.card, .pg-card, .stat-card, .big-card, .side-card, .bento-card, .finance-card, .pg-coll-card, .table-container, .pg-today, .dashboard-course-signups-card, .settings-card, .content-card, .crm-card, .segment-card) {
+  border-color: transparent !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1) !important;
+  transition: all .3s ease !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.card-header, .pg-card-head, .dashboard-course-signups-header) { padding: 25px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.card-title, .pg-card-title, .big-card-title, .side-card-title, .pg-today-title) { color: #283c50 !important; }
+/* Tabeller: 10px kolonnetitler, 15px celler, 30px ytterkant, myk hover-farge */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) thead th {
+  padding: 8px 15px !important; font: 700 10px/1.4 var(--dx-font) !important; text-transform: uppercase !important; letter-spacing: .03em !important; color: #283c50 !important;
+  border-bottom: 1px solid var(--dx-border) !important;
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) tbody td { padding: 15px !important; vertical-align: middle !important; color: #283c50; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) :is(thead th, tbody td):first-child { padding-left: 30px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) :is(thead th, tbody td):last-child { padding-right: 30px !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) tbody tr > * { transition: background-color .3s ease !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) tbody tr:hover > * { background-color: #f4f4f9 !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.pg-coll-table, .data-table, .table, .crm-table, table.admin-table) tbody tr:last-child > * { border-bottom-color: transparent !important; }
+/* Knapper og felter: malens 0,3 s overganger */
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.btn, .pg-btn, button, input, select, textarea, a) { transition-property: color, background-color, border-color, box-shadow, opacity, transform; transition-duration: .3s; transition-timing-function: ease; }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(input, select, textarea):focus { border-color: var(--dx-accent) !important; box-shadow: none !important; outline: none !important; }
+/* Innholdet glir inn når du bytter side, som i malen */
+@keyframes dx-page-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #content-area > .section-content.active { animation: dx-page-in .4s ease-in-out both; }
+@media (prefers-reduced-motion: reduce) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body #content-area > .section-content.active { animation: none; }
+}
+html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .stat-card :is(.stat-label, .stat-value) { hyphens: manual !important; -webkit-hyphens: manual !important; overflow-wrap: normal !important; word-break: normal !important; }
