@@ -659,6 +659,20 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       }
     },
 
+    // Besøkstallene hentes én gang per periode og holdes i 10 minutter, så sanntidsoppdateringer av
+    // oversikten ikke henter og tegner grafen på nytt hver gang.
+    async _cachedAnalyticsData(days) {
+      const c = this._gaCache;
+      if (c && c.days === days && Date.now() - c.at < 10 * 60 * 1000) return c.data;
+      if (c && c.days === days && c.pending) return c.pending;
+      const pending = this.fetchAnalyticsData(days).then((data) => {
+        this._gaCache = { days, data, at: Date.now() };
+        return data;
+      }).catch((err) => { this._gaCache = null; throw err; });
+      this._gaCache = { days, pending, at: 0 };
+      return pending;
+    },
+
     async renderOverview() {
       const section = document.getElementById("overview-section");
       if (!section) return;
@@ -707,7 +721,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
           firebaseService
             .getPageContent("collection_courses")
             .catch(() => null),
-          this.fetchAnalyticsData(this.analyticsRangeDays).catch(() => null),
+          this._cachedAnalyticsData(this.analyticsRangeDays).catch(() => null),
         ]);
 
         blogCount = Array.isArray(blogData)
@@ -939,7 +953,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                       .join("")}
                 </div>
             </div>`;
-      const dxRefresh = { icon: "refresh", label: "Oppdater", action: "window.adminManager&&window.adminManager.renderOverview&&window.adminManager.renderOverview()" };
+      const dxRefresh = { icon: "refresh", label: "Oppdater", action: "window.adminManager&&(window.adminManager._gaCache=null,window.adminManager.renderOverview&&window.adminManager.renderOverview())" };
 
       // Rad 1: fire statistikk-kort
       const pgWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -1302,12 +1316,14 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       setTimeout(() => this.removeSplashScreen(), 300);
 
       // Render premium interactive SVG chart
-      setTimeout(() => {
-        // Bare ekte tall: uten data fra Google Analytics tegnes ingen demo-graf.
+      // Bare ekte tall: uten data fra Google Analytics tegnes ingen demo-graf.
+      // Samme tall som sist: tegn med en gang og uten animasjon, så grafen ikke ser ut som den laster på nytt.
+      const drawChart = () => {
         if (Array.isArray(this.gaData?.dailyTraffic) && this.gaData.dailyTraffic.length > 1) {
           this.drawPremiumChart(this.gaData, this.analyticsRangeDays);
         }
-      }, 150);
+      };
+      if (this._chartDrawnSig) drawChart(); else setTimeout(drawChart, 150);
     },
 
     initSortableWidgets() {

@@ -192,9 +192,16 @@ export function createWorkspaceMethods({ firebaseService, adminUtils, showErrorU
         }
       });
 
+      const chartSig = days + "|" + trafficData.join(",");
+      const drawnBefore = this._chartDrawnSig === chartSig;
+      this._chartDrawnSig = chartSig;
+      container.classList.toggle("dx-chart-static", drawnBefore);
+
       // Combine into complete SVG
       container.innerHTML = `
             <style>
+                .dx-chart-static .chart-line { stroke-dashoffset: 0 !important; animation: none !important; }
+                .dx-chart-static .chart-area { animation: none !important; opacity: 1 !important; }
                 .chart-line {
                     stroke-dasharray: 1200;
                     stroke-dashoffset: 1200;

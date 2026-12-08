@@ -236,7 +236,7 @@ export function createSearchAndPreviewsMethods({ firebaseService, adminUtils, sh
           items.forEach((item) => {
             const combined = [
               item.title,
-              item.content,
+              this._plainText(item.content),
               item.category,
               item.author,
               item.seoTitle,
@@ -401,9 +401,30 @@ export function createSearchAndPreviewsMethods({ firebaseService, adminUtils, sh
       return entries;
     },
 
+    _plainText(value) {
+      // Innhold kan være tekst med HTML eller et Editor.js-objekt; gjør det om til ren tekst
+      if (value == null) return "";
+      if (typeof value === "object") {
+        if (Array.isArray(value.blocks)) return value.blocks.map((b) => this._plainText(b && b.data ? (b.data.text || b.data.caption || (Array.isArray(b.data.items) ? b.data.items.map((it) => (typeof it === "string" ? it : (it && it.content) || "")).join(" ") : "")) : "")).join(" ");
+        if (Array.isArray(value)) return value.map((v) => this._plainText(v)).join(" ");
+        return Object.values(value).map((v) => (typeof v === "string" ? v : "")).join(" ");
+      }
+      const str = String(value);
+      let out = "";
+      let inTag = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === "<") { inTag = true; out += " "; continue; }
+        if (ch === ">" && inTag) { inTag = false; continue; }
+        if (!inTag) out += ch;
+      }
+      return out.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    },
+
     makeSnippet(text, query) {
       if (!text) return "";
-      const str = String(text).replace(/\s+/g, " ").trim();
+      const str = this._plainText(text).replace(/\s+/g, " ").trim();
+      if (!str) return "";
       if (str.length <= 160) return str;
 
       const lower = str.toLowerCase();
