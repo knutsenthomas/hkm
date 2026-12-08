@@ -1521,3 +1521,29 @@ html:not(#_nr):not(#_nr2):not(#_nr3):not(#_nr4):not(#_nr5):not(#_nr6):not(#_nr7)
 html:not(#_dq):not(#_dq2):not(#_dq3) body .pg-cmd-item .pg-cmd-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html:not(#_dq):not(#_dq2):not(#_dq3) body .pg-cmd-item .pg-cmd-sub { flex: 0 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dx-muted, #6b7280); }
 html:not(#_dq):not(#_dq2):not(#_dq3) body .pg-cmd-list { max-height: min(60vh, 520px); overflow-y: auto; }
+
+/* ---- Profilmeny fra avataren (Duralux) ---- */
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof { position: fixed; z-index: 13000; width: 290px; background: var(--dx-card, #fff); border: 1px solid var(--dx-border, #e5e7eb); border-radius: 8px; box-shadow: 0 10px 30px rgba(15, 19, 24, .12); overflow: hidden; animation: dxProfIn .25s ease; font-family: inherit; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof[hidden] { display: none !important; }
+@keyframes dxProfIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-head { display: flex; align-items: center; gap: 14px; padding: 20px; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-av { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--dx-tint, #fbf1e8); display: grid; place-items: center; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-av img, html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-img { width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; display: block; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-initials { font-size: 14px; font-weight: 700; color: var(--dx-accent-text, #a3531a); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-who { min-width: 0; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--dx-text, #283c50); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-badge { flex: 0 0 auto; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: var(--dx-tint, #fbf1e8); color: var(--dx-accent-text, #a3531a); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-mail { margin-top: 2px; font-size: 12px; color: var(--dx-muted, #5b6470); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-group { border-top: 1px solid var(--dx-border, #e5e7eb); padding: 6px 0; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body :is(.dx-prof-row, .dx-prof-item) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 0; padding: 10px 20px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--dx-text, #283c50); font: inherit; font-size: 13px; font-weight: 600; text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; transition: color .15s, background-color .15s; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-row { border-top: 1px solid var(--dx-border, #e5e7eb); padding-top: 14px; padding-bottom: 14px; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body :is(.dx-prof-row, .dx-prof-item) .material-symbols-outlined, html:not(#_dp):not(#_dp2):not(#_dp3) body :is(.dx-prof-row, .dx-prof-item) svg { width: 18px; height: 18px; font-size: 18px; color: var(--dx-muted, #5b6470); flex: 0 0 18px; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body :is(.dx-prof-row, .dx-prof-item):hover { background: var(--dx-hover, #f4f4f9); color: var(--dx-accent-text, #a3531a); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body :is(.dx-prof-row, .dx-prof-item):hover :is(.material-symbols-outlined, svg) { color: var(--dx-accent-text, #a3531a); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-label { flex: 1 1 auto; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch { position: relative; flex: 0 0 34px; width: 34px; height: 20px; border-radius: 999px; background: #d5d9df; transition: background-color .2s; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch.is-on { background: var(--dx-accent-strong, #b5601f); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .dx-prof-switch.is-on::after { transform: translateX(14px); }
+html:not(#_dp):not(#_dp2):not(#_dp3) body .main-header .user-profile-link { cursor: pointer; }

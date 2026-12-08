@@ -1676,3 +1676,13 @@ html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7)
 html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8) body .pg-cmd-field input:is(:hover, :focus, :focus-visible, :active) { border: 0 !important; border-color: transparent !important; outline: none !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .todo-drawer-checkbox { border-color: #4a5361 !important; background-color: transparent !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .pg-cmd-item .pg-cmd-sub { color: #a9b0ba !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof { background: #1a1f27 !important; border-color: #2a313d !important; box-shadow: 0 12px 32px rgba(0,0,0,.45) !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-group, .dx-prof-row) { border-color: #2a313d !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-name, .dx-prof-row, .dx-prof-item) { color: #f3f4f6 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-mail) , html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-row, .dx-prof-item) :is(.material-symbols-outlined, svg) { color: #a9b0ba !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-row, .dx-prof-item):hover { background: #212833 !important; color: #e08f4f !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-row, .dx-prof-item):hover :is(.material-symbols-outlined, svg) { color: #e08f4f !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.dx-prof-badge, .dx-prof-av) { background: #2a2119 !important; color: #e08f4f !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-initials { color: #e08f4f !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-switch { background: #343c49 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-prof-switch.is-on { background: #b5601f !important; }
