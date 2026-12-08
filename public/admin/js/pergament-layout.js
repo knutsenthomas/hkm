@@ -400,7 +400,30 @@
     }
 
     function closePalette() { if (pal) { pal.root.hidden = true; if (pal.back && pal.back.focus) pal.back.focus(); } }
-    function runAt(i) { var e = palItems[i]; if (!e) return; closePalette(); setTimeout(e.run, 0); }
+    // Sikkerhetsnett: etter et søketreff skal siden aldri stå låst for rulling. Lukker usynlige
+    // <dialog open> (body:has(dialog[open]) låser rulling) og fjerner rester av overflow-lås.
+    function releaseScroll() {
+        document.querySelectorAll('dialog[open]').forEach(function (d) {
+            var r = d.getBoundingClientRect(), cs = getComputedStyle(d);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 2 || r.height < 2) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+        });
+        var visibleModal = Array.prototype.some.call(document.querySelectorAll('.dashboard-modal, dialog[open], .is-open[class*="drawer"], #hkm-todo-drawer.active, .modal.show, .modal-overlay.active'), function (m) { var r = m.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(m).visibility !== 'hidden'; });
+        if (visibleModal) return;
+        [document.documentElement, document.body].forEach(function (el) {
+            if (el.style.overflow === 'hidden') el.style.overflow = '';
+            if (el.style.overflowY === 'hidden') el.style.overflowY = '';
+            if (el.style.position === 'fixed') { var top = parseInt(el.style.top, 10) || 0; el.style.position = ''; el.style.top = ''; if (top) window.scrollTo(0, -top); }
+        });
+        document.documentElement.classList.remove('ix-drawer-open');
+        if (document.activeElement && pal && pal.root.contains(document.activeElement)) document.activeElement.blur();
+    }
+    function runAt(i) {
+        var e = palItems[i]; if (!e) return;
+        closePalette();
+        if (pal && pal.root.contains(document.activeElement)) document.activeElement.blur();
+        setTimeout(e.run, 0);
+        [400, 1500, 4000].forEach(function (ms) { setTimeout(releaseScroll, ms); });
+    }
 
     function openPalette() {
         if (!pal) {
@@ -431,6 +454,92 @@
         pal.root.hidden = false;
         pal.input.focus();
     }
+
+    /* ---------- Profilmeny fra avataren, etter Duralux ----------
+     * Topp: avatar, navn, e-post og rolle. Rad for mørk modus. Grupperte valg med ikon.
+     * Logg ut nederst bruker den vanlige utloggingsknappen i sidemenyen. */
+    var prof = null;
+    function profAvatarHtml() {
+        var a = document.getElementById('admin-avatar');
+        if (!a) return '';
+        var img = a.querySelector('img');
+        if (img && img.src) return '<img src="' + esc(img.src) + '" alt="">';
+        var bg = a.style && a.style.backgroundImage;
+        if (bg && /url\(/.test(bg)) return '<span class="dx-prof-img" style="background-image:' + esc(bg) + '"></span>';
+        return '<span class="dx-prof-initials">' + esc(text(a) || '') + '</span>';
+    }
+    function profUser() {
+        try { var u = window.firebase && firebase.auth && firebase.auth().currentUser; return u || null; } catch (e) { return null; }
+    }
+    function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+    function profItems() {
+        var onIndex = onAdminIndex();
+        function go(section) { return function () { if (onIndex) location.hash = section; else location.href = '/admin/index.html#' + section; }; }
+        return [
+            [
+                { icon: 'person', label: 'Min profil', run: go('profile') },
+                { icon: 'account_circle', label: 'Min side', run: function () { location.href = '/minside/index.html'; } },
+                { icon: 'notifications', label: 'Varslinger', run: function () { var b = document.getElementById('messages-bell'); if (b) b.click(); else location.href = '/admin/admin-meldinger.html'; } },
+                { icon: 'playlist_add_check', label: 'Huskeliste', run: function () { var b = document.getElementById('todo-shortcut-btn'); if (b) b.click(); else go('todo')(); } },
+                { icon: 'settings', label: 'Innstillinger', run: go('settings') }
+            ],
+            [
+                { icon: 'language', label: 'Se nettsiden', run: function () { window.open('/', '_blank', 'noopener'); } }
+            ]
+        ];
+    }
+    function closeProf() { if (prof) { prof.hidden = true; var t = document.getElementById('admin-profile-trigger'); if (t) t.setAttribute('aria-expanded', 'false'); } }
+    function openProf(trigger) {
+        if (!prof) {
+            prof = document.createElement('div');
+            prof.className = 'dx-prof';
+            prof.setAttribute('role', 'menu');
+            prof.hidden = true;
+            document.body.appendChild(prof);
+            prof.addEventListener('click', function (ev) {
+                var b = ev.target.closest('[data-pi]');
+                if (b) {
+                    var p = b.getAttribute('data-pi');
+                    if (p === 'theme') { var tt = document.getElementById('admin-theme-toggle'); if (tt) tt.click(); paintProf(); return; }
+                    if (p === 'logout') { closeProf(); var lo = document.getElementById('logout-btn') || document.querySelector('.sidebar .logout'); if (lo) lo.click(); return; }
+                    var ij = p.split('-'), item = profItems()[+ij[0]][+ij[1]];
+                    closeProf(); if (item) item.run();
+                }
+            });
+            document.addEventListener('click', function (ev) { if (prof && !prof.hidden && !prof.contains(ev.target) && !ev.target.closest('#admin-profile-trigger')) closeProf(); });
+            document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeProf(); });
+            window.addEventListener('resize', closeProf);
+            window.addEventListener('hashchange', closeProf);
+        }
+        paintProf();
+        var r = trigger.getBoundingClientRect();
+        prof.style.top = Math.round(r.bottom + 12) + 'px';
+        prof.style.right = Math.max(12, Math.round(window.innerWidth - r.right - 4)) + 'px';
+        prof.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+    }
+    function paintProf() {
+        var u = profUser();
+        var name = text(document.getElementById('admin-name')) || (u && u.displayName) || '';
+        if (/^Laster/.test(name)) name = (u && u.displayName) || '';
+        var role = text(document.querySelector('#admin-profile-trigger .user-role')) || 'Administrator';
+        var email = (u && u.email) || '';
+        var html = '<div class="dx-prof-head"><div class="dx-prof-av">' + profAvatarHtml() + '</div><div class="dx-prof-who"><div class="dx-prof-name"><span>' + esc(name) + '</span><span class="dx-prof-badge">' + esc(role === 'Administrator' ? 'Admin' : role) + '</span></div>' + (email ? '<div class="dx-prof-mail">' + esc(email) + '</div>' : '') + '</div></div>';
+        html += '<button type="button" class="dx-prof-row" role="menuitem" data-pi="theme"><span class="material-symbols-outlined" aria-hidden="true">dark_mode</span><span class="dx-prof-label">Mørk modus</span><span class="dx-prof-switch' + (isDark() ? ' is-on' : '') + '" aria-hidden="true"></span></button>';
+        profItems().forEach(function (grp, gi) {
+            html += '<div class="dx-prof-group">';
+            grp.forEach(function (it, ii) { html += '<button type="button" class="dx-prof-item" role="menuitem" data-pi="' + gi + '-' + ii + '"><span class="material-symbols-outlined" aria-hidden="true">' + it.icon + '</span><span>' + esc(it.label) + '</span></button>'; });
+            html += '</div>';
+        });
+        html += '<div class="dx-prof-group"><button type="button" class="dx-prof-item" role="menuitem" data-pi="logout"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span>Logg ut</span></button></div>';
+        prof.innerHTML = html;
+    }
+    document.addEventListener('click', function (ev) {
+        var t = ev.target && ev.target.closest && ev.target.closest('#admin-profile-trigger');
+        if (!t || document.body.classList.contains('minside-body') || window.innerWidth <= 1024) return;
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        if (prof && !prof.hidden) closeProf(); else openProf(t);
+    }, true);
 
     function fullSearch(q) {
         var am = window.adminManager;
