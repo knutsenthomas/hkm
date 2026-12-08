@@ -52,7 +52,7 @@ html[data-workspace-design="unified"] body.sidebar-mini .sidebar .nav-category-i
 
 /* Menyen vises først når den er ferdig ordnet (hindrer at den hopper), med sikring etter 1,2 s */
 @keyframes hkm-reveal { to { visibility: visible; } }
-html[data-workspace-design="unified"] body.admin-body:not(.minside-body):not(.builder-active) .sidebar-nav:not([data-hkm-normalized]) {
+html[data-workspace-design="unified"] body.admin-body:not(.minside-body):not(.builder-active) .sidebar-nav:not([data-hkm-normalized]):not([data-dx-restored]) {
   visibility: hidden; animation: hkm-reveal 0s linear 1.2s forwards;
 }
 
