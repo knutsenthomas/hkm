@@ -374,3 +374,6 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-k
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .sidebar :is(.nav-item, .nav-category-header, .nav-link-wrap) { width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .sidebar .nav-link { width: 100% !important; box-sizing: border-box !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .sidebar .nav-link.active { color: var(--dx-text) !important; }
+@media (min-width: 1200px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .pg-today .pg-today-list { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
