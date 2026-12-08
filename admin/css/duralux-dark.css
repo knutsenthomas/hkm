@@ -1,4 +1,4 @@
-/* Mørk modus (8. desember 2026): speiler lyse faste farger i pergament-design.css og duralux-design.css til Duralux dark. Generert fra de to filene; håndjusteringer nederst. */
+/* Mørk modus (8. desember 2026): speiler lyse faste farger i pergament-design.css, duralux-design.css og integrations-hub.css til Duralux dark. Generert fra filene; håndjusteringer nederst. */
 html[data-theme="dark"]:not(#_dk):not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content .ix-segments { background: hsl(53 13% 17%) !important; }
 html[data-theme="dark"]:not(#_dk):not(#_pg)[data-workspace-design="unified"] body:not(.builder-active) .main-content :is([style*="background: rgba(27, 73, 101" i], [style*="background:rgba(27,73,101" i], [style*="background: rgba(27,73,101" i]) { background: rgba(204,113,43,.16) !important; color: #e08f4f !important; }
 html[data-theme="dark"]:not(#_dk):not(#_pg):not(#_pg2) .pg-pill.pg-pill--success { background: hsl(143 22% 17%) !important; color: hsl(145 57% 84%) !important; }
@@ -14,6 +14,16 @@ html[data-theme="dark"]:not(#_dk):not(#_pg) .pg-coll-stat--warning strong { colo
 html[data-theme="dark"]:not(#_dk):not(#_pg) .pg-coll-stat--success strong { color: hsl(145 57% 84%); }
 html[data-theme="dark"]:not(#_dk):not(#_pg)[data-workspace-design="unified"] body .trend-indicator.trend-up { color: hsl(145 57% 84%) !important; }
 html[data-theme="dark"]:not(#_dk):not(#_pg)[data-workspace-design="unified"] body .trend-indicator.trend-down { color: hsl(6 70% 78%) !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) #integrations-section .ix-segments { border-radius: 11px; background: hsl(213 19% 17%); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) #integrations-section .ix-dot.is-loading { background: hsl(214 19% 17%); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon { border-radius: 10px; color: var(--ix-accent, #d17d39); background: var(--ix-tint, rgba(204,113,43,.16)); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-youtube { background: hsl(349 27% 17%); color: #d23a55; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-podcast { background: rgba(204,113,43,.16); color: hsl(25 64% 72%); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-gcal { background: hsl(217 27% 17%); color: #4280d4; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-ga { background: hsl(37 27% 17%); color: hsl(34 75% 76%); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-gtasks { background: hsl(160 27% 17%); color: hsl(163 62% 80%); }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-ai { background: hsl(252 27% 17%); color: #8064c2; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5) .ix-icon-app { background: hsl(157 17% 17%); color: hsl(160 45% 79%); }
 html[data-theme="dark"]:not(#_dk):not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body { background: var(--dx-bg) !important; color: var(--dx-body); }
 html[data-theme="dark"]:not(#_dk):not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body :is(.main-content, .crm-main, #content-area, .section-container, #view-container) { background: transparent !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .sidebar { background: var(--dx-surface) !important; border-right: 1px solid var(--dx-border) !important; box-shadow: none !important; }
@@ -535,3 +545,14 @@ html[data-theme="dark"]:not(#_dk):not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[dat
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .crm-table thead th.col-actions { background: #1f252e !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .dx-mail-actions .dx-icon-btn { background: transparent !important; color: #e2e8f0 !important; border-color: #343c49 !important; }
 html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.automation-tab, .sub-tab-btn).active { color: #e08f4f !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.text-muted, .helper-text, .design-ui-muted, .ix-row-meta, .ix-row-meta span) { color: #a9b0ba !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is([style*="color: #64748b"], [style*="color:#64748b"], [style*="color: #94a3b8"], [style*="color:#94a3b8"], [style*="color: rgb(100, 116, 139)"]) { color: #a9b0ba !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is([style*="color: #1e293b"], [style*="color:#1e293b"], [style*="color: #0f172a"], [style*="color:#0f172a"], [style*="color: #334155"], [style*="color:#334155"], [style*="color: #283c50"], [style*="color:#283c50"], [style*="color: #1B4965"], [style*="color:#1B4965"]) { color: #f3f4f6 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is([style*="background: #fff"], [style*="background:#fff"], [style*="background-color: #fff"], [style*="background: white"], [style*="background:white"], [style*="background: #f8fafc"], [style*="background:#f8fafc"], [style*="background: #f1f5f9"], [style*="background:#f1f5f9"]):not(.dx-dark-card):not(.design-ui-preview *) { background: #1a1f27 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .accounting-refresh { background: #b5601f !important; color: #fff !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .col-actions .btn.btn-icon[style*="fee2e2"], html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .btn-icon.btn-danger, html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .btn-icon.delete { background: rgba(239, 68, 68, .14) !important; color: #fca5a5 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body .code-editor-header .lang-tag { color: #fff !important; }
+/* Gammelt søkevindu (brukes bare om noen åpner det direkte) */
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.search-modal-container) { background: #1a1f27 !important; color: #f3f4f6 !important; border-color: #2a313d !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body :is(.search-modal-title) { color: #f3f4f6 !important; }
+html[data-theme="dark"]:not(#_dk):not(#_dk2):not(#_dk3):not(#_dk4):not(#_dk5):not(#_dk6) body #global-modal-search-input { background: #0f1318 !important; color: #f3f4f6 !important; border-color: #343c49 !important; }
