@@ -1490,3 +1490,29 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design
 /* «Hopp til»: ingen fokusramme rundt tekstfeltet i noen nettleser (også Safari/Chrome på Mac) */
 html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8):not(#_dq9) body .pg-cmd-field input,
 html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8):not(#_dq9) body .pg-cmd-field input:is(:hover, :focus, :focus-visible, :active, :-webkit-autofill) { -webkit-appearance: none !important; appearance: none !important; border: 0 !important; outline: 0 none transparent !important; outline-offset: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+
+/* ---- Ingen ringer eller linjer rundt markerte elementer (Thomas 8.12.2026) ----
+   Fokus, hover og valgt vises kun med farge. Må ligge i samme lag som
+   css/focus-interaction.css, fordi !important i et lag slår ulagret !important. */
+@layer hkm-focus-interaction {
+    html:not(#_nr)[data-workspace-design="unified"] :is(a,button,input,select,textarea,summary,label,[tabindex],[role="button"],[contenteditable="true"]):is(:focus,:focus-visible,:focus-within,:active) {
+        outline: none !important;
+        outline-offset: 0 !important;
+        box-shadow: none !important;
+    }
+    html:not(#_nr)[data-workspace-design="unified"][data-hkm-focus="keyboard"] :is(a,button,summary,[tabindex],[role="button"]):focus-visible {
+        color: var(--dx-accent-text, #a3531a) !important;
+    }
+    html:not(#_nr)[data-workspace-design="unified"] :is([class*="-wrap"],[class*="-group"],[class*="search"],[class*="input"]):focus-within {
+        outline: none !important;
+        box-shadow: none !important;
+    }
+}
+html:not(#_nr):not(#_nr2):not(#_nr3):not(#_nr4):not(#_nr5):not(#_nr6):not(#_nr7)[data-workspace-design="unified"] body :is(a,button,input,select,textarea,summary,label,[tabindex],[role="button"],.btn,.notification-btn,.dx-icon-btn):is(:hover,:focus,:focus-visible,:focus-within,:active) {
+    outline: none !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+}
+html:not(#_nr):not(#_nr2):not(#_nr3):not(#_nr4):not(#_nr5):not(#_nr6):not(#_nr7)[data-workspace-design="unified"] body :is(.notification-btn,#admin-theme-toggle,#global-search-opener,.dx-nav-toggle,.desktop-sidebar-toggle-btn,.dx-icon-btn):is(:hover,:focus,:focus-visible,:active) {
+    border-color: transparent !important;
+}
