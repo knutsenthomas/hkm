@@ -317,7 +317,40 @@
         });
     }
 
+    // Admin: vis forrige meny med en gang (lagret av admin-header.js), så sider som lastes på nytt
+    // ikke blinker med den gamle menyen mens Firebase lastes. admin-header.js tegner den på nytt etterpå.
+    function restoreSidebar() {
+        if (document.body.classList.contains('minside-body')) return;
+        var nav = document.querySelector('.sidebar .sidebar-nav');
+        if (!nav || nav.getAttribute('data-hkm-normalized') === '1') return;
+        var html = null;
+        try { html = localStorage.getItem('hkm_dx_sidebar_v1'); } catch (e) { return; }
+        if (!html || html.indexOf('nxl-navbar') === -1) return;
+        nav.innerHTML = html;
+        var sb = nav.closest('.sidebar');
+        if (sb) sb.classList.add('nxl-navigation');
+        nav.setAttribute('data-dx-restored', '1');
+        var path = location.pathname.replace(/\.html$/, '').replace(/\/$/, '');
+        var hash = location.hash.replace('#', '');
+        nav.querySelectorAll('.nav-link.active').forEach(function (a) { a.classList.remove('active'); });
+        var best = null;
+        nav.querySelectorAll('.nav-link[href]').forEach(function (a) {
+            var u; try { u = new URL(a.getAttribute('href'), location.href); } catch (e) { return; }
+            var p = u.pathname.replace(/\.html$/, '').replace(/\/$/, '');
+            var isIndex = /\/admin(\/index)?$/.test(p) && /\/admin(\/index)?$/.test(path);
+            if (!(p === path || isIndex)) return;
+            var h = u.hash.replace('#', '');
+            if (isIndex ? (h === (hash || 'overview')) : true) { if (!best) best = a; }
+        });
+        if (best) {
+            best.classList.add('active');
+            var grp = best.closest('.nxl-hasmenu');
+            if (grp) grp.classList.add('active', 'nxl-trigger');
+        }
+    }
+
     function start() {
+        try { restoreSidebar(); } catch (e) { /* kun visning */ }
         try { minsideNav(); } catch (e) { /* kun visning */ }
         schedule();
         try { addTrigger(); } catch (e) { /* kun visning */ }
@@ -330,6 +363,9 @@
         window.addEventListener('resize', schedule);
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    // Lastes async: start når HTML-en er lest, uten å vente på Firebase-skriptene.
+    if (document.readyState === 'loading') {
+        var onReady = function () { if (document.readyState === 'loading') return; document.removeEventListener('readystatechange', onReady); start(); };
+        document.addEventListener('readystatechange', onReady);
+    } else start();
 })();
