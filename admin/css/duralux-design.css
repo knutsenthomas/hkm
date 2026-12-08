@@ -1633,3 +1633,8 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 /* Gaver: knapperaden under fanene får samme innrykk som kortene */
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .causes-tabs-container .causes-toolbar { padding: 12px 24px 14px !important; gap: 12px !important; align-items: center !important; }
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .causes-tabs-container .causes-tab-links { padding: 0 12px !important; }
+/* Innboks med åpen samtale: +-knappen skjules på PC så den ikke dekker svarfeltet */
+@media (min-width: 1025px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body:has(#unified-inbox.thread-view-active) .fab-menu-container { display: none !important; }
+  html:not(#_dc):not(#_dc2):not(#_dc3):not(#_dc4) body #inbox-thread-view .dxc-scroll { padding-bottom: 28px !important; }
+}
