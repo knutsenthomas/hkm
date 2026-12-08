@@ -307,13 +307,13 @@
     html += '<div class="jk-lang" role="group" aria-label="' + esc(t.langLabel) + '">' + langChoices.map(function (l) {
       return '<button type="button" data-lang="' + l + '" aria-pressed="' + (l === readLang) + '">' + LANG_NAMES[l] + '</button>';
     }).join('') + '</div></div></div>';
-    html += '<div class="fst-wrap jk-day-wrap jk-day-body">' + videoBlock(d, tt) +
-      '<p class="jk-text" lang="' + readLang + '">' + esc(text[1]) + '</p>' +
+    html += '<div class="fst-wrap jk-day-wrap jk-day-body"><div class="jk-main">' + videoBlock(d, tt) + '</div>' +
+      '<div class="jk-side"><p class="jk-text" lang="' + readLang + '">' + esc(text[1]) + '</p>' +
       '<div class="jk-actions">' +
       card(media.podcast[d] || SPOTIFY_SHOW, ICON.audio, tt.listen, tt.podcastNo, true) +
       card(tt.planUrl, ICON.book, tt.read, tt.readSub, false) +
       '<button type="button" class="jk-action" id="jk-share">' + ICON.share + '<span><strong>' + esc(tt.share) + '</strong><small id="jk-share-msg"></small></span></button>' +
-      '</div></div>';
+      '</div></div></div>';
     dayView.innerHTML = html;
 
     dayView.querySelectorAll('.jk-lang button').forEach(function (b) {
