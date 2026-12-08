@@ -148,6 +148,18 @@ html[data-workspace-design="unified"] body:not(.builder-active) main :is(.automa
   background: transparent !important; box-shadow: none !important; padding: 0 !important;
   border-bottom: 1px solid var(--admin-border, #e2e8f0) !important;
 }
+/* Fanene: rett, tynn oransje strek under aktiv fane, også ved hover og fokus */
+html:not(#_tab):not(#_tab2)[data-workspace-design="unified"] body:not(.builder-active) main :is(.automation-tab, .sub-tab-btn) {
+  border-radius: 0 !important; border-bottom: 2px solid transparent !important; box-shadow: none !important;
+  background: transparent !important; margin-bottom: -1px;
+}
+html:not(#_tab):not(#_tab2)[data-workspace-design="unified"] body:not(.builder-active) main :is(.automation-tab, .sub-tab-btn):not(.active):hover { color: var(--admin-text, #1e293b) !important; }
+html:not(#_tab):not(#_tab2)[data-workspace-design="unified"] body:not(.builder-active) main :is(.automation-tab, .sub-tab-btn).active,
+html:not(#_tab):not(#_tab2)[data-workspace-design="unified"] body:not(.builder-active) main :is(.automation-tab, .sub-tab-btn).active:is(:hover, :focus, :focus-visible, :active) {
+  color: var(--workspace-accent-dark, #bd4f2a) !important;
+  border-bottom-color: var(--workspace-accent, #d17d39) !important;
+  background: transparent !important;
+}
 
 /* ---------- Raske, rolige sideoverganger ---------- */
 @view-transition { navigation: auto; }
