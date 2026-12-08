@@ -607,6 +607,9 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       let podcastCount = "...";
       let fullEvents = [];
       let recentPosts = [];
+      let draftCount = 0;
+      let gifts7Count = 0,
+        gifts7Total = 0;
 
       try {
         const [
@@ -662,6 +665,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             : blogData?.items
               ? Object.values(blogData.items)
               : [];
+          draftCount = blogList.filter((b) => b && b.published === false).length;
           recentPosts = blogList
             .filter((b) => b && b.title)
             .map((b) => ({
@@ -718,6 +722,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
           let completed30dCount = 0;
           let completed30dTotal = 0;
+          const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
           donationsSnap.docs.forEach((doc) => {
             const data = doc.data();
@@ -737,6 +742,10 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                 if (dDate && dDate >= thirtyDaysAgo) {
                   completed30dCount++;
                   completed30dTotal += this.normalizeDonationAmountNok(data);
+                }
+                if (dDate && dDate >= sevenDaysAgo) {
+                  gifts7Count++;
+                  gifts7Total += this.normalizeDonationAmountNok(data);
                 }
               }
             }
@@ -1151,6 +1160,75 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             .join("")
         : `<li class="pg-list-empty">Ingen innlegg ennå.</li>`;
 
+      // «I dag»: det som trenger deg, etter mønster fra Attio Home.
+      const pgWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const pgToMs = (v) =>
+        v?.toDate ? v.toDate().getTime() : v?.seconds ? v.seconds * 1000 : Date.parse(v || "") || 0;
+      const pgNewEnroll = (this.recentCourseEnrollments || []).filter(
+        (e) => pgToMs(e.enrolledAt) >= pgWeekAgo,
+      ).length;
+      const pgStartOfToday = new Date(pgNow.getFullYear(), pgNow.getMonth(), pgNow.getDate()).getTime();
+      const pgNextEvent = (fullEvents || [])
+        .map((e) => ({ title: e?.title, t: pgToMs(e?.date || e?.startDate) }))
+        .filter((e) => e.title && e.t >= pgStartOfToday)
+        .sort((a, b) => a.t - b.t)[0];
+      const pgUnread = Number(this.unreadMessageCount || 0);
+      const pgNok = (n) => `${Math.round(n).toLocaleString("nb-NO")} kr`;
+      const pgTodayItems = [
+        {
+          id: "pg-today-msgs",
+          icon: "inbox",
+          label: "Uleste meldinger",
+          value: String(pgUnread),
+          hint: pgUnread ? "Svar i innboksen" : "Alt er lest",
+          on: pgUnread > 0,
+          action: "window.location.href='/admin/admin-meldinger.html'",
+        },
+        {
+          icon: "volunteer_activism",
+          label: "Nye gaver",
+          value: String(gifts7Count),
+          hint: gifts7Count ? `${pgNok(gifts7Total)} siste 7 dager` : "Ingen siste 7 dager",
+          on: gifts7Count > 0,
+          action: "if(window.handleSectionSwitch){window.handleSectionSwitch('causes')}",
+        },
+        {
+          icon: "school",
+          label: "Påmeldinger",
+          value: String(pgNewEnroll),
+          hint: pgNewEnroll ? "Nye siste 7 dager" : "Ingen siste 7 dager",
+          on: pgNewEnroll > 0,
+          action: "if(window.handleSectionSwitch){window.handleSectionSwitch('courses')}",
+        },
+        {
+          icon: "edit_note",
+          label: "Bloggutkast",
+          value: String(draftCount),
+          hint: draftCount ? "Ikke publisert ennå" : "Ingen utkast",
+          on: draftCount > 0,
+          action: "if(window.handleSectionSwitch){window.handleSectionSwitch('blog')}",
+        },
+        {
+          icon: "event",
+          label: "Neste arrangement",
+          value: pgNextEvent
+            ? new Date(pgNextEvent.t).toLocaleDateString("nb-NO", { day: "numeric", month: "short" })
+            : "—",
+          hint: pgNextEvent ? pgNextEvent.title : "Ingenting planlagt",
+          on: !!pgNextEvent,
+          action: "if(window.handleSectionSwitch){window.handleSectionSwitch('events')}",
+        },
+      ];
+      const pgTodayHtml = pgTodayItems
+        .map(
+          (it) => `<button type="button" class="pg-today-item${it.on ? " is-on" : ""}"${it.id ? ` id="${it.id}"` : ""} onclick="${it.action}">
+                <span class="pg-today-icon material-symbols-outlined" aria-hidden="true">${it.icon}</span>
+                <span class="pg-today-text"><span class="pg-today-label">${pgEsc(it.label)}</span><span class="pg-today-hint">${pgEsc(it.hint)}</span></span>
+                <span class="pg-today-value">${pgEsc(it.value)}</span>
+            </button>`,
+        )
+        .join("");
+
       const analyticsFooterHtml = `
             <style>
                 @keyframes hkm-pulse {
@@ -1397,6 +1475,10 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                         </button>
                     </div>
                 </header>
+                <section class="pg-today" aria-label="I dag">
+                    <h3 class="pg-today-title">Trenger deg i dag</h3>
+                    <div class="pg-today-list">${pgTodayHtml}</div>
+                </section>
                 <section class="pg-ov-kpis" aria-label="Nøkkeltall">
                     ${widgetsHtml}
                 </section>

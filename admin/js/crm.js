@@ -3157,64 +3157,138 @@ class CRMManager {
         const initials = firstName ? (firstName[0] + (lastName ? lastName[0] : '')).toUpperCase() : fullName[0].toUpperCase();
         const colorClass = this.getAvatarColorClass(fullName);
 
+        // Kontaktkort etter mønster fra HubSpot, Attio og Planning Center:
+        // topphode med navn, klikkbar e-post/telefon og handlinger; detaljer først; faner for aktivitet og gaver.
+        const esc = (v) => this.escapeHtml(v == null ? '' : String(v));
+        const phone = contact.phone || contact.phoneNumber || '';
+        const address = [contact.address, [contact.zip, contact.city].filter(Boolean).join(' '), contact.country].filter(Boolean).join(', ');
+        const since = contact.createdAt ? new Date(contact.createdAt).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const field = (label, value) => `<div class="pg-rec-field"><dt>${label}</dt><dd>${value || '<span class="pg-rec-empty">—</span>'}</dd></div>`;
+        const drawerTitle = document.getElementById('drawer-title');
+        if (drawerTitle) drawerTitle.textContent = 'Kontakt';
+        drawer.classList.add('pg-rec');
+
         body.innerHTML = `
-            <div class="drawer-profile-header" style="text-align: center; margin-bottom: 40px;">
-                <div class="avatar ${colorClass}" style="width: 80px; height: 80px; font-size: 28px; margin: 0 auto 16px auto;">${initials}</div>
-                <h3 style="font-size: 22px; font-weight: 800; margin-bottom: 4px;">${this.escapeHtml(fullName)}</h3>
-                <p style="color: var(--text-muted); font-size: 14px;">${this.escapeHtml(contact.email)}</p>
-                <div style="margin-top: 16px; display: flex; justify-content: center; gap: 10px;">
-                    <button class="btn btn-secondary btn-sm" onclick="window.crm.openEditContactModal('${contact.id}')">
-                        <span class="material-symbols-outlined" style="font-size: 18px;">edit</span>
-                        Rediger
-                    </button>
+            <header class="pg-rec-head">
+                <div class="avatar ${colorClass} pg-rec-avatar">${esc(initials)}</div>
+                <div class="pg-rec-id">
+                    <h3 class="pg-rec-name">${esc(fullName)}</h3>
+                    <div class="pg-rec-contact">
+                        ${contact.email ? `<a href="mailto:${esc(contact.email)}"><span class="material-symbols-outlined" aria-hidden="true">mail</span>${esc(contact.email)}</a>` : ''}
+                        ${phone ? `<a href="tel:${esc(String(phone).replace(/\s+/g, ''))}"><span class="material-symbols-outlined" aria-hidden="true">call</span>${esc(phone)}</a>` : ''}
+                    </div>
+                    <div class="pg-rec-tags">
+                        <span class="pg-rec-tag">${esc(this._roleLabel(contact.role))}</span>
+                        ${since ? `<span class="pg-rec-tag pg-rec-tag--muted">Medlem siden ${esc(since)}</span>` : ''}
+                    </div>
+                </div>
+                <div class="pg-rec-actions">
                     <button class="btn btn-primary btn-sm" onclick="window.crm.openSendEmailModalForId('${contact.id}')">
-                        <span class="material-symbols-outlined" style="font-size: 18px;">mail</span>
+                        <span class="material-symbols-outlined" aria-hidden="true">mail</span>
                         Send e-post
                     </button>
+                    <button class="btn btn-secondary btn-sm" onclick="window.crm.openEditContactModal('${contact.id}')">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                        Rediger
+                    </button>
                 </div>
+            </header>
+
+            <div class="pg-rec-tabs" role="tablist" aria-label="Kontaktfaner">
+                <button type="button" role="tab" class="pg-rec-tab is-active" aria-selected="true" data-tab="details">Detaljer</button>
+                <button type="button" role="tab" class="pg-rec-tab" aria-selected="false" data-tab="activity">Aktivitet</button>
+                <button type="button" role="tab" class="pg-rec-tab" aria-selected="false" data-tab="gifts">Gaver</button>
             </div>
 
-            <div class="drawer-section">
-                <div class="drawer-section-title">
-                    <span class="material-symbols-outlined">info</span>
-                    Kontaktinformasjon
-                </div>
-                <div style="display: grid; gap: 12px;">
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                        <span style="color: var(--text-muted); font-size: 13px;">Telefon</span>
-                        <span style="font-weight: 600; font-size: 13px;">${this.escapeHtml(contact.phone || '-')}</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                        <span style="color: var(--text-muted); font-size: 13px;">Fødselsnummer</span>
-                        <span style="font-weight: 600; font-size: 13px;">${this.escapeHtml(contact.nationalIdNumber || contact.ssn || contact.fnr || '-')}</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                        <span style="color: var(--text-muted); font-size: 13px;">Adresse</span>
-                        <span style="font-weight: 600; font-size: 13px; text-align: right;">${[contact.address, [contact.zip, contact.city].filter(Boolean).join(' '), contact.country].filter(Boolean).join(', ') || '-'}</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                        <span style="color: var(--text-muted); font-size: 13px;">Rolle</span>
-                        <span style="font-weight: 600; font-size: 13px;">${this.escapeHtml(this._roleLabel(contact.role))}</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-color);">
-                        <span style="color: var(--text-muted); font-size: 13px;">Medlem siden</span>
-                        <span style="font-weight: 600; font-size: 13px;">${contact.createdAt ? new Date(contact.createdAt).toLocaleDateString('no-NO') : '-'}</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="drawer-section">
-                <div class="drawer-section-title">
-                    <span class="material-symbols-outlined">history</span>
-                    Aktivitetslogg
-                </div>
+            <section class="pg-rec-panel" data-panel="details">
+                <dl class="pg-rec-fields">
+                    ${field('E-post', contact.email ? esc(contact.email) : '')}
+                    ${field('Telefon', esc(phone))}
+                    ${field('Adresse', esc(address))}
+                    ${field('Rolle', esc(this._roleLabel(contact.role)))}
+                    ${field('Medlem siden', esc(since))}
+                    ${field('Fødselsnummer', esc(contact.nationalIdNumber || contact.ssn || contact.fnr || ''))}
+                </dl>
+            </section>
+            <section class="pg-rec-panel" data-panel="activity" hidden>
                 <div id="drawer-timeline" class="timeline">
                     <div class="loader"></div>
                 </div>
-            </div>
+            </section>
+            <section class="pg-rec-panel" data-panel="gifts" hidden>
+                <div id="drawer-gifts" class="pg-rec-gifts"><div class="loader"></div></div>
+            </section>
         `;
 
+        body.querySelectorAll('.pg-rec-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                body.querySelectorAll('.pg-rec-tab').forEach(t => {
+                    const on = t === tab;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', String(on));
+                });
+                body.querySelectorAll('.pg-rec-panel').forEach(panel => {
+                    panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+                });
+            });
+        });
+
+        this.renderContactGifts(contact);
         this.renderTimeline(contact);
+    }
+
+    async renderContactGifts(contact) {
+        const el = document.getElementById('drawer-gifts');
+        if (!el) return;
+        const esc = (v) => this.escapeHtml(v == null ? '' : String(v));
+        try {
+            const db = firebase.firestore();
+            const email = String(contact.email || '').trim().toLowerCase();
+            const queries = [];
+            if (contact.id) {
+                queries.push(db.collection('donations').where('userId', '==', contact.id).get());
+                queries.push(db.collection('donations').where('uid', '==', contact.id).get());
+            }
+            if (email) {
+                queries.push(db.collection('donations').where('donorEmail', '==', email).get());
+                queries.push(db.collection('donations').where('email', '==', email).get());
+            }
+            const byId = new Map();
+            (await Promise.allSettled(queries)).forEach(r => {
+                if (r.status === 'fulfilled') r.value.forEach(doc => byId.set(doc.id, doc.data() || {}));
+            });
+            const toNok = (d) => {
+                const n = (v) => Number(String(v).replace(',', '.').replace(/[^\d.-]/g, '')) || 0;
+                const nok = d.amountNok ?? d.amountNOK ?? d.totalNok;
+                if (nok != null) return n(nok);
+                const ore = d.amountOre ?? d.amountCents;
+                if (ore != null) return n(ore) / 100;
+                const amount = n(d.amount || 0);
+                return d.paymentIntentId && !d.transactionId ? amount / 100 : amount;
+            };
+            const toDate = (d) => {
+                const v = d.completedAt || d.timestamp || d.createdAt;
+                return v?.toDate ? v.toDate() : v ? new Date(v) : null;
+            };
+            const gifts = Array.from(byId.values())
+                .filter(d => !d.isInKind && ['completed', 'succeeded', 'captured', 'paid'].includes(String(d.status || '').toLowerCase()))
+                .map(d => ({ amount: toNok(d), date: toDate(d), type: d.type || d.purpose || d.causeTitle || 'Gave' }))
+                .sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
+            if (!gifts.length) {
+                el.innerHTML = '<p class="pg-rec-none">Ingen registrerte gaver.</p>';
+                return;
+            }
+            const total = gifts.reduce((sum, g) => sum + g.amount, 0);
+            const kr = (n) => `${Math.round(n).toLocaleString('nb-NO')} kr`;
+            el.innerHTML = `
+                <div class="pg-rec-sum"><span>Totalt</span><strong>${kr(total)}</strong><span>${gifts.length} ${gifts.length === 1 ? 'gave' : 'gaver'}</span></div>
+                <ul class="pg-rec-list">${gifts.slice(0, 25).map(g => `
+                    <li><span>${esc(g.date ? g.date.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')}</span><span class="pg-rec-list-type">${esc(g.type)}</span><strong>${kr(g.amount)}</strong></li>`).join('')}
+                </ul>`;
+        } catch (err) {
+            console.warn('Kunne ikke hente gaver for kontakt:', err);
+            el.innerHTML = '<p class="pg-rec-none">Kunne ikke hente gaver.</p>';
+        }
     }
 
     closeDrawer() {
