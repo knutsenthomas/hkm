@@ -209,7 +209,25 @@
         requestAnimationFrame(function () { queued = false; try { render(); } catch (e) { /* kun visning */ } });
     }
 
+    // Min side: samme menyoppbygning som admin (Duralux nxl-navigation), uten å endre lenker eller oversettelser
+    function minsideNav() {
+        if (!document.body.classList.contains('minside-body')) return;
+        var sb = document.querySelector('.sidebar');
+        if (!sb) return;
+        sb.classList.add('nxl-navigation');
+        sb.querySelectorAll('.sidebar-nav .nav-item').forEach(function (li) { li.classList.add('nxl-item'); });
+        sb.querySelectorAll('.sidebar-nav .nav-category-header').forEach(function (li) { li.classList.add('nxl-caption'); });
+        sb.querySelectorAll('.sidebar-nav .nav-link').forEach(function (a) {
+            a.classList.add('nxl-link');
+            var first = a.firstElementChild;
+            if (first && !first.hasAttribute('data-i18n')) first.classList.add('nxl-micon');
+            var label = a.querySelector(':scope > [data-i18n]');
+            if (label) label.classList.add('nxl-mtext');
+        });
+    }
+
     function start() {
+        try { minsideNav(); } catch (e) { /* kun visning */ }
         schedule();
         try { addTrigger(); } catch (e) { /* kun visning */ }
         var header = document.querySelector('.main-header');
