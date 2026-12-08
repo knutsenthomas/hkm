@@ -1190,7 +1190,6 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-gifts { container-type: inline-size; }
 @container (max-width: 1099px) {
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-gifts .dx-row > :is(.dx-col-4, .dx-col-8) { grid-column: span 12 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-gifts .dx-row > .dx-col-3 { grid-column: span 6 !important; }
 }
 @container (min-width: 1100px) {
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-gifts .dx-row > .dx-col-3 { grid-column: span 3 !important; }
@@ -1393,11 +1392,11 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 @media (min-width: 1025px) {
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #content-area { padding-left: 0 !important; padding-right: 0 !important; max-width: none !important; }
 }
-html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov { container-type: inline-size; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-row { container-type: inline-size; }
 @container (min-width: 760px) {
-  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-3 { grid-column: span 3 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-row > .dx-col-3 { grid-column: span 3 !important; }
 }
 @container (min-width: 900px) {
-  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-4 { grid-column: span 4 !important; }
-  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-ov .dx-row > .dx-col-8 { grid-column: span 8 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-row > .dx-col-4 { grid-column: span 4 !important; }
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .dx-row > .dx-col-8 { grid-column: span 8 !important; }
 }
