@@ -1487,3 +1487,6 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body #search-section .dx-search-main { grid-column: 1 / -1; grid-row: 2; }
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4):not(#_dx5)[data-workspace-design="unified"] body #search-section .dx-search-meta { text-align: right; align-self: center; }
 }
+/* «Hopp til»: ingen fokusramme rundt tekstfeltet i noen nettleser (også Safari/Chrome på Mac) */
+html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8):not(#_dq9) body .pg-cmd-field input,
+html:not(#_dq):not(#_dq2):not(#_dq3):not(#_dq4):not(#_dq5):not(#_dq6):not(#_dq7):not(#_dq8):not(#_dq9) body .pg-cmd-field input:is(:hover, :focus, :focus-visible, :active, :-webkit-autofill) { -webkit-appearance: none !important; appearance: none !important; border: 0 !important; outline: 0 none transparent !important; outline-offset: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
