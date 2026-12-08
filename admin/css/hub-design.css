@@ -1,0 +1,271 @@
+/*
+ * Hub-utseende for HKM Studio (admin) og Min side.
+ * Lastes sist, etter studio-design.css, og gir samme uttrykk som TK-design Hub:
+ * Manrope, lys grå flate (#f8fafc), hvite kort med tynn ramme og 16px hjørner,
+ * oransje aksent #FE5E2A, aktiv meny i lys oransje (#FFF2ED) med mørk oransje tekst.
+ * Kun utseende. Ingen markup eller funksjoner endres.
+ * :not(#_hub) gir reglene høy nok spesifisitet til å vinne over de eldre lagene.
+ */
+
+html:not(#_hub)[data-workspace-design="unified"] {
+  --hub-accent: #FE5E2A;
+  --hub-accent-hover: #E85526;
+  --hub-accent-text: #b33b16;
+  --hub-tint: #FFF2ED;
+  --hub-bg: #f8fafc;
+  --hub-surface: #ffffff;
+  --hub-border: #e3e7ed;
+  --hub-text: #0f172a;
+  --hub-muted: #596579;
+  --hub-subtle: #94a3b8;
+  --hub-hover: #f1f5f9;
+  --hub-radius: 16px;
+  --hub-radius-sm: 12px;
+  --hub-font: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --workspace-accent: var(--hub-accent);
+  --workspace-accent-dark: var(--hub-accent-hover);
+  --workspace-bg: var(--hub-bg);
+  --workspace-surface: var(--hub-surface);
+  --workspace-border: var(--hub-border);
+  --workspace-text: var(--hub-text);
+  --workspace-muted: var(--hub-muted);
+  --workspace-radius: var(--hub-radius);
+  --workspace-gradient: var(--hub-accent);
+  --admin-orange-gradient: var(--hub-accent);
+  --primary-orange: var(--hub-accent);
+  --accent-color: var(--hub-accent);
+  --color-accent: var(--hub-accent);
+  --admin-radius-lg: var(--hub-radius);
+  --admin-radius-md: var(--hub-radius-sm);
+}
+html:not(#_hub)[data-workspace-design="unified"][data-theme="dark"] {
+  --hub-accent-text: #ff9a77;
+  --hub-tint: #2a1611;
+  --hub-bg: #020617;
+  --hub-surface: #0f172a;
+  --hub-border: #1e293b;
+  --hub-text: #f8fafc;
+  --hub-muted: #bac5d5;
+  --hub-subtle: #64748b;
+  --hub-hover: #1e293b;
+}
+
+/* ---------- Skrift og flate ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body {
+  font-family: var(--hub-font) !important;
+  background-color: var(--hub-bg) !important;
+  color: var(--hub-text);
+  -webkit-font-smoothing: antialiased;
+}
+html:not(#_hub)[data-workspace-design="unified"] body :is(h1, h2, h3, h4, h5, h6, p, span:not(.material-symbols-outlined):not(.material-icons), a, button, input, select, textarea, label, li, td, th, div):not(.material-symbols-outlined):not(.ql-editor *):not(.codex-editor *) {
+  font-family: var(--hub-font);
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main, .section-container, .newsletter-dashboard-wrapper) {
+  background-color: var(--hub-bg) !important;
+}
+
+/* ---------- Menyen ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar {
+  background: var(--hub-surface) !important;
+  border-right: 1px solid var(--hub-border) !important;
+  box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .sidebar-header {
+  border-bottom: 0 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .logo-text {
+  font-weight: 800 !important; font-size: 18px !important; letter-spacing: -.02em !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar :is(.nav-link, .nav-category-header) {
+  border-radius: 10px !important;
+  min-height: 44px;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--hub-text) !important;
+  background: transparent !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .nav-category-header {
+  font-size: 13px !important; color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar :is(.nav-link, .nav-category-header) :is(.material-symbols-outlined, svg):not(.expand-icon) {
+  color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar :is(.nav-link, .nav-category-header):hover {
+  background: var(--hub-hover) !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar :is(.nav-link.active, .nav-link.active:hover) {
+  background: var(--hub-tint) !important;
+  color: var(--hub-accent-text) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar .nav-link.active :is(.material-symbols-outlined, svg, span) {
+  color: var(--hub-accent-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .sidebar :is(.nav-section-title, .nav-group-title, .nav-label) {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--hub-muted) !important;
+}
+
+/* ---------- Toppfeltet ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header {
+  background: var(--hub-surface) !important;
+  border-bottom: 1px solid var(--hub-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.section-title, h1, h2) {
+  font-size: 18px !important; font-weight: 700 !important; letter-spacing: -.01em !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.bento-search-bar, .search-bar, .header-search) {
+  background: var(--hub-hover) !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  color: var(--hub-muted) !important;
+  box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.bento-search-bar, .search-bar, .header-search) :is(*, .material-symbols-outlined) {
+  color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.notification-btn, .theme-toggle, .header-icon-btn, button.icon-btn) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.notification-btn, .theme-toggle, .header-icon-btn, button.icon-btn):hover {
+  background: var(--hub-hover) !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .user-profile-link {
+  border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 12px !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .user-profile-link:hover { background: var(--hub-hover) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header .user-role {
+  text-transform: none !important; letter-spacing: 0 !important; font-weight: 500 !important; color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.user-avatar, .profile-avatar) {
+  background: var(--hub-accent) !important; color: #fff !important; border-radius: 999px !important;
+}
+
+/* ---------- Velkomst: rolig overskrift som i Hub, ikke oransje banner ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-card {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 0 4px !important;
+  min-height: 0 !important;
+  color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-card::before,
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-card::after,
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-card > .section-header-icon { display: none !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-eyebrow { display: none !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-title {
+  color: var(--hub-text) !important; font-size: 30px !important; font-weight: 700 !important; letter-spacing: -.02em !important; margin: 0 0 6px !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-text {
+  color: var(--hub-muted) !important; font-size: 14px !important; max-width: 640px;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .hero-actions-container { margin-top: 20px !important; gap: 10px !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section :is(.overview-hero-action, .overview-hero-action-secondary) {
+  min-height: 42px; padding: 10px 16px !important; border-radius: 12px !important;
+  font-size: 14px !important; font-weight: 600 !important; box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action {
+  background: var(--hub-accent) !important; color: #fff !important; border: 1px solid var(--hub-accent) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action :is(*, .material-symbols-outlined) { color: #fff !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action:hover { background: var(--hub-accent-hover) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action-secondary {
+  background: var(--hub-surface) !important; color: var(--hub-text) !important; border: 1px solid var(--hub-border) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action-secondary :is(*, .material-symbols-outlined) { color: var(--hub-text) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-action-secondary:hover { background: var(--hub-hover) !important; }
+
+/* ---------- Kort ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-card, .card, .dashboard-card, .widget-card, .content-card, .settings-card, .admin-card, .minside-card, .profile-card, .collection-card, .table-container, .data-table-container, .panel, .hkm-card) {
+  background: var(--hub-surface) !important;
+  border: 1px solid var(--hub-border) !important;
+  border-radius: var(--hub-radius) !important;
+  box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-card, .card, .dashboard-card, .widget-card, .content-card):hover {
+  box-shadow: 0 2px 8px #0f172a0d !important;
+  transform: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .stat-card :is(.stat-label, h3, .stat-title) {
+  text-transform: none !important; letter-spacing: 0 !important;
+  font-size: 13px !important; font-weight: 500 !important; color: var(--hub-muted) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .stat-card .stat-value {
+  font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.02em !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-icon-wrap, .stat-icon, .card-icon) {
+  background: var(--hub-tint) !important; color: var(--hub-accent) !important; border-radius: 10px !important; box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.stat-icon-wrap, .stat-icon, .card-icon) :is(.material-symbols-outlined, svg) { color: var(--hub-accent) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.dashboard-col-header, .section-header-row) :is(h2, h3, h4) {
+  font-size: 17px !important; font-weight: 700 !important; letter-spacing: -.01em !important; color: var(--hub-text) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .dashboard-col-header :is(.material-symbols-outlined, svg) { color: var(--hub-accent) !important; }
+
+/* ---------- Knapper og felt ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary) {
+  background: var(--hub-accent) !important; background-image: none !important;
+  border-color: var(--hub-accent) !important; color: #fff !important;
+  border-radius: var(--hub-radius-sm) !important; font-weight: 600 !important; box-shadow: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-primary, .btn.primary, button.primary, .primary-btn, .action-btn.primary, .minside-btn-primary):hover {
+  background: var(--hub-accent-hover) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-secondary, .btn.secondary, .btn-outline, .secondary-btn) {
+  background: var(--hub-surface) !important; color: var(--hub-text) !important;
+  border: 1px solid var(--hub-border) !important; border-radius: var(--hub-radius-sm) !important; box-shadow: none !important; font-weight: 600 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.btn-secondary, .btn.secondary, .btn-outline, .secondary-btn):hover { background: var(--hub-hover) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(input[type="text"], input[type="email"], input[type="search"], input[type="number"], input[type="url"], input[type="tel"], input[type="date"], input:not([type]), select, textarea):not(.ql-editor) {
+  border-radius: var(--hub-radius-sm) !important;
+  border-color: var(--hub-border) !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.main-content, .crm-main) :is(input, select, textarea):focus {
+  outline: none !important; border-color: #fe5e2a70 !important; box-shadow: 0 0 0 3px #fe5e2a1f !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .mobile-fab {
+  background: var(--hub-accent) !important; background-image: none !important; border-radius: 999px !important;
+  box-shadow: 0 8px 24px #fe5e2a40 !important;
+}
+
+/* ---------- Mobil ---------- */
+@media (max-width: 1024px) {
+  html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-title { font-size: 26px !important; }
+  html:not(#_hub)[data-workspace-design="unified"] body #overview-section .hero-actions-container > :first-child { flex: 1 1 100%; justify-content: center; }
+  html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .main-header :is(.mobile-nav-toggle, #mobile-nav-toggle) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--hub-text) !important;
+  }
+}
+
+/* ---------- Finjustering ---------- */
+html:not(#_hub)[data-workspace-design="unified"] body #overview-section .overview-hero-card > .material-symbols-outlined { display: none !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern { padding: 20px !important; gap: 6px !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .stat-card.modern:hover { border-color: var(--hub-border) !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) :is(.mobile-fab, #main-fab) { border-radius: 999px !important; }
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .desktop-sidebar-toggle-btn {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--hub-muted) !important; border-radius: 10px !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body:not(.builder-active) .desktop-sidebar-toggle-btn:hover { background: var(--hub-hover) !important; }
+
+/* Bunnmenyen på mobil som i Hub-appen */
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav {
+  background: var(--hub-surface) !important; border-top: 1px solid var(--hub-border) !important; box-shadow: none !important; backdrop-filter: none !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item {
+  border-radius: 14px !important; color: var(--hub-muted) !important; font-weight: 500 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item :is(.material-symbols-outlined, svg, span) { color: inherit !important; }
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active {
+  background: var(--hub-tint) !important; color: var(--hub-accent) !important; font-weight: 600 !important;
+}
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::before,
+html:not(#_hub)[data-workspace-design="unified"] body .mobile-bottom-nav .mobile-nav-item.active::after { display: none !important; }
