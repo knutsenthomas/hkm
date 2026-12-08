@@ -289,10 +289,11 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
         })
         .join("");
 
+      // Formål for samme periode som nøkkeltallene over.
       const fundDonationsMap = new Map();
-      allRecords.forEach((r) => {
-        if (isCompleted(r)) {
-          const f = r.fund || "general";
+      periodCompleted.forEach((r) => {
+        {
+          const f = String(r.fund || "general").trim() || "general";
           fundDonationsMap.set(
             f,
             (fundDonationsMap.get(f) || 0) + this.normalizeDonationAmountNok(r),
@@ -412,11 +413,21 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
                     <div class="dx-stat-foot-row"><span class="dx-method-label"><span class="dx-dot" style="background:${color}"></span>${label}</span><span class="dx-stat-pct">${pct} %</span></div>
                     <div class="dx-progress"><div class="dx-progress-bar" style="width:${pct}%; background:${color}"></div></div>
                 </div>`;
+      const fundLabel = (fund) => {
+        const key = String(fund).toLowerCase().trim();
+        if (["general", "generell", "generelt", "gave"].includes(key)) return "Generelle gaver";
+        const cause = (this.allCauses || []).find((c) =>
+          String(c.id || "").toLowerCase() === key || String(c.title || "").toLowerCase().trim() === key);
+        if (cause?.title) return cause.title;
+        if (key === "hkpc") return "HKPC";
+        const text = String(fund).replace(/[-_]+/g, " ").trim();
+        return text.charAt(0).toUpperCase() + text.slice(1);
+      };
       const fundRows = Array.from(fundDonationsMap.entries()).sort((x, y) => y[1] - x[1]);
       const fundTotal = fundRows.reduce((sum, [, v]) => sum + v, 0);
       const fundHtml = fundRows.length
         ? `<table class="pg-coll-table dx-mini-table"><thead><tr><th>Formål</th><th class="dx-num">Beløp</th><th>Andel</th></tr></thead><tbody>${fundRows
-            .map(([fund, sum]) => `<tr><td>${this.escapeHtml(String(fund))}</td><td class="dx-num">${nok(sum)}</td><td class="dx-share"><div class="dx-progress"><div class="dx-progress-bar" style="width:${pctOf(sum, fundTotal)}%"></div></div><span>${pctOf(sum, fundTotal)} %</span></td></tr>`)
+            .map(([fund, sum]) => `<tr><td>${this.escapeHtml(fundLabel(fund))}</td><td class="dx-num">${nok(sum)}</td><td class="dx-share"><div class="dx-progress"><div class="dx-progress-bar" style="width:${pctOf(sum, fundTotal)}%"></div></div><span>${pctOf(sum, fundTotal)} %</span></td></tr>`)
             .join("")}</tbody></table>`
         : '<p class="dx-empty-note">Ingen gaver med formål ennå.</p>';
 
