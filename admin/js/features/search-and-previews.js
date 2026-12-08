@@ -153,11 +153,13 @@ export function createSearchAndPreviewsMethods({ firebaseService, adminUtils, sh
       section.innerHTML = `
             <div class="card">
                 <div class="card-body" id="search-results">
-                    <p style="font-size:14px; color:#64748b;">Søker i dashboard-innhold for "${this.escapeHtml(q)}"...</p>
+                    <p class="dx-search-loading">Søker etter «${this.escapeHtml(q)}» …</p>
                 </div>
             </div>
         `;
       section.setAttribute("data-rendered", "true");
+      const headTitle = document.getElementById("dashboard-main-header-title");
+      if (headTitle) headTitle.textContent = "Søk";
 
       const resultsEl = document.getElementById("search-results");
       if (!resultsEl) return;
@@ -305,44 +307,80 @@ export function createSearchAndPreviewsMethods({ firebaseService, adminUtils, sh
         return;
       }
 
-      const getIcon = (type) => {
-        const t = type.toLowerCase();
-        if (t.includes("blog")) return "edit_note";
-        if (t.includes("arr")) return "event";
-        if (t.includes("und")) return "school";
-        if (t.includes("media") || t.includes("video")) return "play_circle";
-        if (t.includes("user") || t.includes("bruk")) return "person";
-        if (t.includes("side") || t.includes("content")) return "description";
-        return "article";
+      // Duralux-liste: type som lite merke, tittel med utdrag (treffet uthevet), og sted eller dato til høyre
+      const esc = (v) => this.escapeHtml(v);
+      const highlight = (text) => {
+        const safe = esc(text);
+        const needle = esc(q);
+        if (!needle) return safe;
+        const lowerSafe = safe.toLowerCase();
+        const lowerNeedle = needle.toLowerCase();
+        let out = "";
+        let i = 0;
+        let hit = lowerSafe.indexOf(lowerNeedle, i);
+        while (hit !== -1) {
+          out += safe.slice(i, hit) + "<mark>" + safe.slice(hit, hit + needle.length) + "</mark>";
+          i = hit + needle.length;
+          hit = lowerSafe.indexOf(lowerNeedle, i);
+        }
+        return out + safe.slice(i);
       };
+      const niceMeta = (r) => {
+        if (r.type === "Sideinnhold") return "Nettside";
+        const m = String(r.meta || "");
+        if (/^\d{4}-\d{2}-\d{2}/.test(m)) {
+          const d = new Date(m);
+          if (!Number.isNaN(d.getTime()))
+            return d.toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+        }
+        return m;
+      };
+      const targetFor = (type) =>
+        ({ Blogginnlegg: "blog", Blogg: "blog", Undervisning: "teaching", Arrangementer: "events", Sideinnhold: "content", Melding: "messages" })[type] || "";
+      const iconFor = (type) =>
+        ({ Blogginnlegg: "edit_note", Blogg: "edit_note", Undervisning: "school", Arrangementer: "event", Sideinnhold: "description", Melding: "mail" })[type] || "article";
 
-      const html = `
-            <div class="search-results-gallery">
-                ${results
-                  .map(
-                    (r) => `
-                    <div class="search-result" onclick="window.location.hash = '${r.type === "Blogg" ? "blog" : r.type === "Undervisning" ? "teaching" : r.type === "Arrangementer" ? "events" : ""}';">
-                        <div class="search-result-header">
-                            <span class="search-result-type-tag">${this.escapeHtml(r.type)}</span>
-                            ${r.meta ? `<span class="search-result-meta">${this.escapeHtml(r.meta)}</span>` : ""}
-                        </div>
-                        <div class="search-result-body">
-                            <div class="search-result-icon">
-                                <span class="material-symbols-outlined">${getIcon(r.type)}</span>
-                            </div>
-                            <div class="search-result-info">
-                                <div class="search-result-title">${this.escapeHtml(r.title)}</div>
-                                ${r.snippet ? `<div class="search-result-snippet">${this.escapeHtml(r.snippet)}</div>` : ""}
-                            </div>
-                        </div>
-                    </div>
-                `,
-                  )
-                  .join("")}
+      const rows = results
+        .map(
+          (r) => `
+                <tr class="dx-search-row" data-target="${targetFor(r.type)}" tabindex="0">
+                    <td class="dx-search-type"><span class="dx-search-badge"><span class="material-symbols-outlined" aria-hidden="true">${iconFor(r.type)}</span>${esc(r.type)}</span></td>
+                    <td class="dx-search-main">
+                        <div class="dx-search-title">${highlight(r.title)}</div>
+                        ${r.snippet ? `<div class="dx-search-snippet">${highlight(r.snippet)}</div>` : ""}
+                    </td>
+                    <td class="dx-search-meta">${esc(niceMeta(r))}</td>
+                </tr>`,
+        )
+        .join("");
+
+      const card = resultsEl.closest(".card");
+      if (card) card.classList.add("dx-search-card");
+      resultsEl.innerHTML = `
+            <div class="dx-search-head">
+                <div>
+                    <div class="dx-search-heading">Søkeresultater for «${esc(q)}»</div>
+                    <div class="dx-search-count">${results.length} treff</div>
+                </div>
+            </div>
+            <div class="dx-search-scroll">
+                <table class="dx-search-table">
+                    <thead><tr><th>Type</th><th>Treff</th><th>Sted / dato</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                </table>
             </div>
         `;
-
-      resultsEl.innerHTML = html;
+      const go = (tr) => {
+        const t = tr && tr.getAttribute("data-target");
+        if (!t) return;
+        if (t === "messages") { window.location.href = "/admin/admin-meldinger.html"; return; }
+        const link = document.querySelector('.sidebar .nav-link[data-section="' + t + '"]');
+        if (link) link.click(); else window.location.hash = t;
+      };
+      resultsEl.querySelectorAll(".dx-search-row").forEach((tr) => {
+        tr.addEventListener("click", () => go(tr));
+        tr.addEventListener("keydown", (e) => { if (e.key === "Enter") go(tr); });
+      });
     },
 
     collectTextEntries(obj, path = "") {
