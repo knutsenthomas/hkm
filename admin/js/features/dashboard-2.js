@@ -276,16 +276,16 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
       let accumulatedPct = 0;
       const donutSlices = [
         { pct: vippsPct, color: "#cc712b" },
-        { pct: stripePct, color: "#283c50" },
+        { pct: stripePct, color: "#e8b48a" },
         { pct: bankPct, color: "#9aa1ab" },
-        { pct: otherPct, color: "#17a34a" },
+        { pct: otherPct, color: "#8a4b1f" },
       ]
         .filter((s) => s.pct > 0)
         .map((s) => {
           const strokeDash = `${s.pct} ${100 - s.pct}`;
           const strokeOffset = 100 - accumulatedPct;
           accumulatedPct += s.pct;
-          return `<circle class="donut-segment" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="${s.color}" stroke-width="4" stroke-dasharray="${strokeDash}" stroke-dashoffset="${strokeOffset}"></circle>`;
+          return `<circle class="donut-segment" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="${s.color}" stroke-width="3" stroke-dasharray="${strokeDash}" stroke-dashoffset="${strokeOffset}"></circle>`;
         })
         .join("");
 
@@ -461,15 +461,15 @@ export function createDashboard2Methods({ firebaseService, adminUtils, showError
                     <div class="dx-card-body">
                         <div class="dx-donut-wrap">
                             <svg width="140" height="140" viewBox="0 0 42 42" class="donut" aria-hidden="true">
-                                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#eceef1" stroke-width="4"></circle>
+                                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#eceef1" stroke-width="3"></circle>
                                 ${donutSlices}
                             </svg>
-                            <div class="dx-donut-center"><strong>${donationCountPeriod}</span><span class="dx-list-meta">gaver</span></div>
+                            <div class="dx-donut-center"><strong>${donationCountPeriod}</strong><span class="dx-list-meta">${donationCountPeriod === 1 ? "gave" : "gaver"}</span></div>
                         </div>
                         ${methodRow("Vipps", vippsPct, "#cc712b")}
-                        ${methodRow("Kort (Stripe)", stripePct, "#283c50")}
+                        ${methodRow("Kort (Stripe)", stripePct, "#e8b48a")}
                         ${methodRow("Bank", bankPct, "#9aa1ab")}
-                        ${otherPct ? methodRow("Annet", otherPct, "#17a34a") : ""}
+                        ${otherPct ? methodRow("Annet", otherPct, "#8a4b1f") : ""}
                     </div>
                 </div></div>
             </div>

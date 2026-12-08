@@ -430,6 +430,12 @@ class MessagesManager {
     }
 
 
+    _dxcInitials(n) {
+        if (!n || n === 'Anonym' || n === 'Ukjent') return '';
+        const parts = String(n).trim().split(/\s+/);
+        return (parts.length >= 2 ? parts[0][0] + parts[1][0] : String(n).substring(0, 2)).toUpperCase();
+    }
+
     closeMobileThread() {
         this.activeThreadId = null;
         const container = document.getElementById('unified-inbox');
@@ -492,29 +498,23 @@ class MessagesManager {
         const chatData = this.visitorChats.find(c => c.id === chatId) || {};
 
         viewEl.innerHTML = `
-            <div class="view-header" style="display: flex; align-items: center;">
+            <div class="view-header dxc-head">
                 <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
                     <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
                 </button>
-                <div class="view-contact-info">
-                    <div class="thread-avatar">
-                        <span class="material-symbols-outlined">person</span>
-                    </div>
-                    <div>
-                        <div class="view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
-                        <div class="view-status">Aktiv nå</div>
-                    </div>
+                <span class="dxc-av dxc-av-lg">${this.escapeHtml(this._dxcInitials(chatData.visitorName) || '?')}</span>
+                <div class="dxc-head-txt">
+                    <div class="dxc-head-name view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
+                    <div class="dxc-head-sub dxc-head-tag">Nettsidechat</div>
                 </div>
-                <div class="view-actions">
-                    <button class="btn btn-outline btn-sm" onclick="window.messagesManager.copyChatId('${chatId}')">
-                        <span class="material-symbols-outlined">content_copy</span> Kopier ID
-                    </button>
+                <div class="view-actions dxc-head-actions">
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.copyChatId('${chatId}')" title="Kopier ID" aria-label="Kopier samtale-ID"><span class="material-symbols-outlined">content_copy</span></button>
                 </div>
             </div>
-            <div class="view-messages" id="inbox-messages-container">
+            <div class="view-messages dxc-scroll" id="inbox-messages-container">
                 <div class="loader"></div>
             </div>
-            <div class="view-reply">
+            <div class="view-reply dxc-chat-reply">
                 <div class="reply-box">
                     <div
                         id="inbox-reply-text"
@@ -597,20 +597,29 @@ class MessagesManager {
             return;
         }
 
-        container.innerHTML = messages.map(m => {
+        const chatData = this.visitorChats.find(c => c.id === this.activeThreadId) || {};
+        const visitorName = chatData.visitorName || 'Besøkende';
+        const groups = [];
+        messages.forEach(m => {
             const isAgent = m.sender === 'agent';
             const time = m.createdAt?.toDate?.() || new Date(m.createdAt || Date.now());
-            const body = m.html
-                ? this.sanitizeRichHtml(m.html)
-                : this.renderPlainMessage(m.text || '');
-            const attachments = this.renderMessageAttachments(m.attachments || []);
-            
+            const last = groups[groups.length - 1];
+            // Samme avsender innen 5 minutter havner i samme gruppe, som i malen
+            if (last && last.isAgent === isAgent && time - last.lastTime < 5 * 60000) { last.items.push(m); last.lastTime = time; }
+            else groups.push({ isAgent, time, lastTime: time, items: [m], name: isAgent ? (m.agentName || m.senderName || 'HKM') : visitorName });
+        });
+        container.innerHTML = '<div class="dxc-thread">' + groups.map(g => {
+            const bubbles = g.items.map(m => {
+                const body = m.html ? this.sanitizeRichHtml(m.html) : this.renderPlainMessage(m.text || '');
+                return `<div class="dxc-bubble msg-bubble ${g.isAgent ? 'agent' : 'visitor'}">${body}${this.renderMessageAttachments(m.attachments || [])}</div>`;
+            }).join('');
+            const initials = g.isAgent ? 'HK' : (this._dxcInitials(visitorName) || '?');
             return `
-                <div class="msg-group">
-                    <div class="msg-bubble ${isAgent ? 'agent' : 'visitor'}">${body}${attachments}<div class="msg-time">${time.toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' })}</div></div>
-                </div>
-            `;
-        }).join('');
+                <div class="dxc-group msg-group${g.isAgent ? ' is-own' : ''}">
+                    <div class="dxc-meta"><span class="dxc-av${g.isAgent ? ' is-own' : ''}">${this.escapeHtml(initials)}</span><span class="dxc-name">${this.escapeHtml(g.name)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${g.time.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</span></div>
+                    <div class="dxc-bubbles">${bubbles}</div>
+                </div>`;
+        }).join('') + '</div>';
 
         container.scrollTop = container.scrollHeight;
     }
@@ -855,98 +864,50 @@ class MessagesManager {
         };
         const initials = getInitials(msg.name || '');
 
-        // Render replies thread if any replies exist
-        let repliesHtml = '';
-        if (Array.isArray(msg.replies) && msg.replies.length > 0) {
-            repliesHtml = `
-                <div class="email-thread-replies" style="margin: 24px 0; border-top: 1px dashed #cbd5e1; padding-top: 24px; display: flex; flex-direction: column; gap: 16px;">
-                    <div class="email-replies-header" style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; background: transparent;">
-                        <span class="material-symbols-outlined" style="font-size: 16px; color: #16a34a;">check_circle</span>
-                        Sendte svar (${msg.replies.length})
-                    </div>
-                    ${msg.replies.map(reply => {
-                        const replyDate = reply.sentAt ? (new Date(reply.sentAt)).toLocaleString('no-NO') : 'Nylig';
-                        const replySender = reply.fromName || reply.sentByEmail || 'His Kingdom Ministry';
-                        const replyText = reply.html || (reply.text ? this.escapeHtml(reply.text).replace(/\n/g, '<br>') : '');
-                        
-                        return `
-                            <div class="sent-reply-card">
-                                <div class="sent-reply-card-header">
-                                    <div style="display: flex; align-items: center; gap: 10px;">
-                                        <div class="sent-reply-avatar">
-                                            HK
-                                        </div>
-                                        <div>
-                                            <div class="sent-reply-sender-name">${this.escapeHtml(replySender)}</div>
-                                            <div class="sent-reply-to">Til: ${this.escapeHtml(reply.to || msg.email || '')}</div>
-                                        </div>
-                                    </div>
-                                    <div class="sent-reply-date">${replyDate}</div>
-                                </div>
-                                <div class="sent-reply-text">${replyText}</div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
-        }
+        // Duralux-chat: avsender til venstre, våre svar til høyre, svarfelt nederst
+        const fmtTime = (d) => d ? d.toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const senderName = msg.name || msg.email || 'Ukjent avsender';
+        const repliesHtml = (Array.isArray(msg.replies) ? msg.replies : []).map(reply => {
+            const rd = reply.sentAt ? new Date(reply.sentAt) : null;
+            const replySender = reply.fromName || reply.sentByEmail || 'His Kingdom Ministry';
+            const replyText = reply.html ? this.sanitizeRichHtml(reply.html) : (reply.text ? this.escapeHtml(reply.text).replace(/\n/g, '<br>') : '');
+            return `
+                <div class="dxc-group is-own">
+                    <div class="dxc-meta"><span class="dxc-av is-own">HK</span><span class="dxc-name">${this.escapeHtml(replySender)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${this.escapeHtml(fmtTime(rd) || 'Nylig')}</span></div>
+                    <div class="dxc-bubbles"><div class="dxc-bubble">${replyText}</div></div>
+                </div>`;
+        }).join('');
 
         viewEl.innerHTML = `
-            <div class="view-header" style="padding: 18px 28px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; margin-right: 12px;">
-                    <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
-                        <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
-                    </button>
-                    <h1 class="email-subject-title" style="font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(msg.subject || '(Uten emne)')}</h1>
+            <div class="view-header dxc-head">
+                <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
+                </button>
+                <span class="dxc-av dxc-av-lg">${this.escapeHtml(initials || '?')}</span>
+                <div class="dxc-head-txt">
+                    <div class="dxc-head-name">${this.escapeHtml(senderName)}</div>
+                    <div class="dxc-head-sub"><span class="email-subject-title">${this.escapeHtml(msg.subject || '(Uten emne)')}</span></div>
                 </div>
-                <div class="view-actions dx-mail-actions" style="display:flex; gap:8px; flex-shrink: 0;">
-                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar">
-                        <span class="material-symbols-outlined">reply</span>
-                    </button>
-                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend">
-                        <span class="material-symbols-outlined">forward</span>
-                    </button>
-                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" aria-label="Slett">
-                        <span class="material-symbols-outlined">delete</span>
-                    </button>
+                <div class="view-actions dx-mail-actions dxc-head-actions">
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">reply</span></button>
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
                 </div>
             </div>
-            
-            <div class="threads-scroll" style="flex: 1; padding: 28px; overflow-y: auto; display: flex; flex-direction: column;">
-                <div class="email-view-container" style="width: 100%; max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; flex: 1;">
-                    
-                    <!-- Sender Row -->
-                    <div class="email-sender-row" style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px;">
-                        <div class="email-sender-main" style="display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1;">
-                            <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #d17d39, #b95d20); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(209, 125, 57, 0.25); flex-shrink: 0;">
-                                ${initials || '?'}
-                            </div>
-                            <div style="min-width: 0;">
-                                <div class="email-sender-name" style="font-size: 15px; font-weight: 700; line-height: 1.2;">${this.escapeHtml(msg.name || msg.email || 'Ukjent avsender')}</div>
-                                <div class="email-sender-email" style="font-size: 13px; font-weight: 500; margin-top: 2px;">${this.escapeHtml(msg.email || '')}</div>
-                            </div>
-                        </div>
-                        <div class="email-sender-date-col" style="display: flex; align-items: center; font-size: 13px; font-weight: 500; white-space: nowrap; flex-shrink: 0; margin-left: 16px;">
-                            <span>${date}</span>
-                        </div>
+            <div class="threads-scroll dxc-scroll">
+                <div class="email-view-container dxc-thread">
+                    <div class="dxc-group">
+                        <div class="dxc-meta"><span class="dxc-av">${this.escapeHtml(initials || '?')}</span><span class="dxc-name">${this.escapeHtml(senderName)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${this.escapeHtml(date)}</span></div>
+                        ${msg.email ? `<div class="dxc-mail email-sender-email">${this.escapeHtml(msg.email)}</div>` : ''}
+                        <div class="dxc-bubbles"><div class="dxc-bubble email-body">${this.escapeHtml(msg.message || '')}</div></div>
                     </div>
-
-                    <!-- Email Body -->
-                    <div class="email-body" style="font-size: 15px; line-height: 1.65; white-space: pre-wrap; margin: 0; padding: 0; border: none;">${this.escapeHtml(msg.message || '')}</div>
-                    
-                    <!-- Sent Replies Thread -->
                     ${repliesHtml}
-
-                    <!-- 2 Action Buttons: Svar & Videresend -->
-                    <div class="thread-action-buttons" style="display: flex; gap: 12px; margin-top: 28px; padding-top: 20px;">
-                        <button type="button" class="btn btn-outline thread-reply-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" style="padding: 10px 24px; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-                            <span class="material-symbols-outlined" style="font-size: 20px; color: #d17d39;">reply</span> Svar
-                        </button>
-                        <button type="button" class="btn btn-outline thread-forward-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" style="padding: 10px 24px; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-                            <span class="material-symbols-outlined" style="font-size: 20px; color: #64748b;">forward</span> Videresend
-                        </button>
-                    </div>
                 </div>
+            </div>
+            <div class="view-reply dxc-composer">
+                <button type="button" class="dxc-tool" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                <button type="button" class="dxc-input" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')">Skriv et svar til ${this.escapeHtml(msg.name || 'avsenderen')} …</button>
+                <button type="button" class="dxc-send" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">send</span></button>
             </div>
         `;
     }
