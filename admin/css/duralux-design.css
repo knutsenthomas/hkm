@@ -1344,3 +1344,4 @@ html[data-theme="dark"] body .dx-mail-actions .dx-icon-btn { background: transpa
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #unified-inbox > .inbox-folders > button, html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #unified-inbox > .inbox-folders .compose-btn { width: 44px !important; height: 44px !important; padding: 0 !important; font-size: 0 !important; gap: 0 !important; margin: 0 auto 16px !important; border-radius: 50% !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #unified-inbox > .inbox-folders > button .material-symbols-outlined { font-size: 18px !important; }
 }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body #unified-inbox { width: auto !important; }
