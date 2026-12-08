@@ -759,3 +759,9 @@ html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-p
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > .btn-outline > span:not(.material-symbols-outlined):not(.svg-icon-name) { display: none !important; }
   html:not(#_dx):not(#_dx2):not(#_dx3)[data-workspace-design="unified"] body .dx-table-top #contacts-tools > #add-contact-btn { padding: 0 16px !important; gap: 8px !important; }
 }
+/* Smal skjerm: toppfeltet i Kommunikasjon vokser når fanene går på egen linje, så de ikke ligger over innholdet */
+@media (max-width: 1024px) {
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.crm-body .crm-main > .main-header,
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.crm-body .crm-main > .main-header .section-header,
+  html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body.crm-body .crm-main > .main-header .section-header-content { height: auto !important; min-height: 63px !important; max-height: none !important; }
+}
