@@ -27,6 +27,7 @@
     function pageTitle(header) {
         // Kommunikasjon-sidene har faner i toppfeltet: bruk den aktive fanen.
         var tab = header.querySelector('.comm-header-tabs a.active, .comm-header-tabs [aria-current="page"]');
+        if (/admin-segmenter/.test(location.pathname)) return { title: 'Segmenter', group: 'Kommunikasjon' };
         if (tab) return { title: text(tab).replace(/\s*\d+$/, ''), group: 'Kommunikasjon' };
         // Min side: toppfeltets tittel oppdateres bare ved klikk, så bruk den aktive menylenken.
         if (document.body.classList.contains('minside-body')) {
