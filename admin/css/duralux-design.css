@@ -1359,3 +1359,7 @@ html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"]
 @media (max-width: 1299px) {
   html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4)[data-workspace-design="unified"] body .push-dashboard-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* ---------- Bunnmeny på mobil: aktiv knapp rommer hele teksten ---------- */
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4) body .mobile-bottom-nav .mobile-nav-item { padding: 6px 10px !important; min-width: 68px !important; height: auto !important; gap: 3px !important; border-radius: 12px !important; box-sizing: border-box !important; transform: none !important; justify-content: center !important; }
+html:not(#_dx):not(#_dx2):not(#_dx3):not(#_dx4) body .mobile-bottom-nav .mobile-nav-item > span { margin: 0 !important; line-height: 1.2 !important; transform: none !important; }
