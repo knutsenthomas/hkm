@@ -149,6 +149,7 @@ class MessagesManager {
                 document.body.classList.remove('mobile-menu-open');
                 if (this.activeFilter === 'push') {
                     unifiedContainer.classList.add('push-active');
+                    if (this._dxDesk && this._dxDesk.matches) { unifiedContainer.classList.remove('dx-mode-chat'); unifiedContainer.classList.add('dx-mode-mail'); }
                     this.initPushDashboard();
                 } else {
                     unifiedContainer.classList.remove('push-active');
