@@ -2079,4 +2079,6 @@ html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-c
   html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-compose { padding: 0; place-items: end stretch; }
   html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-compose-card { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; }
   html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-compose-field { grid-template-columns: 1fr; gap: 6px; }
+  html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-compose-foot > button { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
 }
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .mobile-compose-fab { display: none !important; }
