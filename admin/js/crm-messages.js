@@ -131,6 +131,7 @@ class MessagesManager {
                 folders.forEach(f => f.classList.remove('active'));
                 folder.classList.add('active');
                 this.activeFilter = folder.dataset.filter;
+                this._dxSyncMenu();
                 this.mailPage = 0;
                 this.selectedThreads.clear();
                 if (unifiedContainer) unifiedContainer.classList.remove('dxm-reading');
@@ -157,6 +158,7 @@ class MessagesManager {
         });
 
         this._setupDuraluxInbox();
+        this._setupInboxMenuLinks();
 
         // Thread List Delegation
         const listEl = document.getElementById('inbox-threads-list');
@@ -543,6 +545,37 @@ class MessagesManager {
         const days = Math.floor(h / 24);
         if (days < 7) return `${days} d siden`;
         return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' });
+    }
+
+    // Menyen har Innboks › E-post / Chat / Push-varslinger. Hold lenken og adressen (?vis=) i takt med valgt mappe.
+    _dxViewOf(filter) { return filter === 'chat' ? 'chat' : (filter === 'push' ? 'push' : 'mail'); }
+    _dxSyncMenu() {
+        const view = this._dxViewOf(this.activeFilter);
+        document.querySelectorAll('.sidebar-nav a[data-inbox-view]').forEach(a => a.classList.toggle('active', a.dataset.inboxView === view));
+        try {
+            const url = new URL(window.location.href);
+            if (view === 'mail') url.searchParams.delete('vis'); else url.searchParams.set('vis', view);
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (e) { /* ignorer */ }
+    }
+    _setupInboxMenuLinks() {
+        const FOLDER = { mail: 'all', chat: 'chat', push: 'push' };
+        if (!this._dxMenuBound) {
+            this._dxMenuBound = true;
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest && e.target.closest('.sidebar-nav a[data-inbox-view]');
+                if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                const f = document.querySelector(`.folder-item[data-filter="${FOLDER[a.dataset.inboxView]}"]`);
+                if (!f) return;
+                e.preventDefault();
+                f.click();
+            }, true);
+        }
+        const vis = new URLSearchParams(window.location.search).get('vis');
+        if (vis && FOLDER[vis] && FOLDER[vis] !== 'all') {
+            const f = document.querySelector(`.folder-item[data-filter="${FOLDER[vis]}"]`);
+            if (f) f.click();
+        }
     }
 
     _setupDuraluxInbox() {
