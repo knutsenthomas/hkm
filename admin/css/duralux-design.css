@@ -2020,3 +2020,8 @@ html:not(#_tk):not(#_tk2):not(#_tk3):not(#_tk4):not(#_tk5):not(#_tk6):not(#_tk7)
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-folders { display: none !important; }
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-push-dashboard { grid-column: 1 / -1 !important; }
 }
+/* Mobil og nettbrett (≤1024): PC-verktøylinjene for innboksen skjules; mobilens egen søkelinje og liste brukes. */
+@media (max-width: 1024px) {
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox :is(.dxm-side-head, .dxc-list-head, .dxm-toolbar, .dxm-read-bar) { display: none !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox:not(.dx-mobile-chat) #dxc-sort { display: none !important; }
+}
