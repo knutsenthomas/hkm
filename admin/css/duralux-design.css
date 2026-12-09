@@ -2016,12 +2016,16 @@ html:not(#_tk):not(#_tk2):not(#_tk3):not(#_tk4):not(#_tk5):not(#_tk6):not(#_tk7)
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="chat"],
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="email"],
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="push"] { display: none !important; }
-  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active { grid-template-columns: minmax(0, 1fr) !important; }
-  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-folders { display: none !important; }
-  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-push-dashboard { grid-column: 1 / -1 !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active.push-active.push-active { grid-template-columns: minmax(0, 1fr) !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active.push-active.push-active .inbox-folders { display: none !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active.push-active.push-active .inbox-push-dashboard { grid-column: 1 / -1 !important; }
 }
 /* Mobil og nettbrett (≤1024): PC-verktøylinjene for innboksen skjules; mobilens egen søkelinje og liste brukes. */
 @media (max-width: 1024px) {
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox :is(.dxm-side-head, .dxc-list-head, .dxm-toolbar, .dxm-read-bar) { display: none !important; }
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox:not(.dx-mobile-chat) #dxc-sort { display: none !important; }
 }
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .thread-channel-icon { background: var(--dx-surface) !important; color: var(--dx-accent-text) !important; box-shadow: 0 0 0 2px var(--dx-surface) !important; }
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .thread-channel-icon :is(.material-symbols-outlined, svg) { color: inherit !important; stroke: currentColor !important; }
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active.push-active.push-active .inbox-folders { display: none !important; }
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active.push-active.push-active .inbox-push-dashboard { width: 100% !important; max-width: none !important; }
