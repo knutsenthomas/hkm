@@ -558,6 +558,7 @@ class MessagesManager {
             if (view === 'mail') url.searchParams.delete('vis'); else url.searchParams.set('vis', view);
             history.replaceState(history.state, '', url.pathname + url.search + url.hash);
         } catch (e) { /* ignorer */ }
+        if (window.hkmCommPageTitle) window.hkmCommPageTitle();
     }
     _setupInboxMenuLinks() {
         const FOLDER = { mail: 'all', chat: 'chat', push: 'push' };
@@ -1860,31 +1861,201 @@ class MessagesManager {
         if (status) status.textContent = '';
     }
 
+    // ---- Mottakerforslag (kontakter + brukere) ----
+    async _loadRecipients() {
+        if (this._recipients) return this._recipients;
+        const db = window.firebaseService?.db;
+        const map = new Map();
+        const add = (name, email, uid) => {
+            const e = String(email || '').trim().toLowerCase();
+            if (!e || !e.includes('@')) return;
+            const prev = map.get(e) || {};
+            map.set(e, { email: e, name: prev.name || String(name || '').trim(), uid: prev.uid || uid || '' });
+        };
+        try {
+            const [contacts, users] = await Promise.all([
+                db.collection('contacts').get().catch(() => null),
+                db.collection('users').get().catch(() => null)
+            ]);
+            if (contacts) contacts.forEach(d => { const c = d.data() || {}; add(c.displayName || [c.firstName, c.lastName].filter(Boolean).join(' '), c.email); });
+            if (users) users.forEach(d => { const u = d.data() || {}; add(u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' '), u.email, d.id); });
+        } catch (e) { console.warn('[inbox] mottakere', e); }
+        this._recipients = Array.from(map.values()).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'no'));
+        return this._recipients;
+    }
+
+    _matchRecipients(list, q, limit = 8) {
+        const s = String(q || '').trim().toLowerCase();
+        if (!s) return [];
+        return list.filter(r => (r.name || '').toLowerCase().includes(s) || r.email.includes(s)).slice(0, limit);
+    }
+
+    // Kobler et tekstfelt til en forslagsliste. onPick(r) kalles når et forslag velges.
+    _attachSuggest(input, getList, onPick) {
+        if (!input || input.__dxSuggest) return;
+        input.__dxSuggest = true;
+        const box = document.createElement('div');
+        box.className = 'dx-suggest';
+        box.hidden = true;
+        input.insertAdjacentElement('afterend', box);
+        let items = [], idx = -1;
+        const close = () => { box.hidden = true; idx = -1; };
+        const paint = () => {
+            box.innerHTML = items.map((r, i) => `<button type="button" class="dx-suggest-item${i === idx ? ' is-active' : ''}" data-i="${i}">
+                <span class="dx-suggest-av" style="background:${this._dxcColor(r.name || r.email)}">${this.escapeHtml(((r.name || r.email).trim()[0] || '?').toUpperCase())}</span>
+                <span class="dx-suggest-text"><strong>${this.escapeHtml(r.name || r.email)}</strong>${r.name ? `<small>${this.escapeHtml(r.email)}</small>` : ''}</span>
+            </button>`).join('');
+            box.hidden = !items.length;
+        };
+        const pick = (r) => { close(); onPick(r); };
+        input.setAttribute('autocomplete', 'off');
+        input.addEventListener('input', async () => {
+            const list = await getList();
+            items = this._matchRecipients(list, input.value);
+            idx = items.length ? 0 : -1;
+            paint();
+        });
+        input.addEventListener('keydown', (e) => {
+            if (box.hidden) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(items.length - 1, idx + 1); paint(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(0, idx - 1); paint(); }
+            else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); pick(items[idx]); }
+            else if (e.key === 'Escape') close();
+        });
+        box.addEventListener('mousedown', (e) => {
+            const b = e.target.closest('.dx-suggest-item');
+            if (!b) return;
+            e.preventDefault();
+            pick(items[Number(b.dataset.i)]);
+        });
+        input.addEventListener('blur', () => setTimeout(close, 120));
+    }
+
+    openComposeModal() {
+        let wrap = document.getElementById('dx-compose');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'dx-compose';
+            wrap.className = 'dx-compose';
+            wrap.innerHTML = `
+                <div class="dx-compose-backdrop" data-close></div>
+                <form class="dx-compose-card" novalidate>
+                    <div class="dx-compose-head"><h3>Ny e-post</h3><button type="button" class="dxc-round-btn" data-close title="Lukk" aria-label="Lukk"><span class="material-symbols-outlined">close</span></button></div>
+                    <div class="dx-compose-body">
+                        <label class="dx-compose-field"><span>Til</span><div class="dx-suggest-wrap"><input type="text" id="dx-compose-to" placeholder="Skriv navn eller e-post"></div></label>
+                        <label class="dx-compose-field"><span>Emne</span><input type="text" id="dx-compose-subject"></label>
+                        <label class="dx-compose-field"><span>Fra</span><select id="dx-compose-from"><option value="post">His Kingdom Ministry</option><option value="admin">Meg (${this.escapeHtml(this.currentAdminEmail || 'admin')})</option></select></label>
+                        <textarea id="dx-compose-text" rows="10" placeholder="Skriv meldingen din her …"></textarea>
+                        <p class="dx-compose-status" id="dx-compose-status" role="status"></p>
+                    </div>
+                    <div class="dx-compose-foot"><button type="button" class="dxt-btn-ghost" data-close>Avbryt</button><button type="submit" class="dxt-btn-primary">Send</button></div>
+                </form>`;
+            document.body.appendChild(wrap);
+            wrap.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) this.closeComposeModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) this.closeComposeModal(); });
+            const to = wrap.querySelector('#dx-compose-to');
+            this._attachSuggest(to, () => this._loadRecipients(), (r) => { to.value = r.email; wrap.querySelector('#dx-compose-subject').focus(); });
+            wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.sendComposedEmail(); });
+        }
+        wrap.hidden = false;
+        document.body.classList.add('dx-compose-open');
+        wrap.querySelector('#dx-compose-status').textContent = '';
+        this._loadRecipients();
+        setTimeout(() => wrap.querySelector('#dx-compose-to').focus(), 30);
+    }
+
+    closeComposeModal() {
+        const wrap = document.getElementById('dx-compose');
+        if (wrap) wrap.hidden = true;
+        document.body.classList.remove('dx-compose-open');
+    }
+
+    async sendComposedEmail() {
+        const wrap = document.getElementById('dx-compose');
+        if (!wrap || this._composeSending) return;
+        const to = wrap.querySelector('#dx-compose-to').value.trim();
+        const subject = wrap.querySelector('#dx-compose-subject').value.trim();
+        const text = wrap.querySelector('#dx-compose-text').value.trim();
+        const fromMode = wrap.querySelector('#dx-compose-from').value;
+        const status = wrap.querySelector('#dx-compose-status');
+        if (!to || !subject || !text) { status.dataset.state = 'error'; status.textContent = 'Fyll ut mottaker, emne og melding.'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { status.dataset.state = 'error'; status.textContent = 'Skriv en gyldig e-postadresse, eller velg et forslag.'; return; }
+        this._composeSending = true;
+        const btn = wrap.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        status.dataset.state = 'info';
+        status.textContent = 'Sender …';
+        try {
+            const user = window.firebaseService?.auth?.currentUser;
+            const idToken = user ? await user.getIdToken(true) : '';
+            const html = this.escapeHtml(text).replace(/\n/g, '<br>');
+            const response = await fetch('https://us-central1-his-kingdom-ministry.cloudfunctions.net/sendInboxEmail', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                body: JSON.stringify({ to, subject, text, html, attachments: [], fromMode,
+                    fromName: fromMode === 'admin' ? (this.currentAdminEmail || 'HKM Team') : 'His Kingdom Ministry' })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.error || `Serverfeil (HTTP ${response.status}).`);
+            status.dataset.state = 'ok';
+            status.textContent = 'E-post sendt.';
+            wrap.querySelector('form').reset();
+            setTimeout(() => this.closeComposeModal(), 900);
+        } catch (err) {
+            status.dataset.state = 'error';
+            status.textContent = 'Kunne ikke sende: ' + (err.message || 'ukjent feil');
+        } finally {
+            this._composeSending = false;
+            btn.disabled = false;
+        }
+    }
+
+    // Velg mottakere for push: skriv navn eller e-post og velg fra forslagene. Valgte vises som brikker.
     async renderUserSelection(containerId) {
         const container = document.getElementById(containerId);
         if (!container) return;
         container.innerHTML = '<div class="loader"></div>';
-
+        let users = [];
         try {
             const snap = await window.firebaseService.db.collection('users').get();
-            if (snap.empty) {
-                container.innerHTML = '<p>Ingen brukere funnet.</p>';
-                return;
-            }
-
-            container.innerHTML = snap.docs.map(doc => {
-                const data = doc.data();
-                return `
-                    <div style="display:flex; align-items:center; gap:10px; padding: 5px 0;">
-                        <input type="checkbox" class="inbox-user-select" value="${doc.id}">
-                        <span style="font-size: 13px;">${this.escapeHtml(data.displayName || data.email || doc.id)}</span>
-                    </div>
-                `;
-            }).join('');
+            users = snap.docs.map(doc => {
+                const d = doc.data() || {};
+                return { uid: doc.id, email: String(d.email || '').toLowerCase(), name: d.displayName || [d.firstName, d.lastName].filter(Boolean).join(' ') || '' };
+            });
         } catch (err) {
             console.error("Error loading users:", err);
             container.innerHTML = '<p>Feil ved lasting av brukere.</p>';
+            return;
         }
+        if (!users.length) { container.innerHTML = '<p>Ingen brukere funnet.</p>'; return; }
+        container.classList.add('dx-pick');
+        container.innerHTML = `
+            <div class="dx-pick-chips"></div>
+            <div class="dx-suggest-wrap"><input type="text" class="dx-pick-input" placeholder="Skriv navn eller e-post"></div>
+            <div class="dx-pick-boxes" hidden>${users.map(u => `<input type="checkbox" class="inbox-user-select user-select-checkbox" value="${this.escapeHtml(u.uid)}">`).join('')}</div>`;
+        const chips = container.querySelector('.dx-pick-chips');
+        const input = container.querySelector('.dx-pick-input');
+        const box = (uid) => Array.from(container.querySelectorAll('.dx-pick-boxes input')).find(i => i.value === uid);
+        const paint = () => {
+            const chosen = users.filter(u => box(u.uid)?.checked);
+            chips.innerHTML = chosen.map(u => `<span class="dx-chip">${this.escapeHtml(u.name || u.email || u.uid)}<button type="button" data-uid="${this.escapeHtml(u.uid)}" aria-label="Fjern">×</button></span>`).join('');
+        };
+        chips.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-uid]');
+            if (!b) return;
+            const cb = box(b.dataset.uid);
+            if (cb) cb.checked = false;
+            paint();
+        });
+        const available = async () => users.filter(u => !box(u.uid)?.checked).map(u => ({ ...u, email: u.email || u.uid }));
+        this._attachSuggest(input, available, (r) => {
+            const cb = box(r.uid);
+            if (cb) cb.checked = true;
+            input.value = '';
+            paint();
+            input.focus();
+        });
+        paint();
     }
 
     async handlePushSubmit(e) {
