@@ -262,7 +262,7 @@
     <script>(function(){var p=location.pathname,s=new URLSearchParams(location.search).get('section');if(/admin-meldinger|admin-kommunikasjon|admin-segmenter/.test(p)||(/admin-nyhetsbrev/.test(p)&&s==='newsletter'&&!new URLSearchParams(location.search).has('draftId')))document.documentElement.classList.add('comm-page');})();</script>
     <link rel="stylesheet" href="css/comm.css?v=20261118_10">
     <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
-    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261209_11">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261209_12">
     <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
     <script src="/admin/js/pergament-layout.js?v=20261208_26" async></script>
     <script src="/admin/js/dx-trends.js?v=20261209_1" async></script>
@@ -552,6 +552,10 @@
                                     <span class="material-symbols-outlined">search</span>
                                     <input type="text" id="inbox-search" placeholder="Søk i meldinger...">
                                 </div>
+                                <select id="dxm-mobile-filter" class="dxc-folder-select" aria-label="Vis">
+                                    <option value="all">Alle</option>
+                                    <option value="unread">Uleste</option>
+                                </select>
                                 <select id="dxc-sort" class="dxc-folder-select" aria-label="Sorter">
                                     <option value="new">Nyeste</option>
                                     <option value="old">Eldste</option>

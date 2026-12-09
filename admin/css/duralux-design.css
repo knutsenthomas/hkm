@@ -2095,3 +2095,8 @@ html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7)
 }
 /* Mobil: menyknappen i søkelinjen dobler hamburgermenyen i toppfeltet, så den skjules. */
 html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .threads-search-row .mobile-menu-btn { display: none !important; }
+/* Mobil/nettbrett: Alle/Uleste-valg ved søkefeltet (erstatter mappelisten). Skjult på PC. */
+html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox #dxm-mobile-filter { display: none !important; }
+@media (max-width: 1024px) {
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox #dxm-mobile-filter:not([hidden]) { display: block !important; -webkit-appearance: none !important; appearance: none !important; flex: 0 0 auto; width: auto !important; min-width: 0 !important; height: 40px !important; padding: 0 30px 0 14px !important; margin: 0 !important; border: 1px solid var(--dx-border) !important; border-radius: 8px !important; box-shadow: none !important; background: var(--dx-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 10px !important; color: var(--dx-text) !important; font: 600 13px/38px var(--dx-font) !important; cursor: pointer; outline: 0 !important; }
+}

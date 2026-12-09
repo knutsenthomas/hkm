@@ -559,6 +559,12 @@ class MessagesManager {
             history.replaceState(history.state, '', url.pathname + url.search + url.hash);
         } catch (e) { /* ignorer */ }
         if (window.hkmCommPageTitle) window.hkmCommPageTitle();
+        const mf = document.getElementById('dxm-mobile-filter');
+        if (mf) {
+            const mailFolder = this.activeFilter === 'all' || this.activeFilter === 'unread';
+            mf.hidden = !mailFolder;
+            if (mailFolder) mf.value = this.activeFilter;
+        }
     }
     _setupInboxMenuLinks() {
         const FOLDER = { mail: 'all', chat: 'chat', push: 'push' };
@@ -572,6 +578,11 @@ class MessagesManager {
                 e.preventDefault();
                 f.click();
             }, true);
+        }
+        const mf = document.getElementById('dxm-mobile-filter');
+        if (mf && !mf.__bound) {
+            mf.__bound = true;
+            mf.addEventListener('change', () => document.querySelector(`.folder-item[data-filter="${mf.value}"]`)?.click());
         }
         const vis = new URLSearchParams(window.location.search).get('vis');
         if (vis && FOLDER[vis] && FOLDER[vis] !== 'all') {
