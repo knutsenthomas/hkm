@@ -150,6 +150,21 @@ function contactsToolbar() {
     if (acts.children.length) row.append(acts);
 }
 
+function pageTitle(active) {
+    if (active === 'inbox') {
+        const v = new URLSearchParams(location.search).get('vis');
+        return v === 'chat' ? 'Chat' : (v === 'push' ? 'Push-varslinger' : 'E-post');
+    }
+    if (active === 'contacts') return location.pathname.toLowerCase().includes('admin-segmenter') ? 'Segmenter' : 'Kontakter';
+    if (active === 'newsletter') return 'Nyhetsbrev';
+    return 'Kommunikasjon';
+}
+window.hkmCommPageTitle = () => {
+    const t = document.querySelector('#dashboard-main-header .section-title');
+    const a = currentTab();
+    if (t && a) t.textContent = pageTitle(a);
+};
+
 function mount() {
     const active = currentTab();
     document.documentElement.classList.toggle('comm-page', !!active);
@@ -159,7 +174,8 @@ function mount() {
     if (active === 'newsletter') newsletterToolbar();
     if (active === 'contacts') contactsToolbar();
     const title = document.querySelector('#dashboard-main-header .section-title');
-    if (title) title.textContent = 'Kommunikasjon';
+    // Samme struktur som på PC: menyen velger siden, og tittelen sier hvilken side du er på.
+    if (title) title.textContent = pageTitle(active);
     syncBadge();
 }
 
