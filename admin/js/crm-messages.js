@@ -550,6 +550,8 @@ class MessagesManager {
         const rerender = () => this.renderThreadList(this._lastThreads || this.unifiedThreads);
         if (this._dxDesk.addEventListener) this._dxDesk.addEventListener('change', rerender);
         this.mailPage = 0;
+        const box = document.getElementById('unified-inbox');
+        if (box && this._dxDesk.matches) box.classList.add(this.activeFilter === 'chat' ? 'dx-mode-chat' : 'dx-mode-mail');
         const viewEl = document.getElementById('inbox-thread-view');
         if (viewEl) this._emptyViewHtml = viewEl.innerHTML;
         const byId = (id) => document.getElementById(id);
