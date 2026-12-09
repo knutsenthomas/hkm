@@ -2009,3 +2009,14 @@ html:not(#_tk):not(#_tk2):not(#_tk3):not(#_tk4):not(#_tk5):not(#_tk6):not(#_tk7)
   html:not(#_tk):not(#_tk2):not(#_tk3):not(#_tk4):not(#_tk5):not(#_tk6):not(#_tk7) body .dxn-row { grid-template-columns: minmax(0, 1fr) auto; }
   html:not(#_tk):not(#_tk2):not(#_tk3):not(#_tk4):not(#_tk5):not(#_tk6):not(#_tk7) body .dxn-row .dxn-card-date { display: none; }
 }
+
+/* Innboks: E-post, Chat og Push-varslinger velges i hovedmenyen. På PC viser mappelisten bare Innboks og Uleste,
+   og push-visningen fyller hele bredden uten e-postpanelet. */
+@media (min-width: 1025px) {
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="chat"],
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="email"],
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .folder-item[data-filter="push"] { display: none !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active { grid-template-columns: minmax(0, 1fr) !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-folders { display: none !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .inbox-push-dashboard { grid-column: 1 / -1 !important; }
+}
