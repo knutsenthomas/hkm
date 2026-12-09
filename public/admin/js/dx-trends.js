@@ -176,7 +176,7 @@
 
     /* ---------- Hvor kortene står ---------- */
     var PLACES = [
-        { src: 'todo', find: function () { var r = document.getElementById('todo-app-root'); return r && document.getElementById('todo-section') && document.getElementById('todo-section').classList.contains('active') ? { parent: r.parentElement, before: r } : null; } },
+        { src: 'todo', find: function () { var r = document.querySelector('#todo-app-root .dxt-trend-slot'); return r && document.getElementById('todo-section') && document.getElementById('todo-section').classList.contains('active') ? { parent: r, before: r.firstChild } : null; } },
         { src: 'gifts', find: function () { var p = document.getElementById('cause-tab-content-dashboard'); return p && p.offsetParent ? { parent: p, before: p.firstElementChild } : null; } },
         { src: 'courses', find: function () { var p = document.getElementById('courses-tab-view'); return p && p.offsetParent ? { parent: p, before: p.firstElementChild } : null; } },
         { src: 'contacts', find: function () { var g = document.querySelector('.crm-content .contacts-grid'); return g && g.offsetParent ? { parent: g.parentElement, before: g } : null; } },
