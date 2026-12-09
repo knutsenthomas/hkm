@@ -2106,3 +2106,7 @@ html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7)
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .inbox-folders,
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .inbox-drawer-backdrop { display: none !important; }
 }
+@media (min-width: 769px) and (max-width: 1024px) {
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .inbox-threads { width: 42% !important; min-width: 360px !important; flex: 0 0 auto !important; }
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .threads-search { flex: 1 1 auto !important; min-width: 0 !important; }
+}
