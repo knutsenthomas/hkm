@@ -9342,132 +9342,93 @@ class MinSideManager {
             return tmp.textContent || tmp.innerText || '';
         };
 
+        // Bygget etter Duralux-malens notat-app: kategorier til venstre, verktøylinje og notatkort i rutenett
+        const esc = (v) => this._escapeHtml(v || '');
+        const PAL = ['#cc712b', '#6b7a3a', '#5b6470', '#9a4a2e', '#b5893a', '#8a4b1f'];
+        const colorOf = (name) => { let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return name ? PAL[h % PAL.length] : 'var(--dx-border-2)'; };
+        const ICONS = { leseplan: 'menu_book', kurs: 'school', 'bønn': 'volunteer_activism', personlig: 'person', refleksjon: 'lightbulb' };
+        const iconOf = (name) => ICONS[String(name || '').toLowerCase()] || 'label';
+        const noteDate = (n) => { const d = n.createdAt?.toDate ? n.createdAt.toDate() : null; return d ? d.toLocaleDateString(tx('nb-NO', 'en-GB', 'es-ES'), { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
+        const actions = (n) => `
+                <button type="button" class="note-btn-edit dxn-ic" data-id="${esc(n.id)}" title="${t('common.edit')}" aria-label="${t('common.edit')}"><span class="material-symbols-outlined">edit</span></button>
+                <button type="button" class="note-btn-delete dxn-ic" data-id="${esc(n.id)}" title="${t('profile.remove')}" aria-label="${t('profile.remove')}"><span class="material-symbols-outlined">delete</span></button>`;
+
         const makePNote = (n) => `
-        <div class="personal-note-card" data-id="${n.id}">
-            <div class="personal-note-card-top">
-                <div class="personal-note-title" style="margin-bottom:4px;">${n.title || t('notes.untitled')}</div>
-                ${n.category ? `<span class="category-badge" style="display:inline-block; font-size: 10px; font-weight: 700; background: rgba(209, 125, 57, 0.1); color: var(--accent-color, #d17d39); padding: 2px 6px; border-radius: 6px; margin-bottom: 8px; align-self: flex-start; text-transform: uppercase; letter-spacing: 0.05em;">${n.category}</span>` : ''}
-                <div class="personal-note-body rte-content">${n.text || ''}</div>
+        <div class="personal-note-card dxn-card" data-id="${esc(n.id)}" style="--dxn-c:${colorOf(n.category)}">
+            <div class="dxn-card-head">
+                <div class="dxn-card-title personal-note-title">${esc(n.title || t('notes.untitled'))}</div>
+                <div class="dxn-card-date">${esc(noteDate(n))}</div>
             </div>
-            <div class="personal-note-card-bottom">
-                <span class="personal-note-meta">${n.createdAt?.toDate ? this._timeAgo(n.createdAt.toDate()) : ''}</span>
-                <div class="personal-note-actions">
-                    <button class="note-btn-edit" data-id="${n.id}" title="${t('common.edit')}">
-                        <span class="material-symbols-outlined">edit</span>
-                    </button>
-                    <button class="note-btn-delete" data-id="${n.id}" title="${t('profile.remove')}">
-                        <span class="material-symbols-outlined">delete</span>
-                    </button>
-                </div>
+            <div class="dxn-card-text personal-note-body">${esc(stripHtml(n.text || ''))}</div>
+            <div class="dxn-card-foot">
+                ${actions(n)}
+                ${n.category ? `<span class="dxn-cat category-badge">${esc(n.category)}</span>` : ''}
             </div>
         </div>`;
 
         const makePNoteRow = (n) => `
-        <div class="personal-note-row" data-id="${n.id}">
-            <div class="personal-note-row-left">
-                <div class="personal-note-row-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    ${n.title || t('notes.untitled')}
-                    ${n.category ? `<span class="category-badge" style="font-size: 9px; font-weight: 700; background: rgba(209, 125, 57, 0.1); color: var(--accent-color, #d17d39); padding: 1.5px 5px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.05em;">${n.category}</span>` : ''}
-                </div>
-                <div class="personal-note-row-body">${stripHtml(n.text || '')}</div>
-                <div class="personal-note-row-meta">${n.createdAt?.toDate ? this._timeAgo(n.createdAt.toDate()) : ''}</div>
+        <div class="personal-note-row dxn-row" data-id="${esc(n.id)}" style="--dxn-c:${colorOf(n.category)}">
+            <div class="dxn-row-main">
+                <div class="dxn-card-title personal-note-row-title">${esc(n.title || t('notes.untitled'))}${n.category ? `<span class="dxn-cat category-badge">${esc(n.category)}</span>` : ''}</div>
+                <div class="dxn-row-text personal-note-row-body">${esc(stripHtml(n.text || ''))}</div>
             </div>
-            <div class="personal-note-row-actions">
-                <button class="note-btn-edit actions-btn" data-id="${n.id}" title="${t('common.edit')}" style="padding: 6px; border-radius: 8px; background: transparent; border: 1.5px solid var(--border-solid); color: var(--text-muted); display: flex; cursor: pointer; transition: all 0.2s;">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">edit</span>
-                </button>
-                <button class="note-btn-delete actions-btn" data-id="${n.id}" title="${t('profile.remove')}" style="padding: 6px; border-radius: 8px; background: transparent; border: 1.5px solid var(--border-solid); color: var(--text-muted); display: flex; cursor: pointer; transition: all 0.2s;">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
-                </button>
-            </div>
+            <div class="dxn-card-date personal-note-row-meta">${esc(noteDate(n))}</div>
+            <div class="dxn-row-actions">${actions(n)}</div>
         </div>`;
 
         // Filter personal notes by selected category
         const filteredPersonalNotes = selectedCategory === 'all'
             ? personalNotes
             : personalNotes.filter(n => n.category === selectedCategory);
+        const countIn = (name) => personalNotes.filter(n => n.category === name).length;
+        const catBtn = (key, label, icon, count) => `<button type="button" class="category-pill-btn dxn-link${selectedCategory === key ? ' active is-active' : ''}" data-category="${esc(key)}"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><span class="dxn-link-text">${esc(label)}</span><span class="dxn-count">${count}</span></button>`;
 
         container.innerHTML = `
-        <div class="notes-container">
-
-            <!-- Header row -->
-            <div class="ms-section-header-row ms-section-header-lg">
-                <div>
-                    <h2 class="ms-section-title ms-section-title-lg">${t('notes.myNotes')}</h2>
-                    <p class="ms-section-subtitle">
-                        ${t('notes.personalNotesSub')}
-                    </p>
+        <div class="notes-container dxn">
+            <aside class="dxn-side">
+                <div class="dxn-side-head"><h2>${t('notes.myNotes')}</h2></div>
+                <div class="dxn-side-add">
+                    <button type="button" class="dxn-add-btn" id="new-note-btn"><span class="material-symbols-outlined" aria-hidden="true">add</span>${t('notes.newNote')}</button>
                 </div>
-                <div style="display:flex; align-items:center; gap:12px;">
-                    <div class="notes-view-toggle-container" style="display:inline-flex; border: 1.5px solid var(--border-solid); border-radius: 12px; overflow:hidden; padding: 2px; background: var(--card-bg); height: 38px; box-sizing: border-box; align-items: center;">
-                        <button class="notes-view-btn" id="view-grid-btn" style="width: 34px !important; height: 34px !important; border:none !important; background: ${currentView === 'grid' ? 'var(--main-bg)' : 'transparent'} !important; border-radius: 4px !important; color: ${currentView === 'grid' ? 'var(--accent-color)' : 'var(--text-muted)'} !important; display:flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; transition: all 0.2s !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; min-width: 0 !important;" title="Rutenett">
-                            <span class="material-symbols-outlined" style="font-size:20px;">grid_view</span>
-                        </button>
-                        <button class="notes-view-btn" id="view-list-btn" style="width: 34px !important; height: 34px !important; border:none !important; background: ${currentView === 'list' ? 'var(--main-bg)' : 'transparent'} !important; border-radius: 4px !important; color: ${currentView === 'list' ? 'var(--accent-color)' : 'var(--text-muted)'} !important; display:flex !important; align-items:center !important; justify-content:center !important; cursor:pointer !important; transition: all 0.2s !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; min-width: 0 !important;" title="Liste">
-                            <span class="material-symbols-outlined" style="font-size:20px;">format_list_bulleted</span>
-                        </button>
-                    </div>
-                    <button class="btn btn-primary" id="new-note-btn" style="height: 38px !important; padding: 0 16px !important; font-size: 13.5px !important; font-weight: 700 !important; border-radius: 4px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; margin: 0 !important; width: auto !important; background: linear-gradient(135deg, #d17d39 0%, #bd4f2a 100%) !important; border: none !important; color: #ffffff !important; cursor: pointer !important; box-sizing: border-box !important;">
-                        <span class="material-symbols-outlined" style="font-size: 18px !important;">add</span>
-                        ${t('notes.newNote')}
-                    </button>
+                <nav class="dxn-nav">
+                    ${catBtn('all', tx('Alle', 'All', 'Todas'), 'stacks', personalNotes.length)}
+                    ${categories.map(cat => catBtn(cat.name, cat.name, iconOf(cat.name), countIn(cat.name))).join('')}
+                </nav>
+                <div class="dxn-side-foot">
+                    <button type="button" class="dxn-link dxn-link-add" id="btn-add-category"><span class="material-symbols-outlined" aria-hidden="true">add</span><span class="dxn-link-text">${tx('Ny kategori', 'New category', 'Nueva categoría')}</span></button>
                 </div>
-            </div>
-
-            <!-- Category Filtering Bar -->
-            <div class="category-filter-container" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px; padding: 12px 0; border-bottom: 1px solid var(--border-solid); gap: 16px; flex-wrap: wrap;">
-                <div class="category-pills" style="display:flex; gap:8px; overflow-x:auto; padding-bottom: 4px; max-width: 100%; -webkit-overflow-scrolling: touch;">
-                    <button class="category-pill-btn ${selectedCategory === 'all' ? 'active' : ''}" data-category="all" style="padding: 8px 16px; border: 1.5px solid ${selectedCategory === 'all' ? 'var(--accent-color, #d17d39)' : 'var(--border-solid)'}; background: ${selectedCategory === 'all' ? 'rgba(209, 125, 57, 0.1)' : 'transparent'}; border-radius: 20px; color: ${selectedCategory === 'all' ? 'var(--accent-color, #d17d39)' : 'var(--text-muted)'}; font-size: 13px; font-weight: 600; cursor:pointer; transition: all 0.2s; white-space: nowrap;">
-                        Alle
-                    </button>
-                    ${categories.map(cat => `
-                    <button class="category-pill-btn ${selectedCategory === cat.name ? 'active' : ''}" data-category="${cat.name}" style="padding: 8px 16px; border: 1.5px solid ${selectedCategory === cat.name ? 'var(--accent-color, #d17d39)' : 'var(--border-solid)'}; background: ${selectedCategory === cat.name ? 'rgba(209, 125, 57, 0.1)' : 'transparent'}; border-radius: 20px; color: ${selectedCategory === cat.name ? 'var(--accent-color, #d17d39)' : 'var(--text-muted)'}; font-size: 13px; font-weight: 600; cursor:pointer; transition: all 0.2s; white-space: nowrap;">
-                        ${cat.name}
-                    </button>
-                    `).join('')}
+            </aside>
+            <section class="dxn-main">
+                <div class="dxn-bar">
+                    <span class="dxn-scope">${esc(selectedCategory === 'all' ? tx('Alle notater', 'All notes', 'Todas las notas') : selectedCategory)}</span>
+                    <span class="dxn-spacer"></span>
+                    <span class="dxn-total">${filteredPersonalNotes.length} ${filteredPersonalNotes.length === 1 ? tx('notat', 'note', 'nota') : tx('notater', 'notes', 'notas')}</span>
+                    <button type="button" class="dxn-round notes-view-btn${currentView === 'grid' ? ' is-on' : ''}" id="view-grid-btn" title="${tx('Rutenett', 'Grid', 'Cuadrícula')}" aria-label="${tx('Rutenett', 'Grid', 'Cuadrícula')}" aria-pressed="${currentView === 'grid'}"><span class="material-symbols-outlined">grid_view</span></button>
+                    <button type="button" class="dxn-round notes-view-btn${currentView === 'list' ? ' is-on' : ''}" id="view-list-btn" title="${tx('Liste', 'List', 'Lista')}" aria-label="${tx('Liste', 'List', 'Lista')}" aria-pressed="${currentView === 'list'}"><span class="material-symbols-outlined">format_list_bulleted</span></button>
                 </div>
-                
-                <button class="btn btn-ghost btn-sm" id="btn-add-category" style="padding: 6px 12px; border-radius: 10px; font-size:12.5px; height: auto; display: flex; align-items: center; gap: 4px;">
-                    <span class="material-symbols-outlined" style="font-size: 18px;">add_box</span>
-                    Ny kategori
-                </button>
-            </div>
-
-
-
-            <!-- Personal notes list -->
-            <div id="personal-notes-list" class="${currentView === 'list' ? 'personal-notes-list' : 'personal-notes-grid'}">
-                ${filteredPersonalNotes.length === 0
-                ? `<div class="note-empty-personal">
-                        <span class="material-symbols-outlined">edit_note</span>
-                        <p>${t('notes.emptyPersonalNotes')}</p>
-                       </div>`
+                <div class="dxn-body">
+                    <div id="personal-notes-list" class="${currentView === 'list' ? 'personal-notes-list dxn-list' : 'personal-notes-grid dxn-grid'}">
+                        ${filteredPersonalNotes.length === 0
+                ? `<div class="note-empty-personal dxn-empty">
+                            <span class="material-symbols-outlined">edit_note</span>
+                            <p>${t('notes.emptyPersonalNotes')}</p>
+                           </div>`
                 : filteredPersonalNotes.map(currentView === 'list' ? makePNoteRow : makePNote).join('')}
-            </div>
-
-            <!-- HKM Notes (read-only) -->
-            ${hkmNotes.length > 0 ? `
-            <div class="ms-section-top-gap">
-                <div class="ms-divider-row">
-                    <div class="ms-divider-line"></div>
-                    <span class="ms-divider-label">
-                        ${t('notes.hkmNotes')}
-                    </span>
-                    <div class="ms-divider-line"></div>
+                    </div>
+                    ${hkmNotes.length > 0 ? `
+                    <h3 class="dxn-section-title">${t('notes.hkmNotes')}</h3>
+                    <div class="dxn-grid">
+                        ${hkmNotes.map(n => `
+                        <div class="dxn-card is-shared" style="--dxn-c: var(--dx-accent)">
+                            <div class="dxn-card-head">
+                                <div class="dxn-card-title">${esc(n.title || t('notes.hkmTeam'))}</div>
+                                <div class="dxn-card-date">${esc(n.authorName || t('notes.hkmTeam'))} · ${esc(noteDate(n))}</div>
+                            </div>
+                            <div class="dxn-card-text dxn-card-text-full">${n.text || ''}</div>
+                        </div>`).join('')}
+                    </div>` : ''}
                 </div>
-                <div class="notes-list">
-                    ${hkmNotes.map(n => `
-                    <div class="note-card">
-                        <div class="note-author">
-                            <span class="material-symbols-outlined ms-note-author-icon">shield_person</span>
-                            ${n.authorName || t('notes.hkmTeam')} · ${n.createdAt?.toDate ? this._timeAgo(n.createdAt.toDate()) : ''}
-                        </div>
-                        ${n.title ? `<div class="ms-note-title">${n.title}</div>` : ''}
-                        <div class="note-text">${n.text || ''}</div>
-                    </div>`).join('')}
-                </div>
-            </div>` : ''}
-
+            </section>
         </div>`;
 
         // ── Wire up events ──
@@ -9793,126 +9754,160 @@ class MinSideManager {
         if (currentFilter === 'active') filteredTasks = activeTasks;
         if (currentFilter === 'completed') filteredTasks = completedTasks;
 
+        // Bygget etter Duralux-malens oppgave-app: meny til venstre, verktøylinje og kort gruppert etter dato
+        const esc = (v) => this._escapeHtml(v || '');
+        const sortMode = localStorage.getItem('hkm_tasks_sort') || 'new';
+        const PRIO = {
+            high: { label: tx('Høy', 'High', 'Alta'), tone: 'danger' },
+            medium: { label: 'Medium', tone: 'warning' },
+            low: { label: tx('Lav', 'Low', 'Baja'), tone: 'muted' }
+        };
+        const RANK = { high: 0, medium: 1, low: 2 };
+        const dateOf = (t) => { const d = t.createdAt?.toDate ? t.createdAt.toDate() : (t.createdAt ? new Date(t.createdAt) : null); return d && !isNaN(d.getTime()) ? d : null; };
+        const sorted = [...filteredTasks].sort((x, y) => {
+            if (sortMode === 'prio') return (RANK[x.priority || 'medium'] - RANK[y.priority || 'medium']) || ((dateOf(y) || 0) - (dateOf(x) || 0));
+            const dx = dateOf(x) || new Date(0), dy = dateOf(y) || new Date(0);
+            return sortMode === 'old' ? dx - dy : dy - dx;
+        });
+        const sod = (d) => { const c = new Date(d); c.setHours(0, 0, 0, 0); return c; };
+        const today = sod(new Date());
+        const groupOf = (t) => {
+            if (sortMode === 'prio') return `${tx('Prioritet', 'Priority', 'Prioridad')}: ${(PRIO[t.priority] || PRIO.medium).label}`;
+            const d = dateOf(t);
+            if (!d) return tx('Uten dato', 'No date', 'Sin fecha');
+            const diff = Math.round((today - sod(d)) / 86400000);
+            if (diff <= 0) return tx('I dag', 'Today', 'Hoy');
+            if (diff === 1) return tx('I går', 'Yesterday', 'Ayer');
+            if (diff < 7) return tx('Denne uken', 'This week', 'Esta semana');
+            if (diff < 31) return tx('Denne måneden', 'This month', 'Este mes');
+            return tx('Eldre', 'Older', 'Anteriores');
+        };
+        const groups = [];
+        sorted.forEach(t => { const g = groupOf(t); const last = groups[groups.length - 1]; if (last && last.title === g) last.items.push(t); else groups.push({ title: g, items: [t] }); });
+        const prioCount = (k) => tasks.filter(t => (t.priority || 'medium') === k).length;
+        const navBtn = (key, icon, label, count) => `<button type="button" class="task-filter-btn dxt-link${currentFilter === key ? ' is-active active' : ''}" data-filter="${key}"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><span class="dxt-link-text">${label}</span><span class="dxt-count">${count}</span></button>`;
+        const fmtDate = (d) => d ? d.toLocaleDateString(tx('nb-NO', 'en-GB', 'es-ES'), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        const me = this.currentUser?.displayName || this.currentUser?.email || '';
+        const myInitials = (String(me).replace(/@.*/, '').trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('') || 'HK').toUpperCase();
+
         const html = `
-            <div class="hkm-tasks-container" style="width: 100%; max-width: 100%; box-sizing: border-box; padding-bottom: 40px;">
-                <!-- Main Bento Section Card -->
-                <div class="bento-card" style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 20px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.03);">
-                    
-                    <!-- Section Header -->
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <div style="width: 44px; height: 44px; border-radius: 14px; background: #fff7ed; color: #d17d39; display: flex; align-items: center; justify-content: center; border: 1px solid #ffedd5; flex-shrink: 0;">
-                                <span class="material-symbols-outlined" style="font-size: 24px;">task_alt</span>
-                            </div>
-                            <div>
-                                <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: var(--text-main, #1e293b);">Huskeliste</h3>
-                                <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted, #64748b); font-weight: 500;">Dine personlige oppgaver og sjekklistepunkter</p>
-                            </div>
-                        </div>
+            <div class="hkm-tasks-container dxt dxt-ms">
+                <aside class="dxt-side">
+                    <div class="dxt-side-head"><h2>${tx('Oppgaver', 'Tasks', 'Tareas')}</h2></div>
+                    <div class="dxt-side-add"><button type="button" class="dxt-add-btn" id="dxt-ms-add"><span class="material-symbols-outlined" aria-hidden="true">add</span>${tx('Legg til oppgave', 'Add task', 'Añadir tarea')}</button></div>
+                    <nav class="dxt-nav">
+                        ${navBtn('all', 'format_list_bulleted', tx('Alle', 'All', 'Todas'), totalCount)}
+                        ${navBtn('active', 'schedule', tx('Aktive', 'Active', 'Activas'), activeTasks.length)}
+                        ${navBtn('completed', 'task_alt', tx('Fullførte', 'Completed', 'Completadas'), completedTasks.length)}
+                    </nav>
+                    <div class="dxt-caption">${tx('Prioritet', 'Priority', 'Prioridad')}</div>
+                    <div class="dxt-nav dxt-nav-static">
+                        <div class="dxt-link is-static"><span class="dxt-dot is-muted" aria-hidden="true"></span><span class="dxt-link-text">${PRIO.low.label}</span><span class="dxt-count">${prioCount('low')}</span></div>
+                        <div class="dxt-link is-static"><span class="dxt-dot is-warning" aria-hidden="true"></span><span class="dxt-link-text">${PRIO.medium.label}</span><span class="dxt-count">${prioCount('medium')}</span></div>
+                        <div class="dxt-link is-static"><span class="dxt-dot is-danger" aria-hidden="true"></span><span class="dxt-link-text">${PRIO.high.label}</span><span class="dxt-count">${prioCount('high')}</span></div>
                     </div>
-
-                    <!-- Warm Accent Banner (Matching "Se alle påmeldinger" Banner) -->
-                    <div style="background: #fff7ed; border: 1px solid #ffedd5; border-radius: 14px; padding: 14px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-size: 13px; font-weight: 700; color: #1e293b;">
-                                Framgang: <span style="color: #d17d39;">${completedCount} av ${totalCount} fullført (${progressPct}%)</span>
-                            </span>
-                        </div>
-                        <div class="hkm-tasks-filters" style="display: flex; gap: 8px;">
-                            <button class="task-filter-btn ${currentFilter === 'all' ? 'active' : ''}" data-filter="all"
-                                style="padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; border: 1px solid #ffedd5; cursor: pointer; background: ${currentFilter === 'all' ? '#d17d39' : '#ffffff'}; color: ${currentFilter === 'all' ? '#ffffff' : '#d17d39'}; transition: all 0.2s ease;">
-                                Alle (${totalCount})
-                            </button>
-                            <button class="task-filter-btn ${currentFilter === 'active' ? 'active' : ''}" data-filter="active"
-                                style="padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; border: 1px solid #ffedd5; cursor: pointer; background: ${currentFilter === 'active' ? '#d17d39' : '#ffffff'}; color: ${currentFilter === 'active' ? '#ffffff' : '#d17d39'}; transition: all 0.2s ease;">
-                                Aktive (${activeTasks.length})
-                            </button>
-                            <button class="task-filter-btn ${currentFilter === 'completed' ? 'active' : ''}" data-filter="completed"
-                                style="padding: 6px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; border: 1px solid #ffedd5; cursor: pointer; background: ${currentFilter === 'completed' ? '#d17d39' : '#ffffff'}; color: ${currentFilter === 'completed' ? '#ffffff' : '#d17d39'}; transition: all 0.2s ease;">
-                                Fullførte (${completedTasks.length})
-                            </button>
-                        </div>
+                    <div class="dxt-caption">${tx('Oversikt', 'Overview', 'Resumen')}</div>
+                    <div class="dxt-progress">
+                        <div class="dxt-progress-row"><span>${completedCount} ${tx('av', 'of', 'de')} ${totalCount} ${tx('fullført', 'completed', 'completadas')}</span><strong>${progressPct} %</strong></div>
+                        <div class="dxt-progress-track"><div class="dxt-progress-bar" style="width:${progressPct}%"></div></div>
                     </div>
-
-                    <!-- Quick Add Form Row -->
-                    <form id="hkm-add-task-form" style="background: var(--bg-main, #f8fafc); border: 1.5px solid #f1f5f9; border-radius: 14px; padding: 12px 16px; margin-bottom: 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 240px;">
-                            <input type="text" id="task-input-title" placeholder="${tx('Legg til et nytt gjøremål her...', 'Add a new task here...', 'Añade una nueva tarea aquí...')}" required
-                                style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; background: var(--bg-card, #ffffff); font-size: 14px; color: var(--text-main, #1e293b); outline: none; box-sizing: border-box;">
-                        </div>
-                        <select id="task-input-priority" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; background: var(--bg-card, #ffffff); font-size: 13px; color: var(--text-main, #1e293b); cursor: pointer; outline: none;">
-                            <option value="medium">Medium prio</option>
-                            <option value="high">Høy prio</option>
-                            <option value="low">Lav prio</option>
-                        </select>
-                        <button type="submit" class="btn-primary" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; border: none; background: #d17d39; color: #ffffff; transition: transform 0.15s, background-color 0.2s;">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">add</span>
-                            Legg til
-                        </button>
-                    </form>
-
-                    <!-- Task Rows List (Exact match to course signups items design) -->
-                    <div class="hkm-tasks-list" style="display: flex; flex-direction: column; gap: 10px;">
-                        ${filteredTasks.length === 0 ? `
-                            <div style="text-align: center; padding: 32px 24px; background: var(--bg-main, #f8fafc); border-radius: 14px; border: 1.5px dashed #e2e8f0;">
-                                <div style="width: 52px; height: 52px; border-radius: 16px; background: #fff7ed; color: #d17d39; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; border: 1px solid #ffedd5;">
-                                    <span class="material-symbols-outlined" style="font-size: 28px;">check_circle</span>
-                                </div>
-                                <h4 style="margin: 0; font-size: 15px; font-weight: 700; color: var(--text-main, #1e293b);">Ingen oppgaver i oppgavelisten</h4>
-                                <p style="margin: 6px 0 0 0; font-size: 13px; color: var(--text-muted, #64748b);">Når du legger til nye oppgaver, vil de vises her i sanntid.</p>
+                </aside>
+                <section class="dxt-main">
+                    <div class="dxt-bar">
+                        <span class="dxt-scope"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span><span class="dxt-scope-label">${tx('Mine oppgaver', 'My tasks', 'Mis tareas')}</span></span>
+                        <span class="dxt-spacer"></span>
+                        <label class="dxt-sort"><select id="dxt-ms-sort" aria-label="${tx('Sorter', 'Sort', 'Ordenar')}">
+                            <option value="new"${sortMode === 'new' ? ' selected' : ''}>${tx('Nyeste', 'Newest', 'Más nuevas')}</option>
+                            <option value="old"${sortMode === 'old' ? ' selected' : ''}>${tx('Eldste', 'Oldest', 'Más antiguas')}</option>
+                            <option value="prio"${sortMode === 'prio' ? ' selected' : ''}>${tx('Prioritet', 'Priority', 'Prioridad')}</option>
+                        </select></label>
+                    </div>
+                    <div class="dxt-body">
+                        <form id="hkm-add-task-form" class="dxt-card dxt-add">
+                            <div class="dxt-card-head"><h3>${tx('Ny oppgave', 'New task', 'Nueva tarea')}</h3></div>
+                            <div class="dxt-add-row">
+                                <input type="text" id="task-input-title" placeholder="${tx('Hva skal gjøres?', 'What needs doing?', '¿Qué hay que hacer?')}" required aria-label="${tx('Ny oppgave', 'New task', 'Nueva tarea')}">
+                                <select id="task-input-priority" aria-label="${tx('Prioritet', 'Priority', 'Prioridad')}">
+                                    <option value="low">${tx('Lav prioritet', 'Low priority', 'Prioridad baja')}</option>
+                                    <option value="medium" selected>${tx('Medium prioritet', 'Medium priority', 'Prioridad media')}</option>
+                                    <option value="high">${tx('Høy prioritet', 'High priority', 'Prioridad alta')}</option>
+                                </select>
+                                <button type="submit" class="dxt-btn-primary">${tx('Legg til', 'Add', 'Añadir')}</button>
                             </div>
-                        ` : filteredTasks.map(task => {
-                            const prioColors = {
-                                high: { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', label: tx('Høy prio', 'High priority', 'Prioridad alta') },
-                                medium: { bg: '#fff7ed', text: '#d97706', border: '#ffedd5', label: 'Medium prio' },
-                                low: { bg: '#f8fafc', text: '#64748b', border: '#e2e8f0', label: 'Lav prio' }
-                            };
-                            const prio = prioColors[task.priority] || prioColors.medium;
-                            const timeStr = task.createdAt?.toDate ? this._timeAgo(task.createdAt.toDate()) : '';
-
-                            return `
-                                <div class="recent-signup-item ${task.completed ? 'completed' : ''}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg-card, #ffffff); border: 1.5px solid #f1f5f9; border-radius: 14px; transition: all 0.2s ease; ${task.completed ? 'opacity: 0.65;' : ''}">
-                                    <div style="display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1;">
-                                        <!-- Avatar / Initial Circle for task check -->
-                                        <label class="hkm-custom-cb" style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); color: #d17d39; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #ffedd5; cursor: pointer;">
-                                            <input type="checkbox" class="toggle-task-cb" data-id="${task.id}" ${task.completed ? 'checked' : ''} style="width: 20px; height: 20px; cursor: pointer; accent-color: #d17d39;">
-                                        </label>
-
-                                        <div style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
-                                            <div style="font-weight: 700; font-size: 14px; color: var(--text-main, #1e293b); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; ${task.completed ? 'text-decoration: line-through; color: var(--text-muted);' : ''}">
-                                                ${this._escapeHtml(task.title || '')}
-                                            </div>
-                                            <div style="font-size: 12px; color: var(--text-muted, #64748b); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
-                                                Opprettet ${timeStr || 'nylig'} • <span style="color: ${prio.text}; font-weight: 600;">${prio.label}</span>
-                                            </div>
+                        </form>
+                        ${groups.length === 0 ? `
+                        <div class="dxt-card dxt-empty">
+                            <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                            <p>${tx('Ingen oppgaver her.', 'No tasks here.', 'No hay tareas aquí.')}</p>
+                            <span>${tx('Skriv en oppgave i feltet over.', 'Type a task in the field above.', 'Escribe una tarea en el campo de arriba.')}</span>
+                        </div>` : groups.map(g => `
+                        <div class="dxt-card">
+                            <div class="dxt-card-head"><h3>${esc(g.title)}</h3></div>
+                            <ul class="dxt-list hkm-tasks-list">
+                                ${g.items.map(task => {
+                                    const prio = PRIO[task.priority] || PRIO.medium;
+                                    const comp = !!task.completed;
+                                    const timeStr = dateOf(task) ? this._timeAgo(dateOf(task)) : '';
+                                    return `
+                                <li class="dxt-item${comp ? ' is-done' : ''}">
+                                    <label class="dxt-check"><input type="checkbox" class="toggle-task-cb" data-id="${esc(task.id)}" ${comp ? 'checked' : ''} aria-label="${comp ? tx('Marker som aktiv', 'Mark as active', 'Marcar como activa') : tx('Marker som fullført', 'Mark as completed', 'Marcar como completada')}"></label>
+                                    <div class="dxt-item-text">
+                                        <div class="dxt-item-title"><span>${esc(task.title)}</span><span class="dxt-prio is-${prio.tone}">${prio.label}</span></div>
+                                        <div class="dxt-item-sub">${comp ? tx('Fullført', 'Completed', 'Completada') : tx('Aktiv', 'Active', 'Activa')} · ${tx('opprettet', 'created', 'creada')} ${timeStr || tx('nylig', 'recently', 'recientemente')}</div>
+                                    </div>
+                                    <span class="dxt-tag${comp ? ' is-done' : ''}">${comp ? tx('Fullført', 'Completed', 'Completada') : tx('Aktiv', 'Active', 'Activa')}</span>
+                                    <span class="dxt-date">${fmtDate(dateOf(task))}</span>
+                                    <span class="dxt-av" title="${esc(me)}">${esc(myInitials)}</span>
+                                    <div class="dxt-more-wrap">
+                                        <button type="button" class="dxt-more" data-menu-toggle aria-label="${tx('Flere valg', 'More options', 'Más opciones')}" aria-expanded="false"><span class="material-symbols-outlined">more_vert</span></button>
+                                        <div class="dxt-menu" role="menu" hidden>
+                                            <button type="button" role="menuitem" data-toggle-task="${esc(task.id)}"><span class="material-symbols-outlined">${comp ? 'undo' : 'task_alt'}</span>${comp ? tx('Marker som aktiv', 'Mark as active', 'Marcar como activa') : tx('Marker som fullført', 'Mark as completed', 'Marcar como completada')}</button>
+                                            <button type="button" role="menuitem" class="is-danger delete-task-btn" data-id="${esc(task.id)}"><span class="material-symbols-outlined">delete</span>${tx('Slett', 'Delete', 'Eliminar')}</button>
                                         </div>
                                     </div>
-
-                                    <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-left: 12px;">
-                                        ${task.completed ? `
-                                            <span class="status-pill status-completed" style="background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
-                                                <span style="width: 7px; height: 7px; border-radius: 50%; background: #22c55e;"></span>
-                                                FULLFØRT
-                                            </span>
-                                        ` : `
-                                            <span class="status-pill status-active" style="background: #fff7ed; color: #c26d28; border: 1px solid #ffedd5; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;">
-                                                <span style="width: 7px; height: 7px; border-radius: 50%; background: #d17d39;"></span>
-                                                AKTIV
-                                            </span>
-                                        `}
-                                        <button class="delete-task-btn" data-id="${task.id}" title="Slett oppgave" style="background: transparent; border: none; padding: 6px; cursor: pointer; color: #94a3b8; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.15s;">
-                                            <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
+                                </li>`;
+                                }).join('')}
+                            </ul>
+                        </div>`).join('')}
                     </div>
-                </div>
+                </section>
             </div>
         `;
 
         container.innerHTML = html;
+
+        container.querySelector('#dxt-ms-add')?.addEventListener('click', () => {
+            const inp = container.querySelector('#task-input-title');
+            inp?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            inp?.focus();
+        });
+        container.querySelector('#dxt-ms-sort')?.addEventListener('change', (e) => {
+            localStorage.setItem('hkm_tasks_sort', e.target.value);
+            this._renderTasksUI(container, tasks);
+        });
+        const closeMenus = () => container.querySelectorAll('.dxt-menu').forEach(m => { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); });
+        container.querySelectorAll('[data-menu-toggle]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const menu = btn.nextElementSibling;
+                const open = menu && menu.hidden;
+                closeMenus();
+                if (menu && open) { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+            });
+        });
+        if (!this._dxtMenuDocBound) {
+            this._dxtMenuDocBound = true;
+            document.addEventListener('click', (e) => {
+                if (e.target.closest && e.target.closest('.dxt-more-wrap')) return;
+                document.querySelectorAll('.dxt-ms .dxt-menu').forEach(m => { m.hidden = true; });
+            });
+        }
+        container.querySelectorAll('[data-toggle-task]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cb = container.querySelector(`.toggle-task-cb[data-id="${CSS.escape(btn.dataset.toggleTask)}"]`);
+                if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); }
+            });
+        });
 
         // Wire Event Listeners
         const form = container.querySelector('#hkm-add-task-form');
