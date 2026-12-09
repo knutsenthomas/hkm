@@ -2082,3 +2082,14 @@ html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-c
   html:not(#_sg):not(#_sg2):not(#_sg3):not(#_sg4):not(#_sg5):not(#_sg6) body .dx-compose-foot > button { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
 }
 html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox.push-active .mobile-compose-fab { display: none !important; }
+/* Kontakter på nettbrett (601–1024): verktøylinjen i én rad som på PC, ikke stablet og sentrert. */
+@media (min-width: 601px) and (max-width: 1024px) {
+  html:not(#_cm):not(#_cm2):not(#_cm3):not(#_cm4):not(#_cm5):not(#_cm6) body .dx-list-card > .dx-table-top { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; }
+  html:not(#_cm):not(#_cm2):not(#_cm3):not(#_cm4):not(#_cm5):not(#_cm6) body .dx-list-card > .dx-table-top > .header-left-actions { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 10px !important; width: auto !important; flex: 1 1 auto !important; }
+  html:not(#_cm):not(#_cm2):not(#_cm3):not(#_cm4):not(#_cm5):not(#_cm6) body .dx-list-card > .dx-table-top > .header-left-actions > * { margin: 0 !important; width: auto !important; }
+}
+/* Innboks på mobil/nettbrett fyller skjermen mellom toppen og bunnmenyen. */
+@media (max-width: 1024px) {
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body.crm-body .inbox-container,
+  html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body.crm-body #unified-inbox { height: calc(100dvh - 65px - 85px) !important; min-height: 0 !important; }
+}
