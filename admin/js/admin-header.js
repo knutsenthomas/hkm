@@ -457,6 +457,11 @@ const initAdminHeader = () => {
                     || currentSection === 'comments';
             }
             if (item.studioArea) return path.includes('admin-nyhetsbrev') && item.studioArea === (new URLSearchParams(window.location.search).get('section') === 'newsletter' || new URLSearchParams(window.location.search).has('draftId') ? 'newsletter' : 'studio');
+            if (item.inboxView) {
+                if (!path.includes('admin-meldinger')) return false;
+                const v = new URLSearchParams(window.location.search).get('vis') || 'mail';
+                return v === item.inboxView;
+            }
             if (item.path && path.includes(item.path)) return true;
             if (currentSection === 'school-payments' && item.section === 'causes') return true;
             if (item.section && currentSection === item.section) return true;
@@ -484,7 +489,7 @@ const initAdminHeader = () => {
             const hiddenClass = (!isFavSection && item.hidden) ? ' nav-helper-hidden' : '';
             const hiddenStyle = (!isFavSection && item.hidden) ? ' style="display:none"' : '';
             const categoryAttr = isFavSection ? ' data-nav-category="favoritter"' : (item.category ? ` data-nav-category="${item.category}"` : ' data-nav-category="all"');
-            const dataSection = item.section ? ` data-section="${item.section}"` : '';
+            const dataSection = (item.section ? ` data-section="${item.section}"` : '') + (item.inboxView ? ` data-inbox-view="${item.inboxView}"` : '');
             const id = (!isFavSection && item.id) ? ` id="${item.id}"` : '';
             const target = item.target ? ` target="${item.target}"` : '';
             const rel = item.target === '_blank' ? ' rel="noopener noreferrer"' : '';
@@ -520,12 +525,15 @@ const initAdminHeader = () => {
         // innholdsverktøy i «Innhold», resten samlet under «Mer».
         const mainItems = [
             { label: 'Oversikt', icon: 'home', section: 'overview', href: '/admin/index.html#overview', alwaysVisible: true },
-            { label: 'Innboks', icon: 'inbox', href: '/admin/admin-meldinger.html', path: 'admin-meldinger', alwaysVisible: true, badgeId: 'messages-badge' },
+            { group: 'innboks', label: 'Innboks', icon: 'inbox', badgeId: 'messages-badge' },
+            { label: 'E-post', icon: 'mail', href: '/admin/admin-meldinger.html', inboxView: 'mail', category: 'innboks' },
+            { label: 'Chat', icon: 'forum', href: '/admin/admin-meldinger.html?vis=chat', inboxView: 'chat', category: 'innboks' },
+            { label: 'Push-varslinger', icon: 'notifications', href: '/admin/admin-meldinger.html?vis=push', inboxView: 'push', category: 'innboks' },
+            { label: 'Oppgaver', icon: 'playlist_add_check', section: 'todo', category: 'innboks' },
             { label: 'Kontakter', icon: 'contacts', href: '/admin/admin-kommunikasjon.html', path: 'admin-kommunikasjon', alwaysVisible: true },
             { label: 'Gaver', icon: 'volunteer_activism', section: 'causes', alwaysVisible: true },
             { label: 'Arrangementer', icon: 'event', section: 'events', alwaysVisible: true },
             { label: 'Nyhetsbrev', icon: 'mail', href: '/admin/admin-nyhetsbrev.html', path: 'admin-nyhetsbrev', alwaysVisible: true },
-            { label: 'Huskeliste', icon: 'playlist_add_check', section: 'todo', alwaysVisible: true },
             { header: 'nettsted', label: 'Innhold' },
             { label: 'Blogg', icon: 'edit_note', section: 'blog', category: 'nettsted' },
             { label: 'Undervisning', icon: 'school', section: 'teaching', category: 'nettsted' },
@@ -552,7 +560,7 @@ const initAdminHeader = () => {
         ];
 
         const favoritedItems = mainItems
-            .filter(item => !item.header && favorites.includes(item.label))
+            .filter(item => !item.header && !item.group && favorites.includes(item.label))
             .sort((a, b) => a.label.localeCompare(b.label, 'no'));
         let favHtml = '';
         if (favoritedItems.length > 0) {
@@ -572,22 +580,24 @@ const initAdminHeader = () => {
         ];
 
         // Split mainItems into top-level items and categorized items
-        const topLevelItems = mainItems.filter(item => !item.header && !item.category);
+        const topLevelItems = mainItems.filter(item => !item.header && (!item.category || item.group));
         const groups = mainItems.filter(item => item.header);
-        const groupIcon = { nettsted: 'web', kommunikasjon: 'forum', administrasjon: 'more_horiz' };
+        const groupIcon = { innboks: 'inbox', nettsted: 'web', kommunikasjon: 'forum', administrasjon: 'more_horiz' };
 
         // Duralux-oppbygning: hver gruppe er en menylinje med pil, og undervalgene ligger i en egen undermeny.
-        const renderGroup = (key, label, itemsHtml) => `
+        const renderGroup = (key, label, itemsHtml, badgeId) => `
             <li class="nxl-item nxl-hasmenu" data-dx-group="${key}">
                 <a href="#" class="nxl-link dx-group-toggle" role="button" aria-expanded="false">
                     <span class="nxl-micon">${dxIcon(groupIcon[key] || 'folder')}</span>
-                    <span class="nxl-mtext">${label}</span>
+                    <span class="nxl-mtext">${label}</span>${badgeId ? `<span id="${badgeId}" class="nav-badge" style="display: none;">0</span>` : ''}
                     <span class="nxl-arrow">${dxIcon('chevron')}</span>
                 </a>
                 <ul class="nxl-submenu">${itemsHtml}</ul>
             </li>`;
 
-        const topLevelHtml = topLevelItems.map(item => renderItem(item)).join('');
+        const topLevelHtml = topLevelItems.map(item => item.group
+            ? renderGroup(item.group, item.label, mainItems.filter(c => c.category === item.group && !c.group).map(c => renderItem(c)).join(''), item.badgeId)
+            : renderItem(item)).join('');
         const groupsHtml = groups.map(g => renderGroup(g.header, g.label,
             mainItems.filter(item => !item.header && item.category === g.header).map(item => renderItem(item)).join(''))).join('');
         const favGroupHtml = favoritedItems.length

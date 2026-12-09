@@ -242,7 +242,7 @@ export default function TodoApp() {
     return (
         <div className="hkm-tasks-container dxt">
             <aside className="dxt-side" aria-label="Filtre">
-                <div className="dxt-side-head"><h2>Huskeliste</h2></div>
+                <div className="dxt-side-head"><h2>Oppgaver</h2></div>
                 <div className="dxt-side-add">
                     <button type="button" className="dxt-add-btn" onClick={() => { setShowAdd(true); setTimeout(() => document.getElementById('dxt-new-title')?.focus(), 30); }}>
                         <span className="material-symbols-outlined" aria-hidden="true">add</span> Legg til oppgave
