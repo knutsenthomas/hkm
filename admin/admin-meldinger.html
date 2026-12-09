@@ -262,7 +262,7 @@
     <script>(function(){var p=location.pathname,s=new URLSearchParams(location.search).get('section');if(/admin-meldinger|admin-kommunikasjon|admin-segmenter/.test(p)||(/admin-nyhetsbrev/.test(p)&&s==='newsletter'&&!new URLSearchParams(location.search).has('draftId')))document.documentElement.classList.add('comm-page');})();</script>
     <link rel="stylesheet" href="css/comm.css?v=20261118_10">
     <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
-    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261208_76">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261209_1">
     <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
     <script src="/admin/js/pergament-layout.js?v=20261208_26" async></script>
     <script src="/admin/js/dx-trends.js?v=20261208_2" async></script>
@@ -482,6 +482,7 @@
                 <div class="unified-inbox-container" id="unified-inbox">
                     <!-- 1. Folders Sidebar -->
                     <aside class="inbox-folders">
+                        <div class="dxm-side-head"><h2 class="dxm-side-title">E-post</h2></div>
                         <!-- Mobile Drawer Header -->
                         <div class="inbox-folders-header">
                             <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: #0f172a;">
@@ -526,6 +527,23 @@
                     <!-- 2. Thread List -->
                     <section class="inbox-threads">
                         <div class="threads-header">
+                            <div class="dxc-list-head">
+                                <h2 class="dxc-list-title">Nettsidechat</h2>
+                                <div class="dxc-list-actions">
+                                    <button type="button" class="dxc-round-btn" id="dxc-to-mail-btn" title="Til e-post" aria-label="Til e-post"><span class="material-symbols-outlined">mail</span></button>
+                                </div>
+                            </div>
+                            <div class="dxm-toolbar">
+                                <label class="dxm-check" title="Velg alle"><input type="checkbox" id="dxm-select-all" aria-label="Velg alle"></label>
+                                <button type="button" class="dxc-round-btn" id="dxm-refresh" title="Oppdater" aria-label="Oppdater"><span class="material-symbols-outlined">refresh</span></button>
+                                <button type="button" class="dxc-round-btn" id="dxm-mark-read" title="Merk alle som lest" aria-label="Merk alle som lest"><span class="material-symbols-outlined">done_all</span></button>
+                                <button type="button" class="dxc-round-btn dxm-danger" id="dxm-delete" title="Slett valgte" aria-label="Slett valgte" hidden><span class="material-symbols-outlined">delete</span></button>
+                                <span class="dxm-spacer"></span>
+                                <button type="button" class="dxc-round-btn" id="dxm-search-btn" title="Søk" aria-label="Søk"><span class="material-symbols-outlined">search</span></button>
+                                <span class="dxm-range" id="dxm-range"></span>
+                                <button type="button" class="dxc-round-btn" id="dxm-prev" title="Forrige side" aria-label="Forrige side"><span class="material-symbols-outlined">chevron_left</span></button>
+                                <button type="button" class="dxc-round-btn" id="dxm-next" title="Neste side" aria-label="Neste side"><span class="material-symbols-outlined">chevron_right</span></button>
+                            </div>
                             <div class="threads-search-row">
                                 <button class="mobile-menu-btn" onclick="document.getElementById('unified-inbox').classList.toggle('mobile-menu-open')" title="Meny">
                                     <span class="material-symbols-outlined">menu</span>
@@ -534,6 +552,10 @@
                                     <span class="material-symbols-outlined">search</span>
                                     <input type="text" id="inbox-search" placeholder="Søk i meldinger...">
                                 </div>
+                                <select id="dxc-sort" class="dxc-folder-select" aria-label="Sorter">
+                                    <option value="new">Nyeste</option>
+                                    <option value="old">Eldste</option>
+                                </select>
                                 <button class="btn-icon-square" id="mark-all-read-btn" onclick="window.messagesManager.markAllAsRead()" title="Marker alle meldinger som lest">
                                     <span class="material-symbols-outlined" style="color: #10b981;">done_all</span>
                                 </button>

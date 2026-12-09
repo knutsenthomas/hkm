@@ -131,6 +131,18 @@ class MessagesManager {
                 folders.forEach(f => f.classList.remove('active'));
                 folder.classList.add('active');
                 this.activeFilter = folder.dataset.filter;
+                this.mailPage = 0;
+                this.selectedThreads.clear();
+                if (unifiedContainer) unifiedContainer.classList.remove('dxm-reading');
+                if (this._dxDesk && this._dxDesk.matches) {
+                    const enteringChat = this.activeFilter === 'chat';
+                    if ((enteringChat && this.activeThreadType !== 'chat') || (!enteringChat && this.activeThreadType === 'chat')) {
+                        this.activeThreadId = null;
+                        this.activeThreadType = null;
+                        const v = document.getElementById('inbox-thread-view');
+                        if (v && this._emptyViewHtml) v.innerHTML = this._emptyViewHtml;
+                    }
+                }
                 
                 if (unifiedContainer) unifiedContainer.classList.remove('mobile-menu-open');
                 document.body.classList.remove('mobile-menu-open');
@@ -144,10 +156,19 @@ class MessagesManager {
             });
         });
 
+        this._setupDuraluxInbox();
+
         // Thread List Delegation
         const listEl = document.getElementById('inbox-threads-list');
         if (listEl) {
             listEl.addEventListener('click', (e) => {
+                const moreBtn = e.target.closest('[data-more]');
+                if (moreBtn) {
+                    e.stopPropagation();
+                    const row = moreBtn.closest('.thread-item');
+                    if (row) this._dxRowMenu(moreBtn, row.dataset.id, row.dataset.type);
+                    return;
+                }
                 const threadItem = e.target.closest('.thread-item');
                 if (threadItem) {
                     const id = threadItem.dataset.id;
@@ -318,6 +339,14 @@ class MessagesManager {
     renderThreadList(threads = this.unifiedThreads) {
         const listEl = document.getElementById('inbox-threads-list');
         if (!listEl) return;
+        this._lastThreads = threads;
+        const desk = !!(this._dxDesk && this._dxDesk.matches);
+        const container = document.getElementById('unified-inbox');
+        const chatMode = this.activeFilter === 'chat';
+        if (container) {
+            container.classList.toggle('dx-mode-chat', desk && chatMode);
+            container.classList.toggle('dx-mode-mail', desk && !chatMode);
+        }
 
         let filtered = threads;
         if (this.activeFilter === 'unread') {
@@ -339,14 +368,46 @@ class MessagesManager {
             filtered = threads.filter(t => t.type === 'push');
         }
 
+        if (desk && !chatMode && (this.activeFilter === 'all' || this.activeFilter === 'unread' || !this.activeFilter)) {
+            // E-postvisningen viser e-post; nettsidechat har sin egen visning
+            filtered = filtered.filter(t => t.type !== 'chat');
+        }
+        if (desk && chatMode) {
+            const sortEl = document.getElementById('dxc-sort');
+            if (sortEl && sortEl.value === 'old') filtered = [...filtered].reverse();
+        }
+        this._dxListIds = filtered.map(t => ({ id: t.id, type: t.type }));
+
+        let pageItems = filtered;
+        if (desk && !chatMode) {
+            const size = 15;
+            const pages = Math.max(1, Math.ceil(filtered.length / size));
+            if (!this.mailPage || this.mailPage < 0) this.mailPage = 0;
+            if (this.mailPage > pages - 1) this.mailPage = pages - 1;
+            const start = this.mailPage * size;
+            pageItems = filtered.slice(start, start + size);
+            const range = document.getElementById('dxm-range');
+            if (range) range.textContent = filtered.length ? `${start + 1}–${start + pageItems.length} av ${filtered.length}` : '0 av 0';
+            const prev = document.getElementById('dxm-prev');
+            const next = document.getElementById('dxm-next');
+            if (prev) prev.disabled = this.mailPage === 0;
+            if (next) next.disabled = this.mailPage >= pages - 1;
+        }
+        this._dxPageIds = pageItems.map(t => t.id);
+
         if (filtered.length === 0) {
             listEl.innerHTML = '<p class="inbox-empty" style="padding: 40px; text-align:center; color: var(--text-muted);">Ingen meldinger funnet.</p>';
             this.updateBulkToolbar(filtered);
             return;
         }
 
-        listEl.innerHTML = filtered.map(t => this.renderThreadItem(t)).join('');
+        listEl.innerHTML = pageItems.map(t => this.renderThreadItem(t)).join('');
         this.updateBulkToolbar(filtered);
+
+        if (desk && chatMode && !this.activeThreadId && pageItems.length && !this._dxAutoOpening) {
+            this._dxAutoOpening = true;
+            Promise.resolve(this.selectThread(pageItems[0].id, pageItems[0].type)).finally(() => { this._dxAutoOpening = false; });
+        }
     }
 
     renderThreadItem(t) {
@@ -406,6 +467,34 @@ class MessagesManager {
             ? `<span class="thread-avatar-initials">${this.escapeHtml(initials)}</span>` 
             : `<span class="material-symbols-outlined">${icon}</span>`;
 
+        if (this._dxDesk && this._dxDesk.matches) {
+            const av = `<span class="dxm-av" style="background:${this._dxcColor(name)}">${initials ? this.escapeHtml(initials) : `<span class="material-symbols-outlined">${icon}</span>`}</span>`;
+            const more = `<button type="button" class="dxc-row-more" data-more title="Flere valg" aria-label="Flere valg"><span class="material-symbols-outlined">more_vert</span></button>`;
+            if (isChat) {
+                return `
+            <div class="thread-item dxc-row ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
+                ${av}
+                <div class="dxc-row-body">
+                    <div class="dxc-row-top"><span class="thread-name">${this.escapeHtml(name)}</span><span class="dxc-row-dot${isUnread ? ' is-on' : ''}" aria-hidden="true"></span><span class="thread-time">${this.escapeHtml(this._dxAgo(time))}</span>${more}</div>
+                    <div class="dxc-row-text thread-preview">${this.escapeHtml(preview)}</div>
+                </div>
+            </div>`;
+            }
+            const subject = t.title || t.subject || '';
+            const dateLabel = time && !isNaN(time) ? time.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+            const prevText = String(preview).trim() && String(preview).trim() !== String(subject).trim() ? String(preview).trim() : '';
+            return `
+            <div class="thread-item dxm-row ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
+                <label class="dxm-check" onclick="event.stopPropagation()"><input type="checkbox" class="thread-checkbox" data-id="${t.id}" ${isSelected ? 'checked' : ''} onchange="window.messagesManager.toggleThreadSelection('${t.id}', this.checked)" aria-label="Velg"></label>
+                ${av}
+                <span class="dxm-name thread-name">${this.escapeHtml(name)}</span>
+                <span class="dxm-tag">${channelTag}</span>
+                <span class="dxm-text">${subject ? `<strong class="thread-subject">${this.escapeHtml(subject)}</strong>` : ''}${prevText ? `<span class="dxm-snip">${subject ? ' – ' : ''}${this.escapeHtml(prevText)}</span>` : ''}</span>
+                <span class="dxm-date thread-time">${this.escapeHtml(dateLabel)}</span>
+                ${more}
+            </div>`;
+        }
+
         return `
             <div class="thread-item ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
                 <div class="thread-item-checkbox" onclick="event.stopPropagation()">
@@ -436,6 +525,133 @@ class MessagesManager {
         return (parts.length >= 2 ? parts[0][0] + parts[1][0] : String(n).substring(0, 2)).toUpperCase();
     }
 
+    _dxcColor(n) {
+        const pal = ['#cc712b', '#8a4b1f', '#b5601f', '#5b6470', '#6b7a3a', '#9a4a2e'];
+        let h = 0;
+        for (const c of String(n || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        return pal[h % pal.length];
+    }
+
+    _dxAgo(d) {
+        if (!d || isNaN(d)) return '';
+        const diff = Date.now() - d.getTime();
+        const min = Math.floor(diff / 60000);
+        if (min < 1) return 'Nå';
+        if (min < 60) return `${min} min siden`;
+        const h = Math.floor(min / 60);
+        if (h < 24) return `${h} t siden`;
+        const days = Math.floor(h / 24);
+        if (days < 7) return `${days} d siden`;
+        return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' });
+    }
+
+    _setupDuraluxInbox() {
+        this._dxDesk = window.matchMedia('(min-width: 1025px)');
+        const rerender = () => this.renderThreadList(this._lastThreads || this.unifiedThreads);
+        if (this._dxDesk.addEventListener) this._dxDesk.addEventListener('change', rerender);
+        this.mailPage = 0;
+        const viewEl = document.getElementById('inbox-thread-view');
+        if (viewEl) this._emptyViewHtml = viewEl.innerHTML;
+        const byId = (id) => document.getElementById(id);
+        byId('dxc-to-mail-btn')?.addEventListener('click', () => document.querySelector('.folder-item[data-filter="all"]')?.click());
+        byId('dxm-refresh')?.addEventListener('click', () => this.loadUnifiedInbox());
+        byId('dxm-mark-read')?.addEventListener('click', () => this.markAllAsRead());
+        byId('dxm-delete')?.addEventListener('click', () => this.deleteSelectedThreads());
+        byId('dxm-select-all')?.addEventListener('change', (e) => this.toggleAllThreads(e.target.checked));
+        byId('dxm-search-btn')?.addEventListener('click', () => {
+            const c = byId('unified-inbox');
+            if (!c) return;
+            c.classList.toggle('dxm-search-open');
+            if (c.classList.contains('dxm-search-open')) byId('inbox-search')?.focus();
+        });
+        byId('dxm-prev')?.addEventListener('click', () => { if (this.mailPage > 0) { this.mailPage--; rerender(); } });
+        byId('dxm-next')?.addEventListener('click', () => { this.mailPage++; rerender(); });
+        byId('dxc-sort')?.addEventListener('change', rerender);
+    }
+
+    _dxRowMenu(btn, id, type) {
+        document.querySelector('.dx-row-menu')?.remove();
+        const t = this.unifiedThreads.find(x => x.id === id) || {};
+        const items = [['open', 'Åpne', 'open_in_new']];
+        if (type === 'email' && t.status !== 'lest') items.push(['read', 'Merk som lest', 'done']);
+        items.push(['del', 'Slett', 'delete']);
+        const m = document.createElement('div');
+        m.className = 'dx-row-menu';
+        m.innerHTML = items.map(([k, l, i]) => `<button type="button" data-k="${k}"${k === 'del' ? ' class="is-danger"' : ''}><span class="material-symbols-outlined">${i}</span>${l}</button>`).join('');
+        document.body.appendChild(m);
+        const r = btn.getBoundingClientRect();
+        m.style.top = `${Math.round(r.bottom + 6)}px`;
+        m.style.left = `${Math.round(Math.max(8, r.right - m.offsetWidth))}px`;
+        const onDoc = (e) => { if (!m.contains(e.target)) close(); };
+        const close = () => { m.remove(); document.removeEventListener('click', onDoc, true); };
+        setTimeout(() => document.addEventListener('click', onDoc, true), 0);
+        m.addEventListener('click', async (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            close();
+            if (b.dataset.k === 'open') this.selectThread(id, type);
+            else if (b.dataset.k === 'read') await this.markAsRead(id);
+            else this.deleteMessage(id, type);
+        });
+    }
+
+    dxmBack() {
+        const c = document.getElementById('unified-inbox');
+        if (c) c.classList.remove('dxm-reading');
+        this.activeThreadId = null;
+        this.activeThreadType = null;
+        const v = document.getElementById('inbox-thread-view');
+        if (v && this._emptyViewHtml) v.innerHTML = this._emptyViewHtml;
+        this.renderThreadList(this._lastThreads || this.unifiedThreads);
+    }
+
+    dxmStep(dir) {
+        const list = this._dxListIds || [];
+        const i = list.findIndex(x => x.id === this.activeThreadId);
+        const n = list[i + dir];
+        if (n) this.selectThread(n.id, n.type);
+    }
+
+    _dxmReadHtml(msg, msgId, date, initials) {
+        const esc = (v) => this.escapeHtml(v || '');
+        const name = msg.name || msg.email || 'Ukjent avsender';
+        const fmt = (d) => d ? d.toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const replies = (Array.isArray(msg.replies) ? msg.replies : []).map(r => {
+            const rd = r.sentAt ? new Date(r.sentAt) : null;
+            const who = r.fromName || r.sentByEmail || 'His Kingdom Ministry';
+            const body = r.html ? this.sanitizeRichHtml(r.html) : (r.text ? esc(r.text).replace(/\n/g, '<br>') : '');
+            return `<article class="dxm-msg is-own"><header class="dxm-msg-head"><span class="dxm-av is-own">HK</span><div class="dxm-msg-who"><strong>${esc(who)}</strong><span>Svar fra oss</span></div><time>${esc(fmt(rd))}</time></header><div class="dxm-msg-body">${body}</div></article>`;
+        }).join('');
+        const list = this._dxListIds || [];
+        const idx = list.findIndex(x => x.id === msgId);
+        const id = esc(msgId);
+        return `
+            <div class="dxm-read">
+                <div class="dxm-read-bar">
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmBack()" title="Tilbake til listen" aria-label="Tilbake til listen"><span class="material-symbols-outlined">arrow_back</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">reply</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                    <button type="button" class="dxc-round-btn dxm-danger delete-btn" onclick="window.messagesManager.deleteMessage('${id}', 'email')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
+                    <span class="dxm-spacer"></span>
+                    ${idx > -1 ? `<span class="dxm-range">${idx + 1} av ${list.length}</span>` : ''}
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmStep(-1)" title="Forrige" aria-label="Forrige melding" ${idx <= 0 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_left</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmStep(1)" title="Neste" aria-label="Neste melding" ${idx < 0 || idx >= list.length - 1 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_right</span></button>
+                </div>
+                <div class="dxm-read-scroll">
+                    <div class="dxm-read-title"><h2 class="email-subject-title">${esc(msg.subject || '(Uten emne)')}</h2><span class="dxm-tag">E-post</span></div>
+                    <article class="dxm-msg">
+                        <header class="dxm-msg-head"><span class="dxm-av" style="background:${this._dxcColor(name)}">${esc(initials || '?')}</span><div class="dxm-msg-who"><strong>${esc(name)}</strong>${msg.email ? `<span class="email-sender-email">${esc(msg.email)}</span>` : ''}</div><time>${esc(date)}</time></header>
+                        <div class="dxm-msg-body email-body">${esc(msg.message || '')}</div>
+                    </article>
+                    ${replies}
+                    <div class="dxm-read-actions">
+                        <button type="button" class="dxm-btn dxm-btn-primary" onclick="window.messagesManager.openReplyComposer('${id}', 'reply')"><span class="material-symbols-outlined">reply</span>Svar</button>
+                        <button type="button" class="dxm-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'forward')"><span class="material-symbols-outlined">forward</span>Videresend</button>
+                    </div>
+                </div>
+            </div>`;
+    }
+
     closeMobileThread() {
         this.activeThreadId = null;
         const container = document.getElementById('unified-inbox');
@@ -456,6 +672,7 @@ class MessagesManager {
             container.classList.add('thread-view-active');
             container.classList.add('view-open');
             container.classList.add('mobile-thread-open');
+            container.classList.toggle('dxm-reading', type !== 'chat' && !!(this._dxDesk && this._dxDesk.matches));
         }
         document.body.classList.add('mobile-thread-open');
 
@@ -502,13 +719,14 @@ class MessagesManager {
                 <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
                     <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
                 </button>
-                <span class="dxc-av dxc-av-lg">${this.escapeHtml(this._dxcInitials(chatData.visitorName) || '?')}</span>
+                <span class="dxc-av dxc-av-lg" style="background:${this._dxcColor(chatData.visitorName || 'Anonym')}">${this.escapeHtml(this._dxcInitials(chatData.visitorName) || '?')}</span>
                 <div class="dxc-head-txt">
                     <div class="dxc-head-name view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
                     <div class="dxc-head-sub dxc-head-tag">Nettsidechat</div>
                 </div>
                 <div class="view-actions dxc-head-actions">
                     <button type="button" class="dx-icon-btn" onclick="window.messagesManager.copyChatId('${chatId}')" title="Kopier ID" aria-label="Kopier samtale-ID"><span class="material-symbols-outlined">content_copy</span></button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger" onclick="window.messagesManager.deleteMessage('${chatId}', 'chat')" title="Slett samtale" aria-label="Slett samtale"><span class="material-symbols-outlined">delete</span></button>
                 </div>
             </div>
             <div class="view-messages dxc-scroll" id="inbox-messages-container">
@@ -616,7 +834,7 @@ class MessagesManager {
             const initials = g.isAgent ? 'HK' : (this._dxcInitials(visitorName) || '?');
             return `
                 <div class="dxc-group msg-group${g.isAgent ? ' is-own' : ''}">
-                    <div class="dxc-meta"><span class="dxc-av${g.isAgent ? ' is-own' : ''}">${this.escapeHtml(initials)}</span><span class="dxc-name">${this.escapeHtml(g.name)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${g.time.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</span></div>
+                    <div class="dxc-meta"><span class="dxc-av${g.isAgent ? ' is-own' : ''}"${g.isAgent ? '' : ` style="background:${this._dxcColor(visitorName)}"`}>${this.escapeHtml(initials)}</span><span class="dxc-name">${this.escapeHtml(g.name)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${g.time.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</span></div>
                     <div class="dxc-bubbles">${bubbles}</div>
                 </div>`;
         }).join('') + '</div>';
@@ -878,6 +1096,11 @@ class MessagesManager {
                 </div>`;
         }).join('');
 
+        if (this._dxDesk && this._dxDesk.matches) {
+            viewEl.innerHTML = this._dxmReadHtml(msg, msgId, date, initials);
+            return;
+        }
+
         viewEl.innerHTML = `
             <div class="view-header dxc-head">
                 <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
@@ -891,7 +1114,7 @@ class MessagesManager {
                 <div class="view-actions dx-mail-actions dxc-head-actions">
                     <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">reply</span></button>
                     <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
-                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}', 'email')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
                 </div>
             </div>
             <div class="threads-scroll dxc-scroll">
@@ -1165,6 +1388,7 @@ class MessagesManager {
                 readAt: firebase.firestore.FieldValue.serverTimestamp()
             });
             this.messages = this.messages.map(m => m.id === id ? { ...m, status: 'lest' } : m);
+            this.unifiedThreads = (this.unifiedThreads || []).map(m => m.id === id ? { ...m, status: 'lest' } : m);
             this.updateBadges();
             this.renderThreadList();
         } catch (err) {
@@ -1263,7 +1487,8 @@ class MessagesManager {
     }
 
     toggleAllThreads(isSelected) {
-        const threads = this.getCurrentFilteredThreads();
+        const pageIds = (this._dxDesk && this._dxDesk.matches && this._dxPageIds) ? new Set(this._dxPageIds) : null;
+        const threads = this.getCurrentFilteredThreads().filter(t => !pageIds || pageIds.has(t.id));
         threads.forEach(t => {
             if (isSelected) this.selectedThreads.add(t.id);
             else this.selectedThreads.delete(t.id);
@@ -1286,6 +1511,11 @@ class MessagesManager {
         const countEl = document.getElementById('selected-count');
         const selectAllCb = document.getElementById('select-all-threads');
         
+        const dxDel = document.getElementById('dxm-delete');
+        if (dxDel) dxDel.hidden = this.selectedThreads.size === 0;
+        const dxAll = document.getElementById('dxm-select-all');
+        if (dxAll) dxAll.checked = !!(this._dxPageIds && this._dxPageIds.length && this._dxPageIds.every(id => this.selectedThreads.has(id)));
+
         if (!toolbar || !countEl) return;
 
         const selectedCount = this.selectedThreads.size;
@@ -1549,6 +1779,7 @@ class MessagesManager {
     }
 
     handleSearch(query) {
+        this.mailPage = 0;
         const q = query.toLowerCase();
         const filtered = this.unifiedThreads.filter(t => {
             let name = '';
