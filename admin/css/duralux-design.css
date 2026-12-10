@@ -2110,3 +2110,15 @@ html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7)
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .inbox-threads { width: 42% !important; min-width: 360px !important; flex: 0 0 auto !important; }
   html:not(#_ib):not(#_ib2):not(#_ib3):not(#_ib4):not(#_ib5):not(#_ib6):not(#_ib7) body #unified-inbox .threads-search { flex: 1 1 auto !important; min-width: 0 !important; }
 }
+
+/* 2026-12-10 Toppfelt: tall-merker som Duralux .nxl-h-badge (Oppgaver + bjelle) */
+html:not(#_hb):not(#_hb2):not(#_hb3):not(#_hb4):not(#_hb5) body .notification-btn { position: relative !important; }
+html:not(#_hb):not(#_hb2):not(#_hb3):not(#_hb4):not(#_hb5) body .notification-btn .notification-dot:not(:empty) {
+  position: absolute !important; top: 2px !important; right: 0 !important; left: auto !important; bottom: auto !important;
+  display: inline-flex; align-items: center !important; justify-content: center !important;
+  width: auto !important; min-width: 18px !important; height: 18px !important; padding: 0 5px !important;
+  border-radius: 50px !important; border: 0 !important; box-shadow: none !important; outline: 0 !important;
+  font: 700 9px/1 Inter, system-ui, sans-serif !important; color: #fff !important; letter-spacing: 0 !important;
+  background: #c93636 !important; box-sizing: border-box !important; pointer-events: none;
+}
+html:not(#_hb):not(#_hb2):not(#_hb3):not(#_hb4):not(#_hb5) body #todo-shortcut-btn .notification-dot:not(:empty) { background: #b5601f !important; }
