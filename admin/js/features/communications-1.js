@@ -78,7 +78,8 @@ export function createCommunications1Methods({ firebaseService, adminUtils, show
           badge.textContent = displayCount;
         }
         if (dot) {
-          dot.style.display = "block";
+          dot.classList.add("dx-h-badge", "dx-h-badge--count");
+          dot.style.display = "flex";
           dot.textContent = displayCount;
         }
       } else {

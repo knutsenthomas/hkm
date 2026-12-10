@@ -206,28 +206,9 @@ import '../css/todo-drawer.css';
         if (!badge) return;
 
         if (uncompletedCount > 0) {
-            badge.textContent = uncompletedCount;
-            badge.style.cssText = `
-                display: flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                background: #d17d39 !important;
-                color: white !important;
-                font-size: 10px !important;
-                font-weight: 700 !important;
-                width: 18px !important;
-                height: 18px !important;
-                border-radius: 50% !important;
-                position: absolute !important;
-                top: -6px !important;
-                right: -6px !important;
-                border: 2px solid white !important;
-                box-shadow: 0 2px 6px rgba(209, 125, 57, 0.3) !important;
-                box-sizing: border-box !important;
-                line-height: 1 !important;
-                padding: 0 !important;
-                text-align: center !important;
-            `;
+            badge.textContent = uncompletedCount > 9 ? '9+' : String(uncompletedCount);
+            badge.classList.add('dx-h-badge', 'dx-h-badge--count');
+            badge.style.cssText = 'display:flex';
         } else {
             badge.style.display = 'none';
         }
