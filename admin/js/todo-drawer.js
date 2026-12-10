@@ -39,7 +39,7 @@ import '../css/todo-drawer.css';
                         <span class="material-symbols-outlined">playlist_add_check</span>
                     </div>
                     <div>
-                        <h3 class="todo-drawer-header-title">Huskeliste</h3>
+                        <h3 class="todo-drawer-header-title">Oppgaver</h3>
                         <p class="todo-drawer-header-subtitle">Hurtigoppgaver og gjøremål</p>
                     </div>
                 </div>
@@ -256,6 +256,10 @@ import '../css/todo-drawer.css';
 
         // Update badge count
         updateBadgeDot(activeTasks.length);
+        try {
+            window.hkmTodoActive = activeTasks.map(t => ({ id: t.id, title: t.title || t.tittel || '', priority: t.priority || 'medium', dueDate: t.dueDate || null }));
+            document.dispatchEvent(new CustomEvent('hkm:todos', { detail: window.hkmTodoActive }));
+        } catch (e) { /* ignore */ }
 
         // Render Active List
         if (activeTasks.length === 0) {
@@ -490,6 +494,7 @@ import '../css/todo-drawer.css';
 
     // Initialize module
     const init = () => {
+        window.hkmToggleTodoDrawer = toggleDrawer;
         injectDrawerHtml();
         bindUiEvents();
         setupFirestoreSync();
