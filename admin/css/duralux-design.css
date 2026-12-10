@@ -2153,3 +2153,20 @@ html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .dx-td-foot { border-top: 1px solid
 html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .dx-td-foot a { font-size: 13px; font-weight: 600; color: var(--dx-text, #283c50); text-decoration: none; }
 html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .dx-td-foot a:hover { color: var(--dx-accent-text, #a3531a); }
 html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .notification-btn.dx-drop-open { color: var(--dx-accent-text, #a3531a) !important; }
+
+/* 2026-12-10 Gaver på mobil/nettbrett = samme oppbygging som PC (Thomas: «gjøre dette mer lik pc versjonen på mobil») */
+@media (max-width: 1024px) {
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body .main-content > .dx-page-head:not(:has(.dx-actions > *, .dx-tools > *)) { display: none !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-tabs-container { margin: 0 0 16px !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-tabs-container .automation-tabs { flex-direction: column !important; align-items: stretch !important; flex-wrap: nowrap !important; gap: 12px !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-tab-links { padding: 0 !important; margin: 0 !important; justify-content: flex-start !important; gap: 4px !important; border-bottom: 1px solid var(--dx-border, #e5e7eb) !important; width: 100% !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-tab-links > .automation-tab { padding: 10px 12px 10px !important; font-size: 13px !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar { padding: 0 !important; gap: 10px !important; width: 100% !important; align-items: center !important; flex-wrap: wrap !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar > .form-group { flex: 1 1 100% !important; min-width: 0 !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar > .form-group label { font-size: 11px !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section #global-date-preset { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; height: 38px !important; font-size: 13px !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section #global-custom-dates { flex: 1 1 100% !important; flex-wrap: wrap !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar-actions { flex: 1 1 100% !important; display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar-actions > button { width: 100% !important; min-width: 0 !important; justify-content: center !important; padding: 0 10px !important; height: 38px !important; font-size: 11px !important; gap: 6px !important; white-space: nowrap !important; }
+  html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar-actions > button :is(.material-symbols-outlined, svg) { flex: 0 0 16px !important; width: 16px !important; height: 16px !important; font-size: 16px !important; }
+}
