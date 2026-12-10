@@ -122,10 +122,11 @@
     <script>(function(){var p=location.pathname,s=new URLSearchParams(location.search).get('section');if(/admin-meldinger|admin-kommunikasjon|admin-segmenter/.test(p)||(/admin-nyhetsbrev/.test(p)&&s==='newsletter'&&!new URLSearchParams(location.search).has('draftId')))document.documentElement.classList.add('comm-page');})();</script>
     <link rel="stylesheet" href="css/comm.css?v=20261118_10">
     <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
-    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261210_1">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261210_2">
     <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
     <script src="/admin/js/pergament-layout.js?v=20261208_26" async></script>
     <script src="/admin/js/dx-trends.js?v=20261209_1" async></script>
+    <script src="/admin/js/dx-topdrops.js?v=20261210_1" async></script>
     <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/index.html","/admin","/admin/admin-meldinger.html","/admin/admin-meldinger","/admin/admin-kommunikasjon.html","/admin/admin-kommunikasjon","/admin/admin-segmenter.html","/admin/admin-segmenter","/admin/admin-nyhetsbrev.html","/admin/admin-nyhetsbrev","/admin/admin-analytics.html","/admin/admin-analytics","/admin/admin-logger.html","/admin/admin-logger"],"eagerness":"moderate"}]}</script>
 </head>
 
@@ -323,7 +324,7 @@
                                 <div id="admin-avatar" class="user-avatar">TK</div>
                             </a>
 
-                            <button id="todo-shortcut-btn" class="notification-btn" title="Huskeliste" style="position: relative;">
+                            <button id="todo-shortcut-btn" class="notification-btn" title="Oppgaver" style="position: relative;">
                                                             <span class="material-symbols-outlined">playlist_add_check</span>
                                                             <span id="todo-badge-dot" class="notification-dot" style="display: none; background: var(--color-accent, #d17d39);"></span>
                                                         </button>
