@@ -2170,3 +2170,16 @@ html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .notification-btn.dx-drop-open { co
   html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar-actions > button { width: 100% !important; min-width: 0 !important; justify-content: center !important; padding: 0 10px !important; height: 38px !important; font-size: 11px !important; gap: 6px !important; white-space: nowrap !important; }
   html:not(#_gm):not(#_gm2):not(#_gm3):not(#_gm4):not(#_gm5):not(#_gm6) body #causes-section .causes-toolbar-actions > button :is(.material-symbols-outlined, svg) { flex: 0 0 16px !important; width: 16px !important; height: 16px !important; font-size: 16px !important; }
 }
+
+/* 2026-12-10 Innholdslister på smal skjerm (kort-rader ≤760): hele raden markeres ved hover, ikke hver celle */
+@media (max-width: 760px) {
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row { padding: 14px 16px !important; background: transparent !important; transition: background-color .2s ease; }
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row > td,
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row:hover > td { padding-top: 0 !important; padding-bottom: 0 !important; padding-right: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row > td.pg-cell-main { padding-left: 0 !important; }
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row > td:is(.pg-cell-date, .pg-cell-author, .pg-cell-status) { padding-left: 58px !important; }
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row > td:empty,
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row > td.pg-cell-author:has(.pg-dim) { display: none !important; }
+  html:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row:hover { background: var(--dx-hover, #f4f4f9) !important; }
+  html[data-theme="dark"]:not(#_cr):not(#_cr2):not(#_cr3):not(#_cr4):not(#_cr5):not(#_cr6) body .pg-coll-table tr.pg-row:hover { background: #212833 !important; }
+}
