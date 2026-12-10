@@ -14,8 +14,8 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 6: '8HyBTUtWjJI', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc', 9: 'c2rrzdNNNKA' },
-    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE', 8: 'BJQRhe25g6k' }
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 6: '8HyBTUtWjJI', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc', 9: 'c2rrzdNNNKA', 10: 'c8HPRe-3kPU' },
+    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE', 8: 'BJQRhe25g6k', 9: 'qbLYA6WEg7U', 10: 'mRNF7mqBvo0' }
   };
 
   var DAYS = {
