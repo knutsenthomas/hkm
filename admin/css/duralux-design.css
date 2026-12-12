@@ -2192,3 +2192,5 @@ html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body .sidebar .nav-ba
 @media (min-width: 1025px) {
   html:not(#_ms):not(#_ms2):not(#_ms3):not(#_ms4):not(#_ms5) body.minside-body #global-search-btn { display: none !important; }
 }
+/* Smal meny: tallmerket er skjult, så prikken på bjella viser uleste i stedet */
+html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body.sidebar-mini .sidebar #notif-badge-header.is-on { display: block !important; }
