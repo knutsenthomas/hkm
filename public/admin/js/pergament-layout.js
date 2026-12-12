@@ -380,11 +380,13 @@
     function isMinside() { return document.body.classList.contains('minside-body'); }
     // Min side: treffene kommer fra Min side-søket (kurs, leseplaner, notater, bibel …) i minside.js
     var MS = { query: '', loading: false, hits: [] };
+    // Ren tekst (ingen HTML); vises i tillegg alltid gjennom esc()
+    function msText(v) { try { return (new DOMParser().parseFromString(String(v), 'text/html').body.textContent || '').trim(); } catch (e) { return ''; } }
     document.addEventListener('ms:search-results', function (ev) {
         var d = ev.detail || {};
         MS.query = d.query || ''; MS.loading = !!d.loading;
         MS.hits = (d.results || []).map(function (r) {
-            return { label: r.title, sub: r.desc ? String(r.desc).replace(/<[^>]*>/g, '').slice(0, 90) : '', icon: r.icon, group: r.group || 'Treff', run: function () { if (window.minSideManager) window.minSideManager.selectSearchResult(r.type, r.id); } };
+            return { label: r.title, sub: r.desc ? msText(r.desc).slice(0, 90) : '', icon: r.icon, group: r.group || 'Treff', run: function () { if (window.minSideManager) window.minSideManager.selectSearchResult(r.type, r.id); } };
         });
         if (pal && !pal.root.hidden && pal.input.value.trim().toLowerCase() === MS.query) paint();
     });
