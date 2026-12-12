@@ -2186,7 +2186,7 @@ html:not(#_tdd):not(#_tdd2):not(#_tdd3) body .notification-btn.dx-drop-open { co
 
 /* 2026-12-12 Min side «Varslinger»: bare tallmerket i menyen, ingen prikk på ikonet i tillegg */
 html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body .sidebar #notif-badge-header { display: none !important; }
-html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body .sidebar .nav-badge:not([style*="none"]) { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 50px !important; font: 700 10px/1 Inter, system-ui, sans-serif !important; box-sizing: border-box !important; }
+html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body:not(.sidebar-mini) .sidebar .nav-badge:not([style*="none"]) { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 50px !important; font: 700 10px/1 Inter, system-ui, sans-serif !important; box-sizing: border-box !important; }
 
 /* 2026-12-12 Min side: samme «Hopp til»-søk som admin; det gamle søkefeltet vises ikke på PC */
 @media (min-width: 1025px) {
