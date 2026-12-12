@@ -2100,7 +2100,8 @@ class MinSideManager {
         }
         
         if (headerDot) {
-            headerDot.style.setProperty('display', count > 0 ? 'block' : 'none', 'important');
+            headerDot.style.removeProperty('display');
+            headerDot.classList.toggle('is-on', count > 0);
         }
 
         if (bottomDot) {
