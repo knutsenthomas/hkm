@@ -219,6 +219,7 @@
             var icon = text(a.querySelector('.material-symbols-outlined')) || 'arrow_forward';
             out.push({ label: label, icon: icon, group: 'Gå til', run: function () { a.click(); } });
         });
+        if (isMinside()) return out;
         var onAdmin = !!document.querySelector('.sidebar .nav-link[data-section]') && /\/admin(\/(index(\.html)?)?)?$/.test(location.pathname);
         CREATE.forEach(function (c) {
             out.push({ label: c.label, icon: c.icon, group: 'Lag nytt', run: function () {
@@ -376,13 +377,27 @@
         return out;
     }
 
+    function isMinside() { return document.body.classList.contains('minside-body'); }
+    // Min side: treffene kommer fra Min side-søket (kurs, leseplaner, notater, bibel …) i minside.js
+    var MS = { query: '', loading: false, hits: [] };
+    document.addEventListener('ms:search-results', function (ev) {
+        var d = ev.detail || {};
+        MS.query = d.query || ''; MS.loading = !!d.loading;
+        MS.hits = (d.results || []).map(function (r) {
+            return { label: r.title, sub: r.desc ? String(r.desc).replace(/<[^>]*>/g, '').slice(0, 90) : '', icon: r.icon, group: r.group || 'Treff', run: function () { if (window.minSideManager) window.minSideManager.selectSearchResult(r.type, r.id); } };
+        });
+        if (pal && !pal.root.hidden && pal.input.value.trim().toLowerCase() === MS.query) paint();
+    });
     function esc(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
     function paint() {
         var raw = pal.input.value.trim(), q = raw.toLowerCase();
         palItems = navEntries().filter(function (e) { return !q || e.label.toLowerCase().indexOf(q) !== -1; });
         // Fulltekstsøket fra det gamle «Søk i systemet»-vinduet ligger nå her, så det bare finnes ett søk
-        if (raw.length >= 2) {
+        if (isMinside()) {
+            if (raw.length >= 2 && MS.query === q) palItems = palItems.concat(MS.hits);
+            if (raw.length >= 2 && (MS.query !== q || MS.loading)) palItems.push({ label: 'Søker …', icon: 'hourglass_empty', group: 'Søk', loading: true, run: function () {} });
+        } else if (raw.length >= 2) {
             palItems = palItems.concat(contentHits(q));
             if (!IDX.items) palItems.push({ label: 'Henter innhold …', icon: 'hourglass_empty', group: 'Innhold', loading: true, run: function () {} });
             palItems.push({ label: 'Vis alle treff for «' + raw + '»', icon: 'manage_search', group: 'Søk', run: function () { fullSearch(raw); } });
@@ -438,7 +453,11 @@
                 var li = ev.target.closest('.pg-cmd-item');
                 if (li) runAt(+li.getAttribute('data-i'));
             });
-            pal.input.addEventListener('input', function () { palIndex = 0; paint(); });
+            pal.input.addEventListener('input', function () {
+                palIndex = 0;
+                if (isMinside() && window.minSideManager && typeof window.minSideManager.paletteQuery === 'function') window.minSideManager.paletteQuery(pal.input.value.trim());
+                paint();
+            });
             pal.input.addEventListener('keydown', function (ev) {
                 if (ev.key === 'ArrowDown') { ev.preventDefault(); palIndex = Math.min(palItems.length - 1, palIndex + 1); paint(); }
                 else if (ev.key === 'ArrowUp') { ev.preventDefault(); palIndex = Math.max(0, palIndex - 1); paint(); }
@@ -446,7 +465,8 @@
                 else if (ev.key === 'Escape') { ev.preventDefault(); closePalette(); }
             });
         }
-        if (!document.body.classList.contains('minside-body')) buildIndex().then(function () { if (pal && !pal.root.hidden && pal.input.value.trim().length >= 2) paint(); });
+        if (isMinside()) pal.input.placeholder = 'Søk i kurs, leseplaner, notater, Bibelen eller hopp til en side …';
+        if (!isMinside()) buildIndex().then(function () { if (pal && !pal.root.hidden && pal.input.value.trim().length >= 2) paint(); });
         pal.back = document.activeElement;
         pal.input.value = '';
         palIndex = 0;
@@ -568,13 +588,14 @@
         ev.preventDefault(); ev.stopImmediatePropagation();
         openPalette();
     }, true);
+    window.hkmOpenPalette = openPalette;
+    window.hkmTogglePalette = function () { if (pal && !pal.root.hidden) { closePalette(); return false; } openPalette(); return true; };
     try {
         Object.defineProperty(window, 'openGlobalSearch', { configurable: true, get: function () { return openPalette; }, set: function () { /* behold «Hopp til» */ } });
     } catch (e) { /* ignorer */ }
 
     var triggerTries = 0;
     function addTrigger() {
-        if (document.body.classList.contains('minside-body')) return;
         var header = document.querySelector('.main-header');
         if (!header || header.querySelector('.pg-cmd-btn')) return;
         if (!header.querySelector('.bento-search-bar') && !header.querySelector('.section-header-actions') && ++triggerTries < 25) { setTimeout(addTrigger, 200); return; }
@@ -584,7 +605,11 @@
         b.setAttribute('aria-label', 'Hopp til eller lag nytt (Ctrl+K)');
         var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
         b.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">bolt</span><span class="pg-cmd-btn-text">Hopp til</span><kbd>' + (mac ? '⌘K' : 'Ctrl K') + '</kbd>';
-        b.addEventListener('click', openPalette);
+        b.addEventListener('click', function () {
+            // Min side: via Min side-søket, så innholdet hentes først
+            var ms = isMinside() && document.getElementById('global-search-btn');
+            if (ms) ms.click(); else openPalette();
+        });
         var search = header.querySelector('.bento-search-bar, .header-search, form[role="search"]');
         var actions = header.querySelector('.section-header-actions');
         if (search && search.parentElement) search.parentElement.insertBefore(b, search.nextSibling);
@@ -608,6 +633,39 @@
     }
 
     // Min side: samme menyoppbygning som admin (Duralux nxl-navigation), uten å endre lenker eller oversettelser
+    // Min side: knapp for smal/full meny, som i admin (admin-header.js), lagret per nettleser
+    function minsideToggle() {
+        if (!isMinside() || document.getElementById('desktop-sidebar-toggle')) return;
+        var head = document.querySelector('.sidebar .sidebar-header') || document.querySelector('.sidebar');
+        if (!head) return;
+        var KEY = 'hkm_minside_sidebar_mini';
+        function stored() { try { return localStorage.getItem(KEY) === 'true'; } catch (x) { return false; } }
+        function apply(mini) {
+            document.body.classList.toggle('sidebar-mini', mini && window.innerWidth >= 1025);
+            var t = document.getElementById('desktop-sidebar-toggle');
+            if (!t) return;
+            var label = mini ? 'Vis full meny (tekst og ikoner)' : 'Smal meny (kun ikoner)';
+            t.setAttribute('title', label); t.setAttribute('aria-label', label);
+            var ic = t.querySelector('.material-symbols-outlined');
+            if (ic) ic.textContent = mini ? 'arrow_forward' : 'menu_open';
+        }
+        var b = document.createElement('button');
+        b.id = 'desktop-sidebar-toggle';
+        b.type = 'button';
+        b.className = 'desktop-sidebar-toggle-btn';
+        b.innerHTML = '<span class="material-symbols-outlined">menu_open</span>';
+        b.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var mini = !document.body.classList.contains('sidebar-mini');
+            try { localStorage.setItem(KEY, mini ? 'true' : 'false'); } catch (x) { /* ignorer */ }
+            apply(mini);
+        });
+        head.appendChild(b);
+        apply(stored());
+        window.addEventListener('resize', function () { apply(stored()); });
+        placeNavToggle();
+    }
+
     function minsideNav() {
         if (!document.body.classList.contains('minside-body')) return;
         var sb = document.querySelector('.sidebar');
@@ -714,6 +772,7 @@
             setTimeout(healOnce, 1500);
         });
         try { minsideNav(); } catch (e) { /* kun visning */ }
+        try { minsideToggle(); } catch (e) { /* kun visning */ }
         schedule();
         try { addTrigger(); } catch (e) { /* kun visning */ }
         var header = document.querySelector('.main-header');

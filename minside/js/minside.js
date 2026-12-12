@@ -10684,7 +10684,14 @@ class MinSideManager {
         };
         let selectedIndex = -1;
 
+        let prefetchedAt = 0;
         const openSearch = async () => {
+            // Samme søkevindu som i admin («Hopp til»): innholdet fra Min side vises der.
+            if (typeof window.hkmOpenPalette === 'function') {
+                window.hkmOpenPalette();
+                if (Date.now() - prefetchedAt > 300000) { prefetchedAt = Date.now(); prefetch(); }
+                return;
+            }
             overlay.style.display = 'flex';
             input.value = '';
             selectedIndex = -1;
@@ -10704,7 +10711,9 @@ class MinSideManager {
                 </div>
             `;
 
-            // Prefetch search content
+            prefetch();
+        };
+        const prefetch = async () => {
             try {
                 const uid = this.currentUser?.uid;
                 const db = firebase.firestore();
@@ -10749,6 +10758,10 @@ class MinSideManager {
         window?.addEventListener('keydown', (e) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
+                if (typeof window.hkmTogglePalette === 'function') {
+                    if (window.hkmTogglePalette() && Date.now() - prefetchedAt > 300000) { prefetchedAt = Date.now(); prefetch(); }
+                    return;
+                }
                 if (overlay.style.display === 'none' || !overlay.style.display) {
                     openSearch();
                 } else {
@@ -10952,6 +10965,20 @@ class MinSideManager {
                 });
             }
 
+            const typeLabels = {
+                'course': { name: tx('Kurs & Undervisning', 'Courses & teaching', 'Cursos y enseñanza'), icon: 'school', color: '#d17d39' },
+                'reading-plan': { name: 'Leseplaner & Andakt', icon: 'auto_stories', color: '#bd4f2a' },
+                'note': { name: tx('Dine Notater', 'Your notes', 'Tus notas'), icon: 'notes', color: '#d17d39' },
+                'prayer-wall': { name: 'Bønneveggen', icon: 'favorite', color: '#bd4f2a' },
+                'bible-search': { name: 'Bibel & Ordbok', icon: 'menu_book', color: '#d17d39' },
+                'bible-ref': { name: 'Nettbibel', icon: 'menu_book', color: '#d17d39' },
+                'biblical-character': { name: lang === 'en' ? 'Biblical Character' : (lang === 'es' ? 'Personaje Bíblico' : 'Bibelsk person'), icon: 'person', color: '#d17d39' },
+                'timeline-ref': { name: lang === 'en' ? 'Timeline' : (lang === 'es' ? 'Línea de Tiempo' : 'Tidslinje'), icon: 'timeline', color: '#bd4f2a' }
+            };
+            try {
+                document.dispatchEvent(new CustomEvent('ms:search-results', { detail: { query, loading: !!isLoadingBible, results: results.map(r => ({ type: r.type, id: r.id, title: r.title, desc: r.desc, group: (typeLabels[r.type] || {}).name || '', icon: (typeLabels[r.type] || {}).icon || 'search' })) } }));
+            } catch (e) { /* kun visning */ }
+            selectedIndex = -1;
             if (results.length === 0) {
                 if (isLoadingBible) {
                     resultsContainer.innerHTML = `
@@ -10971,17 +10998,6 @@ class MinSideManager {
                 return;
             }
 
-            selectedIndex = -1;
-            const typeLabels = {
-                'course': { name: tx('Kurs & Undervisning', 'Courses & teaching', 'Cursos y enseñanza'), icon: 'school', color: '#d17d39' },
-                'reading-plan': { name: 'Leseplaner & Andakt', icon: 'auto_stories', color: '#bd4f2a' },
-                'note': { name: tx('Dine Notater', 'Your notes', 'Tus notas'), icon: 'notes', color: '#d17d39' },
-                'prayer-wall': { name: 'Bønneveggen', icon: 'favorite', color: '#bd4f2a' },
-                'bible-search': { name: 'Bibel & Ordbok', icon: 'menu_book', color: '#d17d39' },
-                'bible-ref': { name: 'Nettbibel', icon: 'menu_book', color: '#d17d39' },
-                'biblical-character': { name: lang === 'en' ? 'Biblical Character' : (lang === 'es' ? 'Personaje Bíblico' : 'Bibelsk person'), icon: 'person', color: '#d17d39' },
-                'timeline-ref': { name: lang === 'en' ? 'Timeline' : (lang === 'es' ? 'Línea de Tiempo' : 'Tidslinje'), icon: 'timeline', color: '#bd4f2a' }
-            };
 
             let html = results.map((r, idx) => {
                 const label = typeLabels[r.type];
@@ -11014,6 +11030,11 @@ class MinSideManager {
             }
 
             resultsContainer.innerHTML = html;
+        };
+
+        this.paletteQuery = (q) => {
+            input.value = q || '';
+            input.dispatchEvent(new Event('input'));
         };
 
         input?.addEventListener('input', () => {
