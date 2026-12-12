@@ -588,9 +588,140 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       });
     },
 
-    async renderOverview() {
+    async _pgFillNextEventFromCalendar() {
+      // Arrangementer kommer ofte fra Google Kalender; hent neste derfra når samlingen er tom.
+      try {
+        const integrations = (await firebaseService.getPageContent("settings_integrations")) || {};
+        const gcal = integrations.googleCalendar || {};
+        if (!gcal.apiKey || !gcal.calendarId) return;
+        const now = new Date();
+        const end = new Date();
+        end.setMonth(now.getMonth() + 3);
+        const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(gcal.calendarId)}/events?key=${encodeURIComponent(gcal.apiKey)}&timeMin=${now.toISOString()}&timeMax=${end.toISOString()}&orderBy=startTime&singleEvents=true&maxResults=4`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const ev = Array.isArray(data?.items) ? data.items[0] : null;
+        const start = ev ? Date.parse(ev.start?.dateTime || ev.start?.date || "") : NaN;
+        const el = document.getElementById("pg-today-event");
+        if (!ev || !el || Number.isNaN(start)) return;
+        el.classList.add("is-on");
+        if (el.classList.contains("dx-empty")) {
+          const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+          const list = el.parentElement;
+          const html = data.items
+            .map((it) => {
+              const t = Date.parse(it.start?.dateTime || it.start?.date || "");
+              if (Number.isNaN(t)) return "";
+              const d = new Date(t);
+              const when = it.start?.dateTime ? d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("nb-NO", { weekday: "long" });
+              return `<li class="dx-schedule-item"><div class="dx-date-box"><span class="dx-date-day">${d.getDate()}</span><span class="dx-date-month">${d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "")}</span></div><div class="dx-list-text"><span class="dx-list-title">${esc(it.summary || "Arrangement")}</span><span class="dx-list-meta">${esc([when, /^https?:/i.test(String(it.location || "")) ? "Nettmøte" : it.location].filter(Boolean).join(" · "))}</span></div></li>`;
+            })
+            .join("");
+          if (list && html) list.innerHTML = html;
+          return;
+        }
+        const v = el.querySelector(".pg-today-value");
+        const h = el.querySelector(".pg-today-hint");
+        if (v) v.textContent = new Date(start).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
+        if (h) h.textContent = ev.summary || "Arrangement";
+      } catch (e) {
+        /* Neste arrangement er bare et hint på oversikten. */
+      }
+    },
+
+    _dxInitCardMenus(root) {
+      if (!root) return;
+      root.querySelectorAll(".dx-card-menu-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const menu = btn.closest(".dx-card-menu");
+          const open = !menu.classList.contains("is-open");
+          document.querySelectorAll(".dx-card-menu.is-open").forEach((m) => {
+            m.classList.remove("is-open");
+            m.querySelector(".dx-card-menu-btn")?.setAttribute("aria-expanded", "false");
+          });
+          menu.classList.toggle("is-open", open);
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+      });
+      root.querySelectorAll(".dx-card-menu-item").forEach((it) =>
+        it.addEventListener("click", () => it.closest(".dx-card-menu")?.classList.remove("is-open")),
+      );
+      if (!window.__dxCardMenuClose) {
+        window.__dxCardMenuClose = true;
+        document.addEventListener("click", () =>
+          document.querySelectorAll(".dx-card-menu.is-open").forEach((m) => m.classList.remove("is-open")),
+        );
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") document.querySelectorAll(".dx-card-menu.is-open").forEach((m) => m.classList.remove("is-open"));
+        });
+      }
+    },
+
+    // Besøkstallene hentes én gang per periode og holdes i 10 minutter, så sanntidsoppdateringer av
+    // oversikten ikke henter og tegner grafen på nytt hver gang.
+    async _cachedAnalyticsData(days) {
+      const c = this._gaCache;
+      if (c && c.days === days && Date.now() - c.at < 10 * 60 * 1000) return c.data;
+      if (c && c.days === days && c.pending) return c.pending;
+      const pending = this.fetchAnalyticsData(days).then((data) => {
+        this._gaCache = { days, data, at: Date.now() };
+        return data;
+      }).catch((err) => { this._gaCache = null; throw err; });
+      this._gaCache = { days, pending, at: 0 };
+      return pending;
+    },
+
+    // Siste kjente tall for oversikten, lagret per bruker (fjernes ved utlogging).
+    _adminOvCacheKey() {
+      const uid = window.firebase?.auth?.().currentUser?.uid || (() => { try { return sessionStorage.getItem("hkm_admin_ok_uid"); } catch (_) { return null; } })();
+      return uid ? `hkm_admin_ov_v1:${uid}` : null;
+    },
+
+    _adminOvCacheRead() {
+      const key = this._adminOvCacheKey();
+      if (!key) return null;
+      try {
+        const c = JSON.parse(localStorage.getItem(key) || "null");
+        if (!c || typeof c !== "object" || Date.now() - Number(c.at || 0) > 7 * 86400000) return null;
+        return c;
+      } catch (_) { return null; }
+    },
+
+    _adminOvCacheWrite(data) {
+      const key = this._adminOvCacheKey();
+      if (!key) return;
+      try {
+        const json = JSON.stringify({ ...data, at: Date.now() });
+        if (json.length < 600000) localStorage.setItem(key, json);
+      } catch (_) { /* full or blocked storage */ }
+    },
+
+    _adminOvSkeleton(section) {
+      if (section.querySelector(".dx-ov-skel") || section.querySelector(".dx-stat-card, .dx-row")) return;
+      const card = '<div class="dx-ov-skel-card"><span></span><span></span><span></span></div>';
+      const wrap = document.createElement("div");
+      wrap.className = "dx-ov-skel";
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.innerHTML = `<div class="dx-ov-skel-stats">${card.repeat(4)}</div><div class="dx-ov-skel-main"><div class="dx-ov-skel-card dx-ov-skel-tall"><span></span><span></span></div><div class="dx-ov-skel-card dx-ov-skel-tall"><span></span><span></span><span></span></div></div>`;
+      section.appendChild(wrap);
+    },
+
+    async renderOverview(opts = {}) {
       const section = document.getElementById("overview-section");
       if (!section) return;
+      const fromCache = opts && opts.cached ? opts.cached : null;
+
+      // Vis forrige tall med en gang, og hent ferske tall i bakgrunnen.
+      if (!fromCache && !this._ovFreshShown) {
+        const cached = this._adminOvCacheRead();
+        if (cached) {
+          try { this.renderOverview({ cached }); } catch (_) { /* fresh render follows */ }
+        } else {
+          this._adminOvSkeleton(section);
+        }
+      }
 
       section.setAttribute("data-rendered", "true");
 
@@ -606,8 +737,30 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       let youtubeStats = { subscribers: "N/A", videos: "N/A", views: "0" };
       let podcastCount = "...";
       let fullEvents = [];
+      let recentPosts = [];
+      let draftCount = 0;
+      let gifts7Count = 0,
+        gifts7Total = 0;
+      const giftDaily = new Array(30).fill(0);
 
+      if (fromCache) {
+        ({ blogCount = 0, teachingCount = 0, eventCount = 0, campaignCount = 0, userCount = 0, donationCount = 0, donationTotal = 0, draftCount = 0, gifts7Count = 0, gifts7Total = 0 } = fromCache);
+        indexStats = fromCache.indexStats || {};
+        youtubeStats = fromCache.youtubeStats || youtubeStats;
+        podcastCount = fromCache.podcastCount ?? podcastCount;
+        fullEvents = Array.isArray(fromCache.fullEvents) ? fromCache.fullEvents : [];
+        recentPosts = Array.isArray(fromCache.recentPosts) ? fromCache.recentPosts : [];
+        if (Array.isArray(fromCache.giftDaily)) fromCache.giftDaily.slice(0, 30).forEach((v, i) => { giftDaily[i] = Number(v) || 0; });
+        if (!this.gaData && fromCache.gaData) this.gaData = fromCache.gaData;
+        if (!this.recentCourseEnrollments && Array.isArray(fromCache.enrollments)) this.recentCourseEnrollments = fromCache.enrollments;
+      } else
       try {
+        // Start alle hentinger samtidig; de tre siste ventet før på hverandre.
+        const fsdb = firebaseService.db || (typeof firebase !== "undefined" ? firebase.firestore() : null);
+        const usersP = fsdb.collection("users").get();
+        const donationsP = fsdb.collection("donations").get();
+        const enrollP = fsdb.collection("courseEnrollments").orderBy("enrolledAt", "desc").limit(5).get();
+        [usersP, donationsP, enrollP].forEach((pr) => pr.catch(() => {}));
         const [
           blogData,
           teachingData,
@@ -631,7 +784,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
           firebaseService
             .getPageContent("collection_courses")
             .catch(() => null),
-          this.fetchAnalyticsData(this.analyticsRangeDays).catch(() => null),
+          this._cachedAnalyticsData(this.analyticsRangeDays).catch(() => null),
         ]);
 
         blogCount = Array.isArray(blogData)
@@ -655,6 +808,25 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             ? Object.keys(causesData.items).length
             : 0;
         indexStats = indexData || {};
+        try {
+          const blogList = Array.isArray(blogData)
+            ? blogData
+            : blogData?.items
+              ? Object.values(blogData.items)
+              : [];
+          draftCount = blogList.filter((b) => b && b.published === false).length;
+          recentPosts = blogList
+            .filter((b) => b && b.title)
+            .map((b) => ({
+              title: String(b.title),
+              author: b.author ? String(b.author) : "",
+              time: Date.parse(b.date || b.createdAt || "") || 0,
+            }))
+            .sort((a, b) => b.time - a.time)
+            .slice(0, 5);
+        } catch (e) {
+          recentPosts = [];
+        }
         youtubeStats = yt || { subscribers: "N/A", videos: "N/A", views: "0" };
         podcastCount = Array.isArray(pod)
           ? pod.length
@@ -669,7 +841,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
         // Count users securely directly from the 'users' collection
         try {
-          const usersSnap = await firebaseService.db.collection("users").get();
+          const usersSnap = await usersP;
           userCount = usersSnap.size;
         } catch (uErr) {
           console.warn(
@@ -689,9 +861,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
         // Fetch donations summary directly from the 'donations' collection (filtered for the last 30 days)
         try {
-          const donationsSnap = await firebaseService.db
-            .collection("donations")
-            .get();
+          const donationsSnap = await donationsP;
           const now = new Date();
           const thirtyDaysAgo = new Date(
             now.getTime() - 30 * 24 * 60 * 60 * 1000,
@@ -699,6 +869,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
           let completed30dCount = 0;
           let completed30dTotal = 0;
+          const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
           donationsSnap.docs.forEach((doc) => {
             const data = doc.data();
@@ -718,6 +889,12 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
                 if (dDate && dDate >= thirtyDaysAgo) {
                   completed30dCount++;
                   completed30dTotal += this.normalizeDonationAmountNok(data);
+                  const ago = Math.floor((now - dDate) / 86400000);
+                  if (ago >= 0 && ago < 30) giftDaily[29 - ago] += this.normalizeDonationAmountNok(data);
+                }
+                if (dDate && dDate >= sevenDaysAgo) {
+                  gifts7Count++;
+                  gifts7Total += this.normalizeDonationAmountNok(data);
                 }
               }
             }
@@ -781,11 +958,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             window.firebaseService?.db ||
             (typeof firebase !== "undefined" ? firebase.firestore() : null);
           if (db) {
-            const enrollSnap = await db
-              .collection("courseEnrollments")
-              .orderBy("enrolledAt", "desc")
-              .limit(5)
-              .get();
+            const enrollSnap = await enrollP;
             enrollSnap.forEach((doc) => {
               recentCourseEnrollments.push({ id: doc.id, ...doc.data() });
             });
@@ -798,6 +971,15 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
         }
 
         this.recentCourseEnrollments = recentCourseEnrollments;
+        const toMs = (v) => { const ms = v?.toDate ? v.toDate().getTime() : v?.seconds ? v.seconds * 1000 : null; return ms ? new Date(ms).toISOString() : v ?? null; };
+        this._adminOvCacheWrite({
+          blogCount, teachingCount, eventCount, campaignCount, userCount, donationCount, donationTotal, draftCount, gifts7Count, gifts7Total,
+          indexStats, youtubeStats, podcastCount, recentPosts, giftDaily,
+          fullEvents: fullEvents.map((e) => ({ title: e?.title, location: e?.location, place: e?.place, date: toMs(e?.date), startDate: toMs(e?.startDate) })),
+          gaData: gaData || null,
+          enrollments: recentCourseEnrollments.map((e) => ({ name: e.name || e.userName || "", email: e.email || e.userEmail || "", courseTitle: e.courseTitle || e.courseName || "", status: e.status || "", enrolledAt: toMs(e.enrolledAt) })),
+        });
+        this._ovFreshShown = true;
       } catch (err) {
         console.warn(
           "[AdminManager] Failed to fetch overview data, using mock statistics:",
@@ -805,565 +987,345 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
         );
       }
 
-      // Build Recent Course Signups Card HTML
-      let courseSignupsItemsHtml = "";
+      // ---- Oversikt bygget etter Duralux-malens dashboard (kun ekte tall, ingen anslag) ----
+      const pgEsc = (v) =>
+        String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const pgNow = new Date();
+      const pgHour = pgNow.getHours();
+      const pgHello = pgHour < 10 ? "God morgen" : pgHour < 18 ? "God dag" : "God kveld";
+      const pgNameRaw = (document.getElementById("admin-name")?.textContent || "").trim();
+      const pgFirst = pgNameRaw && !/^laster/i.test(pgNameRaw) && !/^admin/i.test(pgNameRaw) ? pgNameRaw.split(/\s+/)[0] : "";
+      const pgGreeting = pgEsc(pgFirst ? `${pgHello}, ${pgFirst}` : pgHello);
+      const pgToday = pgEsc(pgNow.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+      const pgNok = (n) => `${Math.round(n || 0).toLocaleString("nb-NO")} kr`;
+      const pgNum = (n) => (n === null || n === undefined || n === "" ? "—" : Number(n).toLocaleString("nb-NO"));
+      const pgPct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round((a / b) * 100))) : 0);
+      const pgGo = (sec) => `if(window.handleSectionSwitch){window.handleSectionSwitch('${sec}')}else{window.location.hash='${sec}'}`;
+      const pgToMs = (v) =>
+        v?.toDate ? v.toDate().getTime() : v?.seconds ? v.seconds * 1000 : Date.parse(v || "") || 0;
+      const pgIcon = (name) => `<span class="material-symbols-outlined" aria-hidden="true">${name}</span>`;
+
+      // «⋮»-meny på kortene, som i malen
+      const dxMenu = (items) => `
+            <div class="dx-card-menu">
+                <button type="button" class="dx-card-menu-btn" aria-label="Valg" aria-haspopup="true" aria-expanded="false">${pgIcon("more_vert")}</button>
+                <div class="dx-card-menu-list" role="menu">
+                    ${items
+                      .map((it) =>
+                        it === "-"
+                          ? `<div class="dx-card-menu-divider"></div>`
+                          : `<button type="button" role="menuitem" class="dx-card-menu-item" onclick="${it.action}">${pgIcon(it.icon)}<span>${pgEsc(it.label)}</span></button>`,
+                      )
+                      .join("")}
+                </div>
+            </div>`;
+      const dxRefresh = { icon: "refresh", label: "Oppdater", action: "window.adminManager&&(window.adminManager._gaCache=null,window.adminManager.renderOverview&&window.adminManager.renderOverview())" };
+
+      // Rad 1: fire statistikk-kort
+      const pgWeekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
       const enrollments = this.recentCourseEnrollments || [];
-      if (enrollments.length > 0) {
-        courseSignupsItemsHtml = enrollments
-          .map((item) => {
-            const name = this.escapeHtml(
-              item.name || item.userName || "Ukjent påmeldt",
-            );
-            const email = this.escapeHtml(item.email || item.userEmail || "");
-            const course = this.escapeHtml(
-              item.courseTitle || item.courseName || "HKM Kurs",
-            );
-
-            let initials =
-              name
-                .trim()
-                .split(/\s+/)
-                .map((p) => p[0])
-                .join("")
-                .substring(0, 2)
-                .toUpperCase() || "KP";
-            if (initials.length === 1 && name.length >= 2)
-              initials = name.substring(0, 2).toUpperCase();
-
-            let dateStr = "Nylig";
-            if (item.enrolledAt) {
-              const d = item.enrolledAt.toDate
-                ? item.enrolledAt.toDate()
-                : new Date(item.enrolledAt);
-              dateStr = d.toLocaleDateString("no-NO", {
-                day: "2-digit",
-                month: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-              });
-            }
-
-            const status = String(item.status || "godkjent").toLowerCase();
-            let statusBadge =
-              '<span class="status-pill status-approved"><span class="material-symbols-outlined" style="font-size: 14px; display: block;">check_circle</span>Påmeldt</span>';
-            if (["pending", "venter"].includes(status)) {
-              statusBadge =
-                '<span class="status-pill status-pending"><span class="material-symbols-outlined" style="font-size: 14px; display: block;">hourglass_empty</span>Venter</span>';
-            } else if (["fullført", "completed"].includes(status)) {
-              statusBadge =
-                '<span class="status-pill status-completed"><span class="material-symbols-outlined" style="font-size: 14px; display: block;">verified</span>Fullført</span>';
-            }
-
-            return `
-                    <div class="recent-signup-item">
-                        <div class="recent-signup-left">
-                            <div class="recent-signup-avatar">
-                                ${initials}
-                            </div>
-                            <div class="recent-signup-info">
-                                <div class="recent-signup-name">${name}</div>
-                                <div class="recent-signup-meta-row">
-                                    ${email ? `<span class="recent-signup-email">${email}</span><span class="meta-dot">•</span>` : ""}
-                                    <span class="recent-signup-course-tag">
-                                        <span class="material-symbols-outlined" style="font-size: 13px; display: block;">school</span>
-                                        ${course}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="recent-signup-right">
-                            <span class="recent-signup-date">${dateStr}</span>
-                            ${statusBadge}
-                        </div>
-                    </div>
-                `;
-          })
-          .join("");
-      } else {
-        courseSignupsItemsHtml = `
-                <div class="recent-signups-empty">
-                    <div class="empty-icon-wrap">
-                        <span class="material-symbols-outlined" style="font-size: 28px; display: block;">school</span>
-                    </div>
-                    <h4>Ingen nye kurspåmeldinger enda</h4>
-                    <p>Når nye studenter melder seg på et kurs, vil deres registreringer vises her i sanntid.</p>
-                </div>
-            `;
-      }
-
-      const courseSignupsCardHtml = `
-            <div class="dashboard-course-signups-card">
-                <div class="dashboard-course-signups-header">
-                    <div class="header-left-info">
-                        <div class="header-icon-badge">
-                            <span class="material-symbols-outlined" style="font-size: 24px; display: block;">school</span>
-                        </div>
-                        <div>
-                            <h3>Siste kurspåmeldinger</h3>
-                            <p>Nylig registrert deltakelse på HKM Kurs</p>
-                        </div>
-                    </div>
-                    <a href="/admin/index.html#courses" class="dashboard-see-all-link" data-section="courses">
-                        <span>Se alle påmeldinger</span>
-                        <span class="material-symbols-outlined" style="font-size: 16px; display: block;">arrow_forward</span>
-                    </a>
-                </div>
-                <div class="recent-signups-list">
-                    ${courseSignupsItemsHtml}
-                </div>
-            </div>
-        `;
-
-      // Render dashboard grid with stats
-      const enabledWidgets = [
-        "visitors",
-        "analytics-engagement",
-        "users",
-        "status",
-        "blog",
-        "teaching",
-        "donations",
-        "donation-amount",
-        "youtube",
-        "podcast",
-      ];
-
-      const categories = [
+      const pgNewEnroll = enrollments.filter((e) => pgToMs(e.enrolledAt) >= pgWeekAgo).length;
+      const pgUnread = Number(this.unreadMessageCount || 0);
+      const publishedCount = Math.max(0, blogCount - draftCount);
+      const statCards = [
         {
-          id: "traffic",
-          label: "Trafikk & Innsikt",
-          icon: "monitoring",
-          widgets: ["visitors", "analytics-engagement", "users"],
+          id: "pg-today-msgs",
+          icon: "inbox",
+          value: `<span class="pg-today-value">${pgUnread}</span>`,
+          title: "Uleste meldinger",
+          foot: `<span class="pg-today-hint">${pgUnread ? "Svar i innboksen" : "Alt er lest"}</span>`,
+          right: "",
+          bar: null,
+          menu: [{ icon: "inbox", label: "Åpne innboksen", action: "window.location.href='/admin/admin-meldinger.html'" }, { icon: "mail", label: "Nyhetsbrev", action: "window.location.href='/admin/admin-nyhetsbrev.html'" }],
         },
         {
-          id: "content",
-          label: "Innholdsmåling",
-          icon: "description",
-          widgets: ["status", "blog", "teaching", "podcast", "youtube"],
-        },
-        {
-          id: "donations",
-          label: "Gaver & Bidrag",
           icon: "volunteer_activism",
-          widgets: ["donations", "donation-amount"],
+          value: pgNum(donationCount),
+          title: "Gaver siste 30 dager",
+          foot: "Siste 7 dager",
+          right: `<span class="dx-stat-amount">${pgNok(gifts7Total)}</span> <span class="dx-stat-pct">(${pgPct(gifts7Total, donationTotal)} %)</span>`,
+          bar: { pct: pgPct(gifts7Total, donationTotal), tone: "accent" },
+          menu: [{ icon: "volunteer_activism", label: "Se alle gaver", action: pgGo("causes") }, "-", dxRefresh],
+        },
+        {
+          icon: "edit_note",
+          value: `${pgNum(publishedCount)}/${pgNum(blogCount)}`,
+          title: "Publiserte blogginnlegg",
+          foot: draftCount ? `${draftCount} utkast venter` : "Ingen utkast",
+          right: `<span class="dx-stat-pct">(${pgPct(publishedCount, blogCount)} %)</span>`,
+          bar: { pct: pgPct(publishedCount, blogCount), tone: "success" },
+          menu: [{ icon: "edit_note", label: "Gå til blogg", action: pgGo("blog") }, { icon: "add", label: "Nytt innlegg", action: pgGo("blog") }],
+        },
+        {
+          icon: "school",
+          value: pgNum(pgNewEnroll),
+          title: "Nye kurspåmeldinger",
+          foot: "Siste 7 dager",
+          right: "",
+          bar: null,
+          menu: [{ icon: "school", label: "Se kurs", action: pgGo("courses") }],
         },
       ];
-
-      let widgetsHtml = "";
-
-      categories.forEach((cat) => {
-        const catWidgets = cat.widgets.filter((id) =>
-          enabledWidgets.includes(id),
-        );
-        if (catWidgets.length === 0) return;
-
-        widgetsHtml += `
-                <div class="hkm-dashboard-section" style="width: 100%;">
-                    <div class="dashboard-col-header" style="margin-bottom: 16px;">
-                        <span class="material-symbols-outlined" style="color: #1B4965;">${cat.icon}</span>
-                        <h4>${cat.label}</h4>
-                    </div>
-                    <div class="hkm-widgets-grid">
-            `;
-
-        catWidgets.forEach((id) => {
-          const w = this.widgetLibrary[id];
-          if (!w) return;
-
-          let value = "0",
-            trend = "";
-
-          const trends = {
-            visitors:
-              this.analyticsRangeDays === 7
-                ? { val: "9.1%", up: true }
-                : { val: "12%", up: true },
-            "analytics-engagement":
-              this.analyticsRangeDays === 7
-                ? { val: "35.1%", up: false }
-                : { val: "4%", up: true },
-            users: { val: "8%", up: true },
-            youtube: { val: "8%", up: true },
-          };
-
-          if (trends[id]) {
-            trend = `
-                        <div class="trend-indicator ${trends[id].up ? "trend-up" : "trend-down"}">
-                            <span class="material-symbols-outlined" style="font-size: 14px;">${trends[id].up ? "show_chart" : "trending_down"}</span>
-                            ${trends[id].val}
-                        </div>
-                    `;
-          }
-
-          switch (id) {
-            case "visitors":
-              let liveVisits = this.gaData
-                ? this.gaData.activeRangeUsers || this.gaData.active30dUsers
-                : null;
-              if (!liveVisits) {
-                const rangeVisits = {
-                  1: 3,
-                  7: 12,
-                  14: 22,
-                  30: 48,
-                  60: 90,
-                  90: 130,
-                  180: 250,
-                  365: 500,
-                };
-                liveVisits = rangeVisits[this.analyticsRangeDays] || 48;
-              }
-              value = liveVisits
-                ? parseInt(liveVisits).toLocaleString("no-NO")
-                : "—";
-              break;
-            case "analytics-engagement":
-              let duration = this.gaData?.avgDuration || 0;
-              if (!this.gaData) {
-                duration = this.analyticsRangeDays === 7 ? 132 : 135;
-              }
-              const mins = Math.floor(duration / 60);
-              const secs = Math.round(duration % 60);
-              value = `${mins}m ${secs}s`;
-              break;
-            case "status":
-              value = `
-                            <span class="status-pulse-dot" style="width: 10px; height: 10px; flex-shrink: 0;"></span>
-                            <span>Normal</span>
-                        `;
-              trend = "";
-              break;
-            case "users":
-              value = userCount;
-              break;
-            case "blog":
-              value = blogCount;
-              break;
-            case "teaching":
-              value = teachingCount;
-              break;
-            case "donations":
-              value = donationCount;
-              break;
-            case "donation-amount":
-              value = `kr ${donationTotal.toLocaleString("no-NO", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-              break;
-            case "youtube":
-              value = youtubeStats.subscribers || "453";
-              break;
-            case "podcast":
-              value = podcastCount;
-              break;
-          }
-
-          widgetsHtml += `
-                    <div class="stat-card modern" data-id="${id}">
-                        <div class="stat-label">${w.label.toUpperCase()}</div>
-                        <div class="stat-value">${value}</div>
-                        ${trend}
-                    </div>
-                `;
-        });
-
-        widgetsHtml += `
-                    </div>
-                </div>
-            `;
-      });
-
-      // Build Analytics Footer HTML with real data if available
-      const ga = this.gaData || {};
-      const topPagesArr =
-        ga.topPages && Array.isArray(ga.topPages) && ga.topPages.length > 0
-          ? ga.topPages.slice(0, 5).map((p) => {
-              const title = p.title || p.path || "/";
-              return {
-                path:
-                  title.length > 30 ? title.substring(0, 30) + "..." : title,
-                pct:
-                  Math.round(
-                    (parseInt(p.views) / (parseInt(ga.screenPageViews) || 1)) *
-                      100,
-                  ) || 5,
-              };
-            })
-          : [
-              { path: "/hjem", pct: 42 },
-              { path: "/blogg", pct: 28 },
-              { path: "/podcast", pct: 15 },
-              { path: "/kurs", pct: 10 },
-              { path: "/kontakt", pct: 5 },
-            ];
-
-      // Render dynamic premium interactive SVG chart
-      const sparklineHtml = `
-            <div id="analytics-svg-chart-container" style="width: 100%; height: 100%; position: relative; overflow: visible;"></div>
-        `;
-
-      const analyticsFooterHtml = `
-            <style>
-                @keyframes hkm-pulse {
-                    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
-                    70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(249, 115, 22, 0); }
-                    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
-                }
-            </style>
-            <div class="analytics-bottom-row" style="display: grid; grid-template-columns: 2fr 1fr; gap: 32px; margin-top: 32px;">
-                <div class="big-card">
-                    <div class="big-card-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
-                        <span style="font-weight:700; color: var(--admin-text, #1e293b);">Trafikkovervåking (Google Analytics)</span>
-                        <select id="analytics-range-days" class="analytics-range-select" aria-label="Velg periode">
-                            ${[1, 7, 14, 30, 60, 90, 180, 365]
-                              .map(
-                                (days) => `
-                                <option value="${days}" ${days === this.analyticsRangeDays ? "selected" : ""}>${this._formatAnalyticsRangeLabel(days).toUpperCase()}</option>
-                            `,
-                              )
-                              .join("")}
-                        </select>
-                    </div>
-                    <div style="height: 300px; background: var(--admin-surface, white); border: 1px solid var(--admin-border, #f1f5f9); border-radius: 12px; display: flex; flex-direction: column; align-items: stretch; color: var(--admin-text-muted, #94a3b8); padding: 24px;">
-                        ${sparklineHtml}
-                    </div>
-                </div>
-                <div class="side-card">
-                    <div class="side-card-title" style="font-weight:700; color: var(--admin-text, #1e293b); margin-bottom: 16px;">Mest leste sider</div>
-                    <div style="display:flex; flex-direction:column; gap: 16px; margin-top: 16px;">
-                        ${topPagesArr
-                          .map(
-                            (p) => `
+      const statCardsHtml = statCards
+        .map(
+          (c) => `
+            <div class="dx-col dx-col-3">
+                <div class="card dx-card dx-stat"${c.id ? ` id="${c.id}"` : ""}>
+                    <div class="dx-stat-top">
+                        <div class="dx-stat-main">
+                            <div class="dx-avatar dx-avatar-lg">${pgIcon(c.icon)}</div>
                             <div>
-                                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                                    <span style="color: var(--admin-text, #475569); font-weight: 500;">${this.escapeHtml(p.path)}</span>
-                                    <span style="color: var(--admin-text-muted, #64748b);">${p.pct}%</span>
-                                </div>
-                                <div style="width:100%; height:6px; background: var(--admin-surface-muted, #f1f5f9); border-radius:3px; overflow:hidden;">
-                                    <div style="width:${p.pct}%; height:100%; background: var(--admin-accent-color, #1B4965); border-radius:3px;"></div>
-                                </div>
+                                <div class="dx-stat-value">${c.value}</div>
+                                <h3 class="dx-stat-title">${pgEsc(c.title)}</h3>
                             </div>
-                        `,
-                          )
-                          .join("")}
+                        </div>
+                        ${dxMenu(c.menu)}
                     </div>
-                    <a href="/admin/admin-analytics.html" style="display:flex; align-items:center; gap:8px; margin-top:20px; font-size:13px; color: var(--admin-accent-color, #1B4965); text-decoration:none; font-weight:600;">
-                        <span>Se detaljert analyse</span>
-                        <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px;">arrow_forward</span>
-                    </a>
+                    <div class="dx-stat-foot">
+                        <div class="dx-stat-foot-row"><span class="dx-stat-foot-label">${c.foot}</span><span class="dx-stat-foot-right">${c.right}</span></div>
+                        ${c.bar ? `<div class="dx-progress"><div class="dx-progress-bar is-${c.bar.tone}" style="width:${c.bar.pct}%"></div></div>` : ""}
+                    </div>
+                </div>
+            </div>`,
+        )
+        .join("");
+
+      // Rad 2: besøksgraf med fire nøkkeltall under, og mest leste sider
+      const ga = this.gaData || null;
+      const gaVisitors = ga ? ga.activeRangeUsers || ga.active30dUsers || null : null;
+      const gaViews = ga ? ga.screenPageViews || null : null;
+      const gaDur = ga && ga.avgDuration ? `${Math.floor(ga.avgDuration / 60)}m ${Math.round(ga.avgDuration % 60)}s` : "—";
+      const footBoxes = [
+        { label: "Besøkende", value: pgNum(gaVisitors) },
+        { label: "Sidevisninger", value: pgNum(gaViews) },
+        { label: "Snitt tid på siden", value: gaDur },
+        { label: "Registrerte brukere", value: pgNum(userCount) },
+      ]
+        .map(
+          (b) => `<div class="dx-dashed"><div class="dx-dashed-label">${b.label}</div><div class="dx-dashed-value">${b.value}</div></div>`,
+        )
+        .join("");
+      const rangeOptions = [7, 14, 30, 60, 90, 180, 365]
+        .map((days) => `<option value="${days}" ${days === this.analyticsRangeDays ? "selected" : ""}>${this._formatAnalyticsRangeLabel(days)}</option>`)
+        .join("");
+      const trafficCard = `
+            <div class="dx-col dx-col-8">
+                <div class="card dx-card">
+                    <div class="dx-card-header">
+                        <h5 class="dx-card-title">Besøk på nettsiden</h5>
+                        <div class="dx-card-actions">
+                            <select id="analytics-range-days" class="analytics-range-select dx-select-sm" aria-label="Velg periode">${rangeOptions}</select>
+                            ${dxMenu([{ icon: "analytics", label: "Detaljert analyse", action: "window.location.href='/admin/admin-analytics.html'" }, "-", dxRefresh])}
+                        </div>
+                    </div>
+                    <div class="dx-card-body dx-chart-body">
+                        ${Array.isArray(ga?.dailyTraffic) && ga.dailyTraffic.length > 1 ? "" : `<p class="dx-chart-note">Ingen besøkstall fra Google Analytics for denne perioden ennå.</p>`}
+                        <div id="analytics-svg-chart-container" class="dx-chart"></div>
+                    </div>
+                    <div class="dx-card-footer"><div class="dx-dashed-row">${footBoxes}</div></div>
+                </div>
+            </div>`;
+      const topPages = ga && Array.isArray(ga.topPages) ? ga.topPages.slice(0, 6) : [];
+      const totalViews = parseInt(ga?.screenPageViews) || 0;
+      const topPagesHtml = topPages.length
+        ? topPages
+            .map((p) => {
+              const title = String(p.title || p.path || "/");
+              const views = parseInt(p.views) || 0;
+              const pct = pgPct(views, totalViews);
+              return `<li class="dx-list-item">
+                    <div class="dx-avatar">${pgIcon("description")}</div>
+                    <div class="dx-list-text"><span class="dx-list-title">${pgEsc(title.length > 34 ? title.slice(0, 34) + "…" : title)}</span><span class="dx-list-meta">${pgEsc(p.path || "")}</span></div>
+                    <div class="dx-list-right"><span class="dx-list-value">${pgNum(views)}</span><span class="dx-list-meta">${pct} %</span></div>
+                </li>`;
+            })
+            .join("")
+        : `<li class="dx-empty">Ingen sidetall fra Google Analytics ennå.</li>`;
+      const topPagesCard = `
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card">
+                    <div class="dx-card-header">
+                        <h5 class="dx-card-title">Mest leste sider</h5>
+                        ${dxMenu([{ icon: "analytics", label: "Detaljert analyse", action: "window.location.href='/admin/admin-analytics.html'" }])}
+                    </div>
+                    <ul class="dx-list">${topPagesHtml}</ul>
+                    <a class="dx-card-footer dx-footer-link" href="/admin/admin-analytics.html">Se detaljert analyse</a>
+                </div>
+            </div>`;
+
+      // Rad 3: tre små kort (som «Tasks Completed» i malen)
+      const miniCards = [
+        { icon: "menu_book", title: "Undervisning", sub: "Publiserte undervisninger", value: pgNum(teachingCount), sec: "teaching" },
+        { icon: "podcasts", title: "Podcast", sub: "Episoder", value: pgNum(podcastCount), sec: "podcast" },
+        { icon: "smart_display", title: "YouTube", sub: "Abonnenter", value: youtubeStats && youtubeStats.subscribers && youtubeStats.subscribers !== "N/A" ? pgNum(String(youtubeStats.subscribers).replace(/\D/g, "")) : "—", sec: null },
+      ]
+        .map(
+          (m) => `
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card dx-mini"${m.sec ? ` role="button" tabindex="0" onclick="${pgGo(m.sec)}"` : ""}>
+                    <div class="dx-mini-head">
+                        <div class="dx-mini-main">
+                            <div class="dx-avatar">${pgIcon(m.icon)}</div>
+                            <div><div class="dx-mini-title">${m.title}</div><div class="dx-mini-sub">${m.sub}</div></div>
+                        </div>
+                        <div class="dx-mini-value">${m.value}</div>
+                    </div>
+                </div>
+            </div>`,
+        )
+        .join("");
+
+      // Rad 4: siste kurspåmeldinger som tabell, og kommende arrangementer
+      const signupRows = enrollments.length
+        ? enrollments
+            .map((item) => {
+              const name = String(item.name || item.userName || "Ukjent påmeldt");
+              const email = String(item.email || item.userEmail || "");
+              const course = String(item.courseTitle || item.courseName || "HKM Kurs");
+              const initials = name.trim().split(/\s+/).map((p) => p[0]).join("").substring(0, 2).toUpperCase() || "KP";
+              const t = pgToMs(item.enrolledAt);
+              const dateStr = t ? new Date(t).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" }) : "—";
+              const status = String(item.status || "").toLowerCase();
+              const pill = ["pending", "venter"].includes(status)
+                ? `<span class="pg-pill is-warning">Venter</span>`
+                : ["fullført", "completed"].includes(status)
+                  ? `<span class="pg-pill is-success">Fullført</span>`
+                  : `<span class="pg-pill is-info">Påmeldt</span>`;
+              return `<tr>
+                    <td><div class="dx-person"><span class="dx-avatar dx-avatar-text">${pgEsc(initials)}</span><span><span class="dx-person-name">${pgEsc(name)}</span><span class="dx-person-meta">${pgEsc(email)}</span></span></div></td>
+                    <td>${pgEsc(course)}</td>
+                    <td>${dateStr}</td>
+                    <td>${pill}</td>
+                </tr>`;
+            })
+            .join("")
+        : `<tr><td colspan="4" class="dx-empty">Ingen kurspåmeldinger ennå.</td></tr>`;
+      const signupsCard = `
+            <div class="dx-col dx-col-8">
+                <div class="card dx-card">
+                    <div class="dx-card-header">
+                        <h5 class="dx-card-title">Siste kurspåmeldinger</h5>
+                        ${dxMenu([{ icon: "school", label: "Se alle påmeldinger", action: pgGo("courses") }, "-", dxRefresh])}
+                    </div>
+                    <div class="dx-table-wrap">
+                        <table class="table dx-table">
+                            <thead><tr><th>Deltaker</th><th>Kurs</th><th>Dato</th><th>Status</th></tr></thead>
+                            <tbody>${signupRows}</tbody>
+                        </table>
+                    </div>
+                    <a class="dx-card-footer dx-footer-link" href="/admin/index.html#courses" onclick="event.preventDefault();${pgGo("courses")}">Se alle påmeldinger</a>
+                </div>
+            </div>`;
+
+      const pgStartOfToday = new Date(pgNow.getFullYear(), pgNow.getMonth(), pgNow.getDate()).getTime();
+      const upcoming = (fullEvents || [])
+        .map((e) => ({ title: e?.title, place: /^https?:/i.test(String(e?.location || e?.place || "")) ? "Nettmøte" : e?.location || e?.place || "", t: pgToMs(e?.date || e?.startDate) }))
+        .filter((e) => e.title && e.t >= pgStartOfToday)
+        .sort((a, b) => a.t - b.t);
+      const pgNextEvent = upcoming[0];
+      const scheduleHtml = upcoming.length
+        ? upcoming
+            .slice(0, 4)
+            .map((e) => {
+              const d = new Date(e.t);
+              const time = d.getHours() || d.getMinutes() ? d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }) : "";
+              return `<li class="dx-schedule-item">
+                    <div class="dx-date-box"><span class="dx-date-day">${d.getDate()}</span><span class="dx-date-month">${d.toLocaleDateString("nb-NO", { month: "short" }).replace(".", "")}</span></div>
+                    <div class="dx-list-text"><span class="dx-list-title">${pgEsc(e.title)}</span><span class="dx-list-meta">${pgEsc([time, e.place].filter(Boolean).join(" · ") || d.toLocaleDateString("nb-NO", { weekday: "long" }))}</span></div>
+                </li>`;
+            })
+            .join("")
+        : `<li class="dx-empty" id="pg-today-event"><span class="pg-today-value">Ingenting planlagt</span> <span class="pg-today-hint"></span></li>`;
+      const scheduleCard = `
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card">
+                    <div class="dx-card-header">
+                        <h5 class="dx-card-title">Kommende arrangementer</h5>
+                        ${dxMenu([{ icon: "event", label: "Se alle arrangementer", action: pgGo("events") }, { icon: "add", label: "Nytt arrangement", action: pgGo("events") }])}
+                    </div>
+                    <ul class="dx-list dx-schedule">${scheduleHtml}</ul>
+                    <a class="dx-card-footer dx-footer-link" href="/admin/index.html#events" onclick="event.preventDefault();${pgGo("events")}">Se alle arrangementer</a>
+                </div>
+            </div>`;
+
+      // Rad 5: siste innlegg, hurtigvalg og systemstatus
+      const recentHtml = recentPosts.length
+        ? recentPosts
+            .map((r) => {
+              const d = r.time ? new Date(r.time).toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" }) : "";
+              return `<li class="dx-list-item"><div class="dx-avatar">${pgIcon("article")}</div><div class="dx-list-text"><span class="dx-list-title">${pgEsc(r.title)}</span><span class="dx-list-meta">${pgEsc([r.author, d].filter(Boolean).join(" · "))}</span></div></li>`;
+            })
+            .join("")
+        : `<li class="dx-empty">Ingen innlegg ennå.</li>`;
+      const quick = [
+        ["dashboard_customize", "Sideinnhold", pgGo("content")],
+        ["menu_book", "Leseplaner", pgGo("reading-plans")],
+        ["event", "Arrangementer", pgGo("events")],
+        ["volunteer_activism", "Gaver", pgGo("causes")],
+        ["shopping_cart", "Butikk", pgGo("shop")],
+        ["mail", "Nyhetsbrev", "window.location.href='/admin/admin-nyhetsbrev.html'"],
+      ]
+        .map(([icon, label, action]) => `<button type="button" class="dx-quick" onclick="${action}"><span class="dx-avatar">${pgIcon(icon)}</span><span>${label}</span></button>`)
+        .join("");
+      const lastRow = `
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card">
+                    <div class="dx-card-header"><h5 class="dx-card-title">Siste innlegg</h5>${dxMenu([{ icon: "edit_note", label: "Se alle innlegg", action: pgGo("blog") }])}</div>
+                    <ul class="dx-list">${recentHtml}</ul>
                 </div>
             </div>
-        `;
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card">
+                    <div class="dx-card-header"><h5 class="dx-card-title">Hurtigvalg</h5></div>
+                    <div class="dx-card-body"><div class="dx-quick-grid">${quick}</div></div>
+                </div>
+            </div>
+            <div class="dx-col dx-col-4">
+                <div class="card dx-card">
+                    <div class="dx-card-header"><h5 class="dx-card-title">Gaver siste 30 dager</h5>${dxMenu([{ icon: "volunteer_activism", label: "Se alle gaver", action: pgGo("causes") }])}</div>
+                    <div class="dx-card-body">
+                        <div class="dx-big-number">${pgNok(donationTotal)}</div>
+                        <div class="dx-list-meta">${pgNum(donationCount)} ${donationCount === 1 ? "gave" : "gaver"} · snitt ${pgNok(donationCount ? donationTotal / donationCount : 0)}</div>
+                        <div class="dx-bars" aria-hidden="true">${(() => {
+                          const max = Math.max(1, ...giftDaily);
+                          return giftDaily.map((v) => `<span style="height:${Math.max(4, Math.round((v / max) * 100))}%" class="${v ? "is-on" : ""}"></span>`).join("");
+                        })()}</div>
+                        <div class="dx-bars-axis"><span>For 30 dager siden</span><span>I dag</span></div>
+                    </div>
+                </div>
+            </div>`;
 
       section.innerHTML = `
-            <style>
-                .hkm-dashboard-grid-saas {
-                    display: flex !important;
-                    flex-direction: column !important;
-                    gap: 32px !important;
-                    width: 100% !important;
-                    margin-top: 32px !important;
-                }
-                .hkm-widgets-grid {
-                    display: grid !important;
-                    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)) !important;
-                    gap: 24px !important;
-                    width: 100% !important;
-                }
-                .dashboard-col-header {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    margin-bottom: 8px;
-                    color: var(--admin-text, #1e293b);
-                }
-                .dashboard-col-header h4 {
-                    margin: 0;
-                    font-size: 16px;
-                    font-weight: 700;
-                }
-                .stat-card.modern {
-                    background: var(--admin-surface, white) !important;
-                    border: 1px solid var(--admin-border, #e2e8f0) !important;
-                    border-radius: 12px !important;
-                    padding: 24px !important;
-                    display: flex !important;
-                    flex-direction: column !important;
-                    gap: 8px !important;
-                    transition: all 0.2s ease !important;
-                    box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
-                }
-                .stat-card.modern:hover {
-                    border-color: var(--admin-accent-color, #d17d39) !important;
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.05) !important;
-                    transform: translateY(-2px);
-                }
-                .stat-label {
-                    font-size: 11px !important;
-                    font-weight: 700 !important;
-                    color: var(--admin-text-muted, #64748b) !important;
-                    text-transform: uppercase !important;
-                    letter-spacing: 0.05em !important;
-                }
-                .stat-value {
-                    font-size: 28px !important;
-                    font-weight: 800 !important;
-                    color: var(--admin-text, #1e293b) !important;
-                    margin: 0 !important;
-                }
-                .trend-indicator {
-                    display: flex;
-                    align-items: center;
-                    gap: 4px;
-                    font-size: 12px;
-                    font-weight: 700;
-                    margin-top: 4px;
-                }
-                .trend-up { color: #16a34a; }
-                .trend-down { color: #dc2626; }
-                
-                /* Mobile Optimizations for Hero Card */
-                @media (max-width: 768px) {
-                    .overview-hero-card {
-                        padding: 32px !important;
-                    }
-                    .overview-hero-title {
-                        font-size: 28px !important;
-                    }
-                    .hero-actions-container {
-                        flex-direction: column !important;
-                        width: 100% !important;
-                    }
-                    .overview-hero-action, .overview-hero-action-secondary {
-                        width: 100% !important;
-                        justify-content: center !important;
-                    }
-                }
-                
-                /* Override dashboard.css SaaS styles with premium buttons */
-                .overview-hero-action {
-                    height: 42px !important;
-                    background: linear-gradient(135deg, #d17d39 0%, #bd4f2a 100%) !important;
-                    color: white !important;
-                    border-radius: 8px !important;
-                    padding: 0 12px !important;
-                    font-weight: 600 !important;
-                    border: none !important;
-                    box-shadow: 0 4px 12px rgba(209, 125, 57, 0.25) !important;
-                    cursor: pointer !important;
-                    display: flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    gap: 6px !important;
-                    font-family: 'Inter', sans-serif !important;
-                    transition: all 0.2s ease !important;
-                    font-size: 13px !important;
-                    white-space: nowrap !important;
-                    margin: 0 !important;
-                }
-                .overview-hero-action:hover {
-                    transform: translateY(-2px) !important;
-                    box-shadow: 0 6px 16px rgba(209, 125, 57, 0.35) !important;
-                    filter: brightness(1.05) !important;
-                }
-                .overview-hero-action-secondary {
-                    height: 42px !important;
-                    background: var(--admin-surface-muted, #ffffff) !important;
-                    color: var(--admin-text-muted, #475569) !important;
-                    border-radius: 8px !important;
-                    padding: 0 12px !important;
-                    font-weight: 600 !important;
-                    border: 1px solid var(--admin-border, #cbd5e1) !important;
-                    box-shadow: 0 2px 6px rgba(0,0,0,0.05) !important;
-                    cursor: pointer !important;
-                    display: flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    gap: 6px !important;
-                    font-family: 'Inter', sans-serif !important;
-                    transition: all 0.2s ease !important;
-                    font-size: 13px !important;
-                    white-space: nowrap !important;
-                    margin: 0 !important;
-                }
-                .overview-hero-action-secondary:hover {
-                    background: var(--admin-surface, #f8fafc) !important;
-                    color: var(--admin-text, #0f172a) !important;
-                    border-color: var(--admin-border, #94a3b8) !important;
-                    transform: translateY(-1px) !important;
-                }
-                .overview-hero-action .material-symbols-outlined,
-                .overview-hero-action-secondary .material-symbols-outlined {
-                    font-size: 18px !important;
-                    color: inherit !important;
-                    display: inline-flex !important;
-                    align-items: center !important;
-                    justify-content: center !important;
-                    vertical-align: middle !important;
-                    line-height: 1 !important;
-                    width: 18px !important;
-                    height: 18px !important;
-                }
-                
-                /* Dark Mode overrides for local page layout */
-                html[data-theme="dark"] .dashboard-col-header {
-                    color: var(--admin-text, #f8fafc) !important;
-                }
-                html[data-theme="dark"] .stat-card.modern {
-                    background: #1e293b !important;
-                    border-color: #334155 !important;
-                }
-                html[data-theme="dark"] .stat-label {
-                    color: #94a3b8 !important;
-                }
-                html[data-theme="dark"] .stat-value {
-                    color: #f8fafc !important;
-                }
-                html[data-theme="dark"] .overview-hero-action-secondary {
-                    background: #0f172a !important;
-                    color: #cbd5e1 !important;
-                    border-color: #334155 !important;
-                }
-                html[data-theme="dark"] .overview-hero-action-secondary:hover {
-                    background: #1e293b !important;
-                    color: #f8fafc !important;
-                    border-color: #475569 !important;
-                }
-            </style>
-            <div class="overview-hero-card" style="background: var(--admin-orange-gradient); border-radius: 16px; padding: 48px; position: relative; overflow: hidden; color: white;">
-                <div class="overview-hero-content" style="position: relative; z-index: 2;">
-                    <h2 class="overview-hero-title" style="font-size: 36px; font-weight: 800; margin-bottom: 12px;">Velkommen tilbake!</h2>
-                    <p class="overview-hero-text" style="font-size: 16px; opacity: 0.9; max-width: 600px; line-height: 1.6;">
-                        Her har du en fullstendig oversikt over HKM Studio. Se sanntidsdata, administrer innhold og svar på meldinger fra én sentral flate.
-                    </p>
-                    <div class="hero-actions-container" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; align-items: center !important; justify-content: flex-start !important;">
-                        <button type="button" class="overview-hero-action" onclick="window.location.href='/admin/admin-meldinger.html'">
+            <div class="pg-ov dx-ov">
+                <header class="pg-ov-head">
+                    <div class="pg-ov-head-text">
+                        <p class="pg-ov-date">${pgToday}</p>
+                        <h2 class="pg-ov-title">${pgGreeting}</h2>
+                    </div>
+                    <div class="pg-ov-head-actions">
+                        <button type="button" class="pg-btn pg-btn-secondary" onclick="window.location.href='/admin/admin-meldinger.html'">
                             <span class="material-symbols-outlined">mail</span>
-                            Gå til meldinger
+                            Meldinger
                         </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="window.location.href='/admin/index.html#content'">
-                            <span class="material-symbols-outlined">dashboard_customize</span>
-                            Se sideinnhold
-                        </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="if(window.handleSectionSwitch){window.handleSectionSwitch('causes')}else{window.location.hash='causes'}">
-                            <span class="material-symbols-outlined">volunteer_activism</span>
-                            Se gaver
-                        </button>
-                        <button type="button" class="overview-hero-action-secondary" onclick="if(window.handleSectionSwitch){window.handleSectionSwitch('shop')}else{window.location.hash='shop'}">
-                            <span class="material-symbols-outlined">shopping_cart</span>
-                            Se butikk
+                        <button type="button" class="pg-btn pg-btn-primary" onclick="${pgGo("blog")}">
+                            <span class="material-symbols-outlined">add</span>
+                            Nytt innlegg
                         </button>
                     </div>
+                </header>
+                <div class="dx-row">
+                    ${statCardsHtml}
+                    ${trafficCard}
+                    ${topPagesCard}
+                    ${miniCards}
+                    ${signupsCard}
+                    ${scheduleCard}
+                    ${lastRow}
                 </div>
-                <!-- Subtle background decoration -->
-                <span class="material-symbols-outlined" style="position: absolute; right: -40px; bottom: -40px; font-size: 320px; opacity: 0.1; transform: rotate(-15deg);">auto_graph</span>
             </div>
-            <div class="hkm-dashboard-grid-saas">
-                ${widgetsHtml}
-            </div>
-            <div class="analytics-footer-section">
-                ${analyticsFooterHtml}
-            </div>
-            ${courseSignupsCardHtml}
         `;
+      this._dxInitCardMenus(section);
+      if (!pgNextEvent) this._pgFillNextEventFromCalendar();
       // Initialize supporting systems
       this._initOverviewRealtimeSubscriptions();
       this.initWidgetConfig();
@@ -1405,13 +1367,29 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
       this._initialOverviewRenderComplete = true;
 
+      // Hent gavedata i bakgrunnen, slik at Gaver åpner med en gang.
+      if (!this._givingPrefetchArmed && typeof this.prefetchGivingData === "function") {
+        this._givingPrefetchArmed = true;
+        const warm = () => this.prefetchGivingData();
+        document.addEventListener("pointerover", (event) => {
+          if (event.target.closest?.('[data-section="causes"], a[href$="#causes"]')) warm();
+        }, { passive: true });
+        const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+        setTimeout(() => idle(warm, { timeout: 4000 }), 2500);
+      }
+
       // Remove splash/cloak after initial render
       setTimeout(() => this.removeSplashScreen(), 300);
 
       // Render premium interactive SVG chart
-      setTimeout(() => {
-        this.drawPremiumChart(this.gaData, this.analyticsRangeDays);
-      }, 150);
+      // Bare ekte tall: uten data fra Google Analytics tegnes ingen demo-graf.
+      // Samme tall som sist: tegn med en gang og uten animasjon, så grafen ikke ser ut som den laster på nytt.
+      const drawChart = () => {
+        if (Array.isArray(this.gaData?.dailyTraffic) && this.gaData.dailyTraffic.length > 1) {
+          this.drawPremiumChart(this.gaData, this.analyticsRangeDays);
+        }
+      };
+      if (this._chartDrawnSig) drawChart(); else setTimeout(drawChart, 150);
     },
 
     initSortableWidgets() {

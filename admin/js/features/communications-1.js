@@ -61,6 +61,14 @@ export function createCommunications1Methods({ firebaseService, adminUtils, show
       const dot = document.getElementById("notification-dot");
 
       const displayCount = count > 9 ? "9+" : String(count);
+      const today = document.getElementById("pg-today-msgs");
+      if (today) {
+        today.classList.toggle("is-on", count > 0);
+        const v = today.querySelector(".pg-today-value");
+        const h = today.querySelector(".pg-today-hint");
+        if (v) v.textContent = String(count);
+        if (h) h.textContent = count ? "Svar i innboksen" : "Alt er lest";
+      }
 
       if (count > 0) {
         if (bell) bell.classList.add("has-unread");
@@ -70,7 +78,8 @@ export function createCommunications1Methods({ firebaseService, adminUtils, show
           badge.textContent = displayCount;
         }
         if (dot) {
-          dot.style.display = "block";
+          dot.classList.add("dx-h-badge", "dx-h-badge--count");
+          dot.style.display = "flex";
           dot.textContent = displayCount;
         }
       } else {

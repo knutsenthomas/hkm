@@ -82,6 +82,13 @@ export function createUsersAndAccess1Methods({ firebaseService, adminUtils, show
             return;
           }
 
+          // Samme admin i samme økt: vis appen med en gang. Rollen sjekkes likevel under.
+          try {
+            if (sessionStorage.getItem("hkm_admin_ok_uid") === user.uid) {
+              this.removeSplashScreen();
+            }
+          } catch (_) { /* sessionStorage utilgjengelig */ }
+
           try {
             // Fetch user role
             const role = await firebaseService.getUserRole(user.uid, {
@@ -99,6 +106,7 @@ export function createUsersAndAccess1Methods({ firebaseService, adminUtils, show
             // Strict RBAC: only allowed roles may access admin directory
             if (!hasAdminAccess) {
               console.warn("Access denied: User lacks admin role.");
+              try { sessionStorage.removeItem("hkm_admin_ok_uid"); } catch (_) { /* ignore */ }
               if (
                 typeof adminUtils.redirectToMinSideWithAccessDenied ===
                 "function"
@@ -114,6 +122,9 @@ export function createUsersAndAccess1Methods({ firebaseService, adminUtils, show
               return;
             }
 
+            try { sessionStorage.setItem("hkm_admin_ok_uid", user.uid); } catch (_) { /* ignore */ }
+            this.applyRoleRestrictions(role);
+            this.removeSplashScreen();
             await this.syncUserProfile(user, role);
             await this.updateUserInfo(user);
             this.applyRoleRestrictions(role);
@@ -125,11 +136,15 @@ export function createUsersAndAccess1Methods({ firebaseService, adminUtils, show
               const backfillKey = "hkm_blog_translation_backfill_last_run";
               const lastRun = localStorage.getItem(backfillKey);
               if (lastRun !== todayKey) {
-                this.translateAllExistingBlogPosts({
-                  force: true,
-                  silent: true,
-                })
-                  .then(() => localStorage.setItem(backfillKey, todayKey))
+                // Bare innlegg som mangler eller har utdatert oversettelse, og først når siden er ferdig lastet.
+                // (Før ble alle innlegg oversatt på nytt hver dag, rett ved oppstart, og det sinket Oversikt.)
+                localStorage.setItem(backfillKey, todayKey);
+                const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+                new Promise((resolve) => setTimeout(() => idle(resolve, { timeout: 10000 }), 15000))
+                  .then(() => this.translateAllExistingBlogPosts({
+                    force: false,
+                    silent: true,
+                  }))
                   .catch((err) =>
                     console.warn(
                       "[AdminManager] Forced blog translation backfill failed",

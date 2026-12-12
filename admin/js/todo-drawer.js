@@ -39,7 +39,7 @@ import '../css/todo-drawer.css';
                         <span class="material-symbols-outlined">playlist_add_check</span>
                     </div>
                     <div>
-                        <h3 class="todo-drawer-header-title">Huskeliste</h3>
+                        <h3 class="todo-drawer-header-title">Oppgaver</h3>
                         <p class="todo-drawer-header-subtitle">Hurtigoppgaver og gjøremål</p>
                     </div>
                 </div>
@@ -99,7 +99,7 @@ import '../css/todo-drawer.css';
                     <h4 class="todo-drawer-list-title">Fullførte oppgaver</h4>
                     <div id="todo-completed-list" class="todo-drawer-list">
                         <div class="todo-drawer-empty" style="padding: 20px;">
-                            <p style="font-size: 12px; color: #94a3b8;">Ingen fullførte oppgaver</p>
+                            <p style="font-size: 12px; color: #5b6470;">Ingen fullførte oppgaver</p>
                         </div>
                     </div>
                 </div>
@@ -206,28 +206,9 @@ import '../css/todo-drawer.css';
         if (!badge) return;
 
         if (uncompletedCount > 0) {
-            badge.textContent = uncompletedCount;
-            badge.style.cssText = `
-                display: flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                background: #d17d39 !important;
-                color: white !important;
-                font-size: 10px !important;
-                font-weight: 700 !important;
-                width: 18px !important;
-                height: 18px !important;
-                border-radius: 50% !important;
-                position: absolute !important;
-                top: -6px !important;
-                right: -6px !important;
-                border: 2px solid white !important;
-                box-shadow: 0 2px 6px rgba(209, 125, 57, 0.3) !important;
-                box-sizing: border-box !important;
-                line-height: 1 !important;
-                padding: 0 !important;
-                text-align: center !important;
-            `;
+            badge.textContent = uncompletedCount > 9 ? '9+' : String(uncompletedCount);
+            badge.classList.add('dx-h-badge', 'dx-h-badge--count');
+            badge.style.cssText = 'display:flex';
         } else {
             badge.style.display = 'none';
         }
@@ -275,6 +256,10 @@ import '../css/todo-drawer.css';
 
         // Update badge count
         updateBadgeDot(activeTasks.length);
+        try {
+            window.hkmTodoActive = activeTasks.map(t => ({ id: t.id, title: t.title || t.tittel || '', priority: t.priority || 'medium', dueDate: t.dueDate || null }));
+            document.dispatchEvent(new CustomEvent('hkm:todos', { detail: window.hkmTodoActive }));
+        } catch (e) { /* ignore */ }
 
         // Render Active List
         if (activeTasks.length === 0) {
@@ -293,7 +278,7 @@ import '../css/todo-drawer.css';
         if (completedTasks.length === 0) {
             completedList.innerHTML = `
                 <div class="todo-drawer-empty" style="padding: 20px;">
-                    <p style="font-size: 12px; color: #94a3b8; font-weight: 500;">Ingen fullførte oppgaver</p>
+                    <p style="font-size: 12px; color: #5b6470; font-weight: 500;">Ingen fullførte oppgaver</p>
                 </div>
             `;
         } else {
@@ -509,6 +494,7 @@ import '../css/todo-drawer.css';
 
     // Initialize module
     const init = () => {
+        window.hkmToggleTodoDrawer = toggleDrawer;
         injectDrawerHtml();
         bindUiEvents();
         setupFirestoreSync();

@@ -192,9 +192,16 @@ export function createWorkspaceMethods({ firebaseService, adminUtils, showErrorU
         }
       });
 
+      const chartSig = days + "|" + trafficData.join(",");
+      const drawnBefore = this._chartDrawnSig === chartSig;
+      this._chartDrawnSig = chartSig;
+      container.classList.toggle("dx-chart-static", drawnBefore);
+
       // Combine into complete SVG
       container.innerHTML = `
             <style>
+                .dx-chart-static .chart-line { stroke-dashoffset: 0 !important; animation: none !important; }
+                .dx-chart-static .chart-area { animation: none !important; opacity: 1 !important; }
                 .chart-line {
                     stroke-dasharray: 1200;
                     stroke-dashoffset: 1200;
@@ -249,7 +256,7 @@ export function createWorkspaceMethods({ firebaseService, adminUtils, showErrorU
             ${
               isSimulated
                 ? `
-                <div style="position: absolute; top: -15px; right: 0; background: rgba(249, 115, 22, 0.1); color: #f97316; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 20px; border: 1px solid rgba(249, 115, 22, 0.2); letter-spacing: 0.05em; text-transform: uppercase; z-index: 10; display: flex; align-items: center; gap: 4px;">
+                <div style="position: absolute; top: -15px; right: 0; background: #fbf0e2; color: #8a4b12; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 20px; border: 0; z-index: 10; display: flex; align-items: center; gap: 4px;">
                     <span class="material-symbols-outlined" style="font-size: 12px;">info</span>
                     ${
                       this._analyticsUnconfigured

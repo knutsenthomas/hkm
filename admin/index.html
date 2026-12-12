@@ -444,8 +444,15 @@
     <link rel="stylesheet" href="/admin/css/workspace-design.css?v=20261024_11">
     <link rel="stylesheet" href="/admin/css/studio-design.css?v=20261118_14">
     <link rel="stylesheet" href="/admin/css/integrations-hub.css?v=20261208_2">
-    <script src="/admin/js/svg-icons.js?v=20261118_4"></script>
+    <script src="/admin/js/svg-icons.js?v=20261208_2"></script>
     <script type="module" src="/admin/js/workspace-icons.js?v=20261024_1"></script>
+    <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261212_6">
+    <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
+    <script src="/admin/js/pergament-layout.js?v=20261212_2" async></script>
+    <script src="/admin/js/dx-trends.js?v=20261209_1" async></script>
+    <script src="/admin/js/dx-topdrops.js?v=20261210_1" async></script>
+    <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/index.html","/admin","/admin/admin-meldinger.html","/admin/admin-meldinger","/admin/admin-kommunikasjon.html","/admin/admin-kommunikasjon","/admin/admin-segmenter.html","/admin/admin-segmenter","/admin/admin-nyhetsbrev.html","/admin/admin-nyhetsbrev","/admin/admin-analytics.html","/admin/admin-analytics","/admin/admin-logger.html","/admin/admin-logger"],"eagerness":"moderate"}]}</script>
 </head>
 
 <body class="admin-body main-dashboard cloak">
@@ -719,7 +726,7 @@
                             <span class="material-symbols-outlined">search</span>
                         </button>
 
-                        <button id="todo-shortcut-btn" class="notification-btn" title="Huskeliste" style="position: relative;">
+                        <button id="todo-shortcut-btn" class="notification-btn" title="Oppgaver" style="position: relative;">
                                                         <span class="material-symbols-outlined">playlist_add_check</span>
                                                         <span id="todo-badge-dot" class="notification-dot" style="display: none; background: var(--color-accent, #d17d39);"></span>
                                                     </button>
@@ -1536,7 +1543,7 @@
                 integrations: { icon: 'hub', title: 'Integrasjoner & API', subtitle: 'Koble til eksterne tjenester, webhooks og API-er.' },
                 settings: { icon: 'settings', title: 'Innstillinger & Verktøy', subtitle: 'Administrer systeminnstillinger og datasync.' },
                 profile: { icon: 'account_circle', title: 'Min Profil', subtitle: 'Dine personlige innstillinger og sikkerhet.' },
-                todo: { icon: 'playlist_add_check', title: 'Huskeliste', subtitle: 'Oppgaver, notater og påminnelser.' },
+                todo: { icon: 'playlist_add_check', title: 'Oppgaver', subtitle: 'Oppgaver, notater og påminnelser.' },
                 content: { icon: 'description', title: 'Sideinnhold', subtitle: 'Rediger tekst og bilder på sidene.' },
                 blog: { icon: 'edit_note', title: 'Blogg', subtitle: 'Skriv og publiser blogginnlegg.' },
                 events: { icon: 'event', title: 'Arrangementer', subtitle: 'Arrangementer, påmeldinger og kalender.' },
@@ -1802,7 +1809,7 @@
 
     <script type="module" src="../js/user-roles.js"></script>
     <script type="module" src="../js/notifications.js"></script>
-    <script type="module" src="js/admin-header.js?v=20261118_4"></script>
+    <script type="module" src="js/admin-header.js?v=20261208_3"></script>
     <script type="module" src="js/todo-drawer.js?v=20260616_V1"></script>
     <script type="module" src="js/todo-init.jsx"></script>
     <script type="module" src="js/google-tasks-init.jsx"></script>

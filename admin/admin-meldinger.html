@@ -257,11 +257,17 @@
     </style>
     <link rel="stylesheet" href="/admin/css/workspace-design.css?v=20261024_11">
     <link rel="stylesheet" href="/admin/css/studio-design.css?v=20261118_14">
-    <script src="/admin/js/svg-icons.js?v=20261118_4"></script>
+    <script src="/admin/js/svg-icons.js?v=20261208_2"></script>
     <script type="module" src="/admin/js/workspace-icons.js?v=20261024_1"></script>
     <script>(function(){var p=location.pathname,s=new URLSearchParams(location.search).get('section');if(/admin-meldinger|admin-kommunikasjon|admin-segmenter/.test(p)||(/admin-nyhetsbrev/.test(p)&&s==='newsletter'&&!new URLSearchParams(location.search).has('draftId')))document.documentElement.classList.add('comm-page');})();</script>
-    <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/admin-meldinger.html","/admin/admin-kommunikasjon.html","/admin/admin-segmenter.html","/admin/admin-nyhetsbrev.html?section=newsletter"],"eagerness":"eager"}]}</script>
     <link rel="stylesheet" href="css/comm.css?v=20261118_10">
+    <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261212_6">
+    <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
+    <script src="/admin/js/pergament-layout.js?v=20261212_2" async></script>
+    <script src="/admin/js/dx-trends.js?v=20261209_1" async></script>
+    <script src="/admin/js/dx-topdrops.js?v=20261210_1" async></script>
+    <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/index.html","/admin","/admin/admin-meldinger.html","/admin/admin-meldinger","/admin/admin-kommunikasjon.html","/admin/admin-kommunikasjon","/admin/admin-segmenter.html","/admin/admin-segmenter","/admin/admin-nyhetsbrev.html","/admin/admin-nyhetsbrev","/admin/admin-analytics.html","/admin/admin-analytics","/admin/admin-logger.html","/admin/admin-logger"],"eagerness":"moderate"}]}</script>
 </head>
 
 <body class="crm-body">
@@ -439,7 +445,7 @@
                         <span class="material-symbols-outlined">mail</span>
                     </div>
                     <div class="section-header-content">
-                        <div class="section-header-titles" style="display: flex !important; flex-direction: column !important; gap: 4px !important; margin: 0 !important; padding: 0 !important;">
+                        <div class="section-header-titles" style="display: flex; flex-direction: column !important; gap: 4px !important; margin: 0 !important; padding: 0 !important;">
                             <h2 class="section-title" style="margin: 0 !important; padding: 0 !important; line-height: 1.2 !important;">Kommunikasjon</h2>
                             <p class="section-subtitle" style="margin: 0 !important; margin-top: 0 !important; padding: 0 !important; line-height: 1.45 !important;">Håndter henvendelser fra kontaktskjemaet på nettsiden.</p>
                         </div>
@@ -459,7 +465,7 @@
                                 <div id="admin-avatar" class="user-avatar">TK</div>
                             </a>
 
-                            <button id="todo-shortcut-btn" class="notification-btn" title="Huskeliste" style="position: relative;">
+                            <button id="todo-shortcut-btn" class="notification-btn" title="Oppgaver" style="position: relative;">
                                                             <span class="material-symbols-outlined">playlist_add_check</span>
                                                             <span id="todo-badge-dot" class="notification-dot" style="display: none; background: var(--color-accent, #d17d39);"></span>
                                                         </button>
@@ -477,6 +483,7 @@
                 <div class="unified-inbox-container" id="unified-inbox">
                     <!-- 1. Folders Sidebar -->
                     <aside class="inbox-folders">
+                        <div class="dxm-side-head"><h2 class="dxm-side-title">E-post</h2></div>
                         <!-- Mobile Drawer Header -->
                         <div class="inbox-folders-header">
                             <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: #0f172a;">
@@ -521,6 +528,23 @@
                     <!-- 2. Thread List -->
                     <section class="inbox-threads">
                         <div class="threads-header">
+                            <div class="dxc-list-head">
+                                <h2 class="dxc-list-title">Nettsidechat</h2>
+                                <div class="dxc-list-actions">
+                                    <button type="button" class="dxc-round-btn" id="dxc-to-mail-btn" title="Til e-post" aria-label="Til e-post"><span class="material-symbols-outlined">mail</span></button>
+                                </div>
+                            </div>
+                            <div class="dxm-toolbar">
+                                <label class="dxm-check" title="Velg alle"><input type="checkbox" id="dxm-select-all" aria-label="Velg alle"></label>
+                                <button type="button" class="dxc-round-btn" id="dxm-refresh" title="Oppdater" aria-label="Oppdater"><span class="material-symbols-outlined">refresh</span></button>
+                                <button type="button" class="dxc-round-btn" id="dxm-mark-read" title="Merk alle som lest" aria-label="Merk alle som lest"><span class="material-symbols-outlined">done_all</span></button>
+                                <button type="button" class="dxc-round-btn dxm-danger" id="dxm-delete" title="Slett valgte" aria-label="Slett valgte" hidden><span class="material-symbols-outlined">delete</span></button>
+                                <span class="dxm-spacer"></span>
+                                <button type="button" class="dxc-round-btn" id="dxm-search-btn" title="Søk" aria-label="Søk"><span class="material-symbols-outlined">search</span></button>
+                                <span class="dxm-range" id="dxm-range"></span>
+                                <button type="button" class="dxc-round-btn" id="dxm-prev" title="Forrige side" aria-label="Forrige side"><span class="material-symbols-outlined">chevron_left</span></button>
+                                <button type="button" class="dxc-round-btn" id="dxm-next" title="Neste side" aria-label="Neste side"><span class="material-symbols-outlined">chevron_right</span></button>
+                            </div>
                             <div class="threads-search-row">
                                 <button class="mobile-menu-btn" onclick="document.getElementById('unified-inbox').classList.toggle('mobile-menu-open')" title="Meny">
                                     <span class="material-symbols-outlined">menu</span>
@@ -529,6 +553,14 @@
                                     <span class="material-symbols-outlined">search</span>
                                     <input type="text" id="inbox-search" placeholder="Søk i meldinger...">
                                 </div>
+                                <select id="dxm-mobile-filter" class="dxc-folder-select" aria-label="Vis">
+                                    <option value="all">Alle</option>
+                                    <option value="unread">Uleste</option>
+                                </select>
+                                <select id="dxc-sort" class="dxc-folder-select" aria-label="Sorter">
+                                    <option value="new">Nyeste</option>
+                                    <option value="old">Eldste</option>
+                                </select>
                                 <button class="btn-icon-square" id="mark-all-read-btn" onclick="window.messagesManager.markAllAsRead()" title="Marker alle meldinger som lest">
                                     <span class="material-symbols-outlined" style="color: #10b981;">done_all</span>
                                 </button>
@@ -573,20 +605,10 @@
 
                     <!-- 4. Push Dashboard (Hidden by default) -->
                     <section class="inbox-push-dashboard" id="inbox-push-dashboard" style="display: none;">
-                        <div class="push-dashboard-header" style="background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); padding: 28px 40px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between;">
-                            <div class="push-header-content" style="display: flex; align-items: center; gap: 20px;">
-                                <div class="push-icon-box" style="width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); color: #d17d39; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(209, 125, 57, 0.2);">
-                                    <span class="material-symbols-outlined" style="font-size: 28px;">campaign</span>
-                                </div>
-                                <div class="push-title-text">
-                                    <h3 style="margin: 0; font-size: 22px; font-weight: 800; color: #0f172a;">Logg & Aktivitet</h3>
-                                    <p style="margin: 4px 0 0; font-size: 14px; color: #64748b;">Send push-varsler og følg opp henvendelser i sanntid</p>
-                                </div>
-                            </div>
-                            <div style="display: flex; gap: 10px; align-items: center;" class="hide-mobile">
-                                <span class="badge" style="background: #dcfce7; color: #166534; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 6px;">
-                                    <span class="material-symbols-outlined" style="font-size: 16px; color: #16a34a;">sensors</span> FCM Live
-                                </span>
+                        <div class="push-dashboard-header dx-push-head">
+                            <div class="push-title-text">
+                                <h3>Push-varslinger</h3>
+                                <p>Send varsler til appen og se hva som er sendt.</p>
                             </div>
                         </div>
 
@@ -596,12 +618,8 @@
                                 <div class="design-ui-panel" style="background: white; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(0,0,0,0.04); overflow: hidden;">
                                     <div class="design-ui-panel-header" style="padding: 20px 24px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; display: flex; align-items: center; justify-content: space-between;">
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <div style="width: 36px; height: 36px; border-radius: 10px; background: #fff7ed; color: #d17d39; display: flex; align-items: center; justify-content: center;">
-                                                <span class="material-symbols-outlined" style="font-size: 20px;">send_to_mobile</span>
-                                            </div>
                                             <h3 class="design-ui-panel-title" style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">Send ny varsling</h3>
                                         </div>
-                                        <span class="badge" style="background: #e0f2fe; color: #0369a1; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;">Push API</span>
                                     </div>
                                     <div class="design-ui-panel-body" style="padding: 24px;">
                                         <form id="push-notification-form">
@@ -659,10 +677,7 @@
                                 <div class="design-ui-panel" style="height: 100%; background: white; border-radius: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(0,0,0,0.04); overflow: hidden;">
                                     <div class="design-ui-panel-header" style="padding: 20px 24px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; display: flex; align-items: center; justify-content: space-between;">
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <div style="width: 36px; height: 36px; border-radius: 10px; background: #eff6ff; color: #2563eb; display: flex; align-items: center; justify-content: center;">
-                                                <span class="material-symbols-outlined" style="font-size: 20px;">history</span>
-                                            </div>
-                                            <h3 class="design-ui-panel-title" style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">Aktivitetslogg & Historikk</h3>
+                                            <h3 class="design-ui-panel-title" style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">Aktivitetslogg</h3>
                                         </div>
                                         <button class="btn btn-sm btn-outline" onclick="window.messagesManager.loadActivityLog(document.querySelector('.log-filter-btn.active')?.dataset?.filter || 'all')" style="border-radius: 8px; font-size: 12px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; cursor: pointer;">
                                             <span class="material-symbols-outlined" style="font-size: 16px;">refresh</span> Oppdater
@@ -775,10 +790,10 @@
     </script>
 
     <script type="module" src="../js/admin-utils.js?v=20260714_V1"></script>
-    <script type="module" src="js/admin-header.js?v=20261118_4"></script>
+    <script type="module" src="js/admin-header.js?v=20261208_3"></script>
     <script type="module" src="js/comm-tabs.js?v=20261118_4"></script>
     <script type="module" src="js/todo-drawer.js?v=20260602_V3"></script>
-    <script type="module" src="js/crm-messages.js?v=20261118_1"></script>
+    <script type="module" src="js/crm-messages.js?v=20261208_2"></script>
     
 </body>
 

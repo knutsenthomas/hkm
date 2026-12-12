@@ -20,6 +20,21 @@ export default function TodoApp() {
     const [taskTitle, setTaskTitle] = useState('');
     const [taskPriority, setTaskPriority] = useState('medium');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [prioFilter, setPrioFilter] = useState('all');
+    const [search, setSearch] = useState('');
+    const [showAdd, setShowAdd] = useState(false);
+    const [showSearch, setShowSearch] = useState(false);
+    const [scope, setScope] = useState('all');
+    const [sort, setSort] = useState('new');
+    const [page, setPage] = useState(0);
+    const [menuFor, setMenuFor] = useState(null);
+
+    useEffect(() => {
+        if (!menuFor) return undefined;
+        const onDoc = (e) => { if (!e.target.closest || !e.target.closest('.dxt-more-wrap')) setMenuFor(null); };
+        document.addEventListener('click', onDoc);
+        return () => document.removeEventListener('click', onDoc);
+    }, [menuFor]);
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -73,10 +88,14 @@ export default function TodoApp() {
     const progressPct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
     const filteredTasks = useMemo(() => {
-        if (filter === 'active') return activeTasks;
-        if (filter === 'completed') return completedTasks;
-        return tasks;
-    }, [tasks, filter, activeTasks, completedTasks]);
+        let list = tasks;
+        if (filter === 'active') list = activeTasks;
+        if (filter === 'completed') list = completedTasks;
+        if (prioFilter !== 'all') list = list.filter(t => (t.priority || 'medium') === prioFilter);
+        const q = search.trim().toLowerCase();
+        if (q) list = list.filter(t => String(t.title || '').toLowerCase().includes(q));
+        return list;
+    }, [tasks, filter, activeTasks, completedTasks, prioFilter, search]);
 
     // Actions
     const handleAddTask = async (e) => {
@@ -162,160 +181,178 @@ export default function TodoApp() {
         );
     }
 
+    // Bygget etter Duralux-malens oppgave-app (apps-tasks): meny til venstre med «Legg til»,
+    // verktøylinje øverst og oppgaver gruppert i kort etter dato.
+    const PRIO = {
+        high: { label: 'Høy', tone: 'danger' },
+        medium: { label: 'Medium', tone: 'warning' },
+        low: { label: 'Lav', tone: 'muted' }
+    };
+    const prioCount = (k) => tasks.filter(t => (t.priority || 'medium') === k).length;
+    const navItem = (active, onClick, icon, label, count, dot) => (
+        <button type="button" className={`dxt-link${active ? ' is-active' : ''}`} onClick={onClick} aria-pressed={active}>
+            {dot ? <span className={`dxt-dot is-${dot}`} aria-hidden="true"></span> : <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>}
+            <span className="dxt-link-text">{label}</span>
+            <span className="dxt-count">{count}</span>
+        </button>
+    );
+    const taskDate = (t) => {
+        const ts = t.createdAt || t.created_at;
+        const d = ts ? (ts.toDate ? ts.toDate() : new Date(ts)) : null;
+        return d && !isNaN(d.getTime()) ? d : null;
+    };
+    const initialsOf = (n) => {
+        const parts = String(n || '').replace(/@.*/, '').trim().split(/[\s._-]+/).filter(Boolean);
+        if (!parts.length) return 'HK';
+        return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+    };
+    const PRIO_RANK = { high: 0, medium: 1, low: 2 };
+    const scoped = scope === 'mine' && currentUser ? filteredTasks.filter(t => t.userId === currentUser.uid) : filteredTasks;
+    const sorted = [...scoped].sort((x, y) => {
+        if (sort === 'prio') return (PRIO_RANK[x.priority || 'medium'] - PRIO_RANK[y.priority || 'medium']) || ((taskDate(y) || 0) - (taskDate(x) || 0));
+        const dx = taskDate(x) || new Date(0);
+        const dy = taskDate(y) || new Date(0);
+        return sort === 'old' ? dx - dy : dy - dx;
+    });
+    const PAGE = 12;
+    const pages = Math.max(1, Math.ceil(sorted.length / PAGE));
+    const curPage = Math.min(page, pages - 1);
+    const pageItems = sorted.slice(curPage * PAGE, curPage * PAGE + PAGE);
+    const startOfDay = (d) => { const c = new Date(d); c.setHours(0, 0, 0, 0); return c; };
+    const today = startOfDay(new Date());
+    const groupOf = (t) => {
+        if (sort === 'prio') return `Prioritet: ${(PRIO[t.priority] || PRIO.medium).label}`;
+        const d = taskDate(t);
+        if (!d) return 'Uten dato';
+        const diff = Math.round((today - startOfDay(d)) / 86400000);
+        if (diff <= 0) return 'I dag';
+        if (diff === 1) return 'I går';
+        if (diff < 7) return 'Denne uken';
+        if (diff < 31) return 'Denne måneden';
+        return 'Eldre';
+    };
+    const groups = [];
+    pageItems.forEach(t => {
+        const g = groupOf(t);
+        const last = groups[groups.length - 1];
+        if (last && last.title === g) last.items.push(t); else groups.push({ title: g, items: [t] });
+    });
+    const fmtDate = (d) => d ? d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
     return (
-        <div className="hkm-tasks-container" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', paddingBottom: '40px' }}>
-            {/* Main Bento Section Card */}
-            <div className="bento-card" style={{ background: 'var(--bg-card, #ffffff)', border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '20px', padding: '24px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-                
-                {/* Section Header */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '14px', background: '#fff7ed', color: '#d17d39', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #ffedd5', flexShrink: 0 }}>
-                            <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>task_alt</span>
-                        </div>
-                        <div>
-                            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: 'var(--text-main, #1e293b)' }}>Huskeliste</h3>
-                            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted, #64748b)', fontWeight: 500 }}>Dine personlige oppgaver og sjekklistepunkter</p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Warm Accent Banner (Matching "Se alle påmeldinger" Banner) */}
-                <div style={{ background: '#fff7ed', border: '1px solid #ffedd5', borderRadius: '14px', padding: '14px 20px', marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 700, color: '#1e293b' }}>
-                            Framgang: <span style={{ color: '#d17d39' }}>{completedCount} av {totalCount} fullført ({progressPct}%)</span>
-                        </span>
-                    </div>
-                    <div className="hkm-tasks-filters" style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                            className={`task-filter-btn ${filter === 'all' ? 'active' : ''}`}
-                            onClick={() => setFilter('all')}
-                            style={{ padding: '6px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 700, border: '1px solid #ffedd5', cursor: 'pointer', background: filter === 'all' ? '#d17d39' : '#ffffff', color: filter === 'all' ? '#ffffff' : '#d17d39', transition: 'all 0.2s ease' }}
-                        >
-                            Alle ({totalCount})
-                        </button>
-                        <button 
-                            className={`task-filter-btn ${filter === 'active' ? 'active' : ''}`}
-                            onClick={() => setFilter('active')}
-                            style={{ padding: '6px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 700, border: '1px solid #ffedd5', cursor: 'pointer', background: filter === 'active' ? '#d17d39' : '#ffffff', color: filter === 'active' ? '#ffffff' : '#d17d39', transition: 'all 0.2s ease' }}
-                        >
-                            Aktive ({activeTasks.length})
-                        </button>
-                        <button 
-                            className={`task-filter-btn ${filter === 'completed' ? 'active' : ''}`}
-                            onClick={() => setFilter('completed')}
-                            style={{ padding: '6px 14px', borderRadius: '10px', fontSize: '12px', fontWeight: 700, border: '1px solid #ffedd5', cursor: 'pointer', background: filter === 'completed' ? '#d17d39' : '#ffffff', color: filter === 'completed' ? '#ffffff' : '#d17d39', transition: 'all 0.2s ease' }}
-                        >
-                            Fullførte ({completedTasks.length})
-                        </button>
-                    </div>
-                </div>
-
-                {/* Quick Add Form Row */}
-                <form onSubmit={handleAddTask} style={{ background: 'var(--bg-main, #f8fafc)', border: '1.5px solid #f1f5f9', borderRadius: '14px', padding: '12px 16px', marginBottom: '20px', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
-                        <input 
-                            type="text" 
-                            placeholder="Legg til et nytt gjøremål her..." 
-                            value={taskTitle}
-                            onChange={(e) => setTaskTitle(e.target.value)}
-                            required
-                            style={{ width: '100%', padding: '10px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', background: 'var(--bg-card, #ffffff)', fontSize: '14px', color: 'var(--text-main, #1e293b)', outline: 'none', boxSizing: 'border-box' }}
-                        />
-                    </div>
-                    <select 
-                        value={taskPriority}
-                        onChange={(e) => setTaskPriority(e.target.value)}
-                        className="todo-quick-select"
-                        style={{ padding: '10px 42px 10px 14px', borderRadius: '10px', border: '1px solid #e2e8f0', backgroundColor: 'var(--bg-card, #ffffff)', fontSize: '13px', color: 'var(--text-main, #1e293b)', cursor: 'pointer', outline: 'none' }}
-                    >
-                        <option value="medium">Medium prio</option>
-                        <option value="high">Høy prio</option>
-                        <option value="low">Lav prio</option>
-                    </select>
-                    <button 
-                        type="submit" 
-                        disabled={isSubmitting}
-                        className="btn-primary" 
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 18px', borderRadius: '10px', fontWeight: 700, fontSize: '13px', cursor: 'pointer', border: 'none', background: '#d17d39', color: '#ffffff', transition: 'transform 0.15s, background-color 0.2s' }}
-                    >
-                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>add</span>
-                        Legg til
+        <div className="hkm-tasks-container dxt">
+            <aside className="dxt-side" aria-label="Filtre">
+                <div className="dxt-side-head"><h2>Oppgaver</h2></div>
+                <div className="dxt-side-add">
+                    <button type="button" className="dxt-add-btn" onClick={() => { setShowAdd(true); setTimeout(() => document.getElementById('dxt-new-title')?.focus(), 30); }}>
+                        <span className="material-symbols-outlined" aria-hidden="true">add</span> Legg til oppgave
                     </button>
-                </form>
-
-                {/* Task Rows List (Exact match to course signups items design) */}
-                <div className="hkm-tasks-list" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {filteredTasks.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '32px 24px', background: 'var(--bg-main, #f8fafc)', borderRadius: '14px', border: '1.5px dashed #e2e8f0' }}>
-                            <div style={{ width: '52px', height: '52px', borderRadius: '16px', background: '#fff7ed', color: '#d17d39', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto', border: '1px solid #ffedd5' }}>
-                                <span className="material-symbols-outlined" style={{ fontSize: '28px' }}>check_circle</span>
-                            </div>
-                            <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--text-main, #1e293b)' }}>Ingen oppgaver i oppgavelisten</h4>
-                            <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: 'var(--text-muted, #64748b)' }}>Når du legger til nye oppgaver, vil de vises her i sanntid.</p>
-                        </div>
-                    ) : (
-                        filteredTasks.map(task => {
-                            const prioColors = {
-                                high: { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', label: 'Høy prio' },
-                                medium: { bg: '#fff7ed', text: '#d97706', border: '#ffedd5', label: 'Medium prio' },
-                                low: { bg: '#f8fafc', text: '#64748b', border: '#e2e8f0', label: 'Lav prio' }
-                            };
-                            const prio = prioColors[task.priority] || prioColors.medium;
-                            const comp = isCompleted(task);
-                            const timeStr = getTimeAgo(task);
-
-                            return (
-                                <div key={task.id} className={`recent-signup-item ${comp ? 'completed' : ''}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-card, #ffffff)', border: '1.5px solid #f1f5f9', borderRadius: '14px', transition: 'all 0.2s ease', opacity: comp ? 0.65 : 1 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0, flex: 1 }}>
-                                        {/* Avatar / Initial Circle for task check */}
-                                        <label className="hkm-custom-cb" style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)', color: '#d17d39', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, border: '1px solid #ffedd5', cursor: 'pointer' }}>
-                                            <input 
-                                                type="checkbox" 
-                                                checked={comp} 
-                                                onChange={() => handleToggleComplete(task)}
-                                                style={{ width: '20px', height: '20px', cursor: 'pointer', accentColor: '#d17d39' }} 
-                                            />
-                                        </label>
-
-                                        <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                                            <div style={{ fontWeight: 700, fontSize: '14px', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', textDecoration: comp ? 'line-through' : 'none', color: comp ? 'var(--text-muted)' : 'var(--text-main)' }}>
-                                                {task.title}
-                                            </div>
-                                            <div style={{ fontSize: '12px', color: 'var(--text-muted, #64748b)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                                                Opprettet {timeStr || 'nylig'} • <span style={{ color: prio.text, fontWeight: 600 }}>{prio.label}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, marginLeft: '12px' }}>
-                                        {comp ? (
-                                            <span className="status-pill status-completed" style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0', padding: '4px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                                                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#22c55e' }}></span>
-                                                FULLFØRT
-                                            </span>
-                                        ) : (
-                                            <span className="status-pill status-active" style={{ background: '#fff7ed', color: '#c26d28', border: '1px solid #ffedd5', padding: '4px 10px', borderRadius: '99px', fontSize: '11px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                                                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#d17d39' }}></span>
-                                                AKTIV
-                                            </span>
-                                        )}
-                                        <button 
-                                            onClick={() => handleDeleteTask(task.id)}
-                                            className="delete-task-btn" 
-                                            title="Slett oppgave" 
-                                            style={{ background: 'transparent', border: 'none', padding: '6px', cursor: 'pointer', color: '#94a3b8', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s' }}
-                                        >
-                                            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>delete</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })
-                    )}
                 </div>
-            </div>
+                <nav className="dxt-nav">
+                    {navItem(filter === 'all', () => { setFilter('all'); setPage(0); }, 'format_list_bulleted', 'Alle', totalCount)}
+                    {navItem(filter === 'active', () => { setFilter('active'); setPage(0); }, 'schedule', 'Aktive', activeTasks.length)}
+                    {navItem(filter === 'completed', () => { setFilter('completed'); setPage(0); }, 'task_alt', 'Fullførte', completedTasks.length)}
+                </nav>
+                <div className="dxt-caption">Prioritet</div>
+                <nav className="dxt-nav">
+                    {navItem(prioFilter === 'all', () => { setPrioFilter('all'); setPage(0); }, null, 'Alle', totalCount, 'neutral')}
+                    {navItem(prioFilter === 'low', () => { setPrioFilter('low'); setPage(0); }, null, 'Lav', prioCount('low'), 'muted')}
+                    {navItem(prioFilter === 'medium', () => { setPrioFilter('medium'); setPage(0); }, null, 'Medium', prioCount('medium'), 'warning')}
+                    {navItem(prioFilter === 'high', () => { setPrioFilter('high'); setPage(0); }, null, 'Høy', prioCount('high'), 'danger')}
+                </nav>
+                <div className="dxt-caption">Oversikt</div>
+                <div className="dxt-progress">
+                    <div className="dxt-progress-row"><span>{completedCount} av {totalCount} fullført</span><strong>{progressPct} %</strong></div>
+                    <div className="dxt-progress-track"><div className="dxt-progress-bar" style={{ width: `${progressPct}%` }}></div></div>
+                </div>
+            </aside>
+
+            <section className="dxt-main">
+                <div className="dxt-bar">
+                    <label className="dxt-scope">
+                        <span className="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                        <select value={scope} onChange={e => { setScope(e.target.value); setPage(0); }} aria-label="Hvilke oppgaver">
+                            <option value="all">Alle oppgaver</option>
+                            <option value="mine">Mine oppgaver</option>
+                        </select>
+                    </label>
+                    <span className="dxt-spacer"></span>
+                    {showSearch ? (
+                        <input className="dxt-search" type="search" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Søk i oppgaver" aria-label="Søk i oppgaver" autoFocus />
+                    ) : null}
+                    <button type="button" className={`dxt-round${showSearch ? ' is-on' : ''}`} onClick={() => { if (showSearch) setSearch(''); setShowSearch(!showSearch); }} title="Søk" aria-label="Søk"><span className="material-symbols-outlined">search</span></button>
+                    <button type="button" className="dxt-round" onClick={() => setPage(Math.max(0, curPage - 1))} disabled={curPage === 0} title="Forrige side" aria-label="Forrige side"><span className="material-symbols-outlined">chevron_left</span></button>
+                    <button type="button" className="dxt-round" onClick={() => setPage(Math.min(pages - 1, curPage + 1))} disabled={curPage >= pages - 1} title="Neste side" aria-label="Neste side"><span className="material-symbols-outlined">chevron_right</span></button>
+                    <label className="dxt-sort">
+                        <select value={sort} onChange={e => { setSort(e.target.value); setPage(0); }} aria-label="Sorter">
+                            <option value="new">Nyeste</option>
+                            <option value="old">Eldste</option>
+                            <option value="prio">Prioritet</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div className="dxt-body">
+                    <div className="dxt-trend-slot"></div>
+                    {showAdd ? (
+                        <form onSubmit={(e) => { handleAddTask(e); }} className="dxt-card dxt-add">
+                            <div className="dxt-card-head"><h3>Ny oppgave</h3><button type="button" className="dxt-round" onClick={() => setShowAdd(false)} title="Lukk" aria-label="Lukk"><span className="material-symbols-outlined">close</span></button></div>
+                            <div className="dxt-add-row">
+                                <input id="dxt-new-title" type="text" placeholder="Hva skal gjøres?" value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} required aria-label="Ny oppgave" />
+                                <select value={taskPriority} onChange={(e) => setTaskPriority(e.target.value)} aria-label="Prioritet">
+                                    <option value="low">Lav prioritet</option>
+                                    <option value="medium">Medium prioritet</option>
+                                    <option value="high">Høy prioritet</option>
+                                </select>
+                                <button type="submit" disabled={isSubmitting} className="dxt-btn-primary">Legg til</button>
+                            </div>
+                        </form>
+                    ) : null}
+
+                    {groups.length === 0 ? (
+                        <div className="dxt-card dxt-empty">
+                            <span className="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                            <p>Ingen oppgaver her.</p>
+                            <span>Trykk «Legg til oppgave» for å lage en ny.</span>
+                        </div>
+                    ) : groups.map(g => (
+                        <div className="dxt-card" key={g.title}>
+                            <div className="dxt-card-head"><h3>{g.title}</h3></div>
+                            <ul className="dxt-list hkm-tasks-list">
+                                {g.items.map(task => {
+                                    const prio = PRIO[task.priority] || PRIO.medium;
+                                    const comp = isCompleted(task);
+                                    const timeStr = getTimeAgo(task);
+                                    const who = task.createdBy || '';
+                                    return (
+                                        <li key={task.id} className={`dxt-item${comp ? ' is-done' : ''}`}>
+                                            <label className="dxt-check">
+                                                <input type="checkbox" checked={comp} onChange={() => handleToggleComplete(task)} aria-label={comp ? 'Marker som aktiv' : 'Marker som fullført'} />
+                                            </label>
+                                            <div className="dxt-item-text">
+                                                <div className="dxt-item-title"><span>{task.title}</span><span className={`dxt-prio is-${prio.tone}`}>{prio.label}</span></div>
+                                                <div className="dxt-item-sub">{comp ? 'Fullført' : 'Aktiv'} · opprettet {timeStr || 'nylig'}</div>
+                                            </div>
+                                            <span className={`dxt-tag${comp ? ' is-done' : ''}`}>{comp ? 'Fullført' : 'Aktiv'}</span>
+                                            <span className="dxt-date">{fmtDate(taskDate(task))}</span>
+                                            <span className="dxt-av" title={who}>{initialsOf(who)}</span>
+                                            <div className="dxt-more-wrap">
+                                                <button type="button" className="dxt-more" onClick={() => setMenuFor(menuFor === task.id ? null : task.id)} title="Flere valg" aria-label="Flere valg" aria-expanded={menuFor === task.id}><span className="material-symbols-outlined">more_vert</span></button>
+                                                {menuFor === task.id ? (
+                                                    <div className="dxt-menu" role="menu">
+                                                        <button type="button" role="menuitem" onClick={() => { setMenuFor(null); handleToggleComplete(task); }}><span className="material-symbols-outlined">{comp ? 'undo' : 'task_alt'}</span>{comp ? 'Marker som aktiv' : 'Marker som fullført'}</button>
+                                                        <button type="button" role="menuitem" className="is-danger delete-task-btn" onClick={() => { setMenuFor(null); handleDeleteTask(task.id); }}><span className="material-symbols-outlined">delete</span>Slett</button>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    ))}
+                </div>
+            </section>
         </div>
     );
 }

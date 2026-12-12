@@ -131,11 +131,25 @@ class MessagesManager {
                 folders.forEach(f => f.classList.remove('active'));
                 folder.classList.add('active');
                 this.activeFilter = folder.dataset.filter;
+                this._dxSyncMenu();
+                this.mailPage = 0;
+                this.selectedThreads.clear();
+                if (unifiedContainer) unifiedContainer.classList.remove('dxm-reading');
+                if (this._dxDesk && this._dxDesk.matches) {
+                    const enteringChat = this.activeFilter === 'chat';
+                    if ((enteringChat && this.activeThreadType !== 'chat') || (!enteringChat && this.activeThreadType === 'chat')) {
+                        this.activeThreadId = null;
+                        this.activeThreadType = null;
+                        const v = document.getElementById('inbox-thread-view');
+                        if (v && this._emptyViewHtml) v.innerHTML = this._emptyViewHtml;
+                    }
+                }
                 
                 if (unifiedContainer) unifiedContainer.classList.remove('mobile-menu-open');
                 document.body.classList.remove('mobile-menu-open');
                 if (this.activeFilter === 'push') {
                     unifiedContainer.classList.add('push-active');
+                    if (this._dxDesk && this._dxDesk.matches) { unifiedContainer.classList.remove('dx-mode-chat'); unifiedContainer.classList.add('dx-mode-mail'); }
                     this.initPushDashboard();
                 } else {
                     unifiedContainer.classList.remove('push-active');
@@ -144,10 +158,20 @@ class MessagesManager {
             });
         });
 
+        this._setupDuraluxInbox();
+        this._setupInboxMenuLinks();
+
         // Thread List Delegation
         const listEl = document.getElementById('inbox-threads-list');
         if (listEl) {
             listEl.addEventListener('click', (e) => {
+                const moreBtn = e.target.closest('[data-more]');
+                if (moreBtn) {
+                    e.stopPropagation();
+                    const row = moreBtn.closest('.thread-item');
+                    if (row) this._dxRowMenu(moreBtn, row.dataset.id, row.dataset.type);
+                    return;
+                }
                 const threadItem = e.target.closest('.thread-item');
                 if (threadItem) {
                     const id = threadItem.dataset.id;
@@ -318,6 +342,14 @@ class MessagesManager {
     renderThreadList(threads = this.unifiedThreads) {
         const listEl = document.getElementById('inbox-threads-list');
         if (!listEl) return;
+        this._lastThreads = threads;
+        const desk = !!(this._dxDesk && this._dxDesk.matches);
+        const container = document.getElementById('unified-inbox');
+        const chatMode = this.activeFilter === 'chat';
+        if (container) {
+            container.classList.toggle('dx-mode-chat', desk && chatMode);
+            container.classList.toggle('dx-mode-mail', desk && !chatMode);
+        }
 
         let filtered = threads;
         if (this.activeFilter === 'unread') {
@@ -339,14 +371,46 @@ class MessagesManager {
             filtered = threads.filter(t => t.type === 'push');
         }
 
+        if (desk && !chatMode && (this.activeFilter === 'all' || this.activeFilter === 'unread' || !this.activeFilter)) {
+            // E-postvisningen viser e-post; nettsidechat har sin egen visning
+            filtered = filtered.filter(t => t.type !== 'chat');
+        }
+        if (desk && chatMode) {
+            const sortEl = document.getElementById('dxc-sort');
+            if (sortEl && sortEl.value === 'old') filtered = [...filtered].reverse();
+        }
+        this._dxListIds = filtered.map(t => ({ id: t.id, type: t.type }));
+
+        let pageItems = filtered;
+        if (desk && !chatMode) {
+            const size = 15;
+            const pages = Math.max(1, Math.ceil(filtered.length / size));
+            if (!this.mailPage || this.mailPage < 0) this.mailPage = 0;
+            if (this.mailPage > pages - 1) this.mailPage = pages - 1;
+            const start = this.mailPage * size;
+            pageItems = filtered.slice(start, start + size);
+            const range = document.getElementById('dxm-range');
+            if (range) range.textContent = filtered.length ? `${start + 1}–${start + pageItems.length} av ${filtered.length}` : '0 av 0';
+            const prev = document.getElementById('dxm-prev');
+            const next = document.getElementById('dxm-next');
+            if (prev) prev.disabled = this.mailPage === 0;
+            if (next) next.disabled = this.mailPage >= pages - 1;
+        }
+        this._dxPageIds = pageItems.map(t => t.id);
+
         if (filtered.length === 0) {
             listEl.innerHTML = '<p class="inbox-empty" style="padding: 40px; text-align:center; color: var(--text-muted);">Ingen meldinger funnet.</p>';
             this.updateBulkToolbar(filtered);
             return;
         }
 
-        listEl.innerHTML = filtered.map(t => this.renderThreadItem(t)).join('');
+        listEl.innerHTML = pageItems.map(t => this.renderThreadItem(t)).join('');
         this.updateBulkToolbar(filtered);
+
+        if (desk && chatMode && !this.activeThreadId && pageItems.length && !this._dxAutoOpening) {
+            this._dxAutoOpening = true;
+            Promise.resolve(this.selectThread(pageItems[0].id, pageItems[0].type)).finally(() => { this._dxAutoOpening = false; });
+        }
     }
 
     renderThreadItem(t) {
@@ -406,6 +470,34 @@ class MessagesManager {
             ? `<span class="thread-avatar-initials">${this.escapeHtml(initials)}</span>` 
             : `<span class="material-symbols-outlined">${icon}</span>`;
 
+        if (this._dxDesk && this._dxDesk.matches) {
+            const av = `<span class="dxm-av" style="background:${this._dxcColor(name)}">${initials ? this.escapeHtml(initials) : `<span class="material-symbols-outlined">${icon}</span>`}</span>`;
+            const more = `<button type="button" class="dxc-row-more" data-more title="Flere valg" aria-label="Flere valg"><span class="material-symbols-outlined">more_vert</span></button>`;
+            if (isChat) {
+                return `
+            <div class="thread-item dxc-row ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
+                ${av}
+                <div class="dxc-row-body">
+                    <div class="dxc-row-top"><span class="thread-name">${this.escapeHtml(name)}</span><span class="dxc-row-dot${isUnread ? ' is-on' : ''}" aria-hidden="true"></span><span class="thread-time">${this.escapeHtml(this._dxAgo(time))}</span>${more}</div>
+                    <div class="dxc-row-text thread-preview">${this.escapeHtml(preview)}</div>
+                </div>
+            </div>`;
+            }
+            const subject = t.title || t.subject || '';
+            const dateLabel = time && !isNaN(time) ? time.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+            const prevText = String(preview).trim() && String(preview).trim() !== String(subject).trim() ? String(preview).trim() : '';
+            return `
+            <div class="thread-item dxm-row ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
+                <label class="dxm-check" onclick="event.stopPropagation()"><input type="checkbox" class="thread-checkbox" data-id="${t.id}" ${isSelected ? 'checked' : ''} onchange="window.messagesManager.toggleThreadSelection('${t.id}', this.checked)" aria-label="Velg"></label>
+                ${av}
+                <span class="dxm-name thread-name">${this.escapeHtml(name)}</span>
+                <span class="dxm-tag">${channelTag}</span>
+                <span class="dxm-text">${subject ? `<strong class="thread-subject">${this.escapeHtml(subject)}</strong>` : ''}${prevText ? `<span class="dxm-snip">${subject ? ' – ' : ''}${this.escapeHtml(prevText)}</span>` : ''}</span>
+                <span class="dxm-date thread-time">${this.escapeHtml(dateLabel)}</span>
+                ${more}
+            </div>`;
+        }
+
         return `
             <div class="thread-item ${isUnread ? 'unread' : ''} ${isActive ? 'active' : ''}" data-id="${t.id}" data-type="${t.type}">
                 <div class="thread-item-checkbox" onclick="event.stopPropagation()">
@@ -430,6 +522,184 @@ class MessagesManager {
     }
 
 
+    _dxcInitials(n) {
+        if (!n || n === 'Anonym' || n === 'Ukjent') return '';
+        const parts = String(n).trim().split(/\s+/);
+        return (parts.length >= 2 ? parts[0][0] + parts[1][0] : String(n).substring(0, 2)).toUpperCase();
+    }
+
+    _dxcColor(n) {
+        const pal = ['#cc712b', '#8a4b1f', '#b5601f', '#5b6470', '#6b7a3a', '#9a4a2e'];
+        let h = 0;
+        for (const c of String(n || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        return pal[h % pal.length];
+    }
+
+    _dxAgo(d) {
+        if (!d || isNaN(d)) return '';
+        const diff = Date.now() - d.getTime();
+        const min = Math.floor(diff / 60000);
+        if (min < 1) return 'Nå';
+        if (min < 60) return `${min} min siden`;
+        const h = Math.floor(min / 60);
+        if (h < 24) return `${h} t siden`;
+        const days = Math.floor(h / 24);
+        if (days < 7) return `${days} d siden`;
+        return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' });
+    }
+
+    // Menyen har Innboks › E-post / Chat / Push-varslinger. Hold lenken og adressen (?vis=) i takt med valgt mappe.
+    _dxViewOf(filter) { return filter === 'chat' ? 'chat' : (filter === 'push' ? 'push' : 'mail'); }
+    _dxSyncMenu() {
+        const view = this._dxViewOf(this.activeFilter);
+        document.querySelectorAll('.sidebar-nav a[data-inbox-view]').forEach(a => a.classList.toggle('active', a.dataset.inboxView === view));
+        try {
+            const url = new URL(window.location.href);
+            if (view === 'mail') url.searchParams.delete('vis'); else url.searchParams.set('vis', view);
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (e) { /* ignorer */ }
+        if (window.hkmCommPageTitle) window.hkmCommPageTitle();
+        const mf = document.getElementById('dxm-mobile-filter');
+        if (mf) {
+            const mailFolder = this.activeFilter === 'all' || this.activeFilter === 'unread';
+            mf.hidden = !mailFolder;
+            if (mailFolder) mf.value = this.activeFilter;
+        }
+    }
+    _setupInboxMenuLinks() {
+        const FOLDER = { mail: 'all', chat: 'chat', push: 'push' };
+        if (!this._dxMenuBound) {
+            this._dxMenuBound = true;
+            document.addEventListener('click', (e) => {
+                const a = e.target.closest && e.target.closest('.sidebar-nav a[data-inbox-view]');
+                if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                const f = document.querySelector(`.folder-item[data-filter="${FOLDER[a.dataset.inboxView]}"]`);
+                if (!f) return;
+                e.preventDefault();
+                f.click();
+            }, true);
+        }
+        const mf = document.getElementById('dxm-mobile-filter');
+        if (mf && !mf.__bound) {
+            mf.__bound = true;
+            mf.addEventListener('change', () => document.querySelector(`.folder-item[data-filter="${mf.value}"]`)?.click());
+        }
+        const vis = new URLSearchParams(window.location.search).get('vis');
+        if (vis && FOLDER[vis] && FOLDER[vis] !== 'all') {
+            const f = document.querySelector(`.folder-item[data-filter="${FOLDER[vis]}"]`);
+            if (f) f.click();
+        }
+    }
+
+    _setupDuraluxInbox() {
+        this._dxDesk = window.matchMedia('(min-width: 1025px)');
+        const rerender = () => this.renderThreadList(this._lastThreads || this.unifiedThreads);
+        if (this._dxDesk.addEventListener) this._dxDesk.addEventListener('change', rerender);
+        this.mailPage = 0;
+        const box = document.getElementById('unified-inbox');
+        if (box && this._dxDesk.matches) box.classList.add(this.activeFilter === 'chat' ? 'dx-mode-chat' : 'dx-mode-mail');
+        const viewEl = document.getElementById('inbox-thread-view');
+        if (viewEl) this._emptyViewHtml = viewEl.innerHTML;
+        const byId = (id) => document.getElementById(id);
+        byId('dxc-to-mail-btn')?.addEventListener('click', () => document.querySelector('.folder-item[data-filter="all"]')?.click());
+        byId('dxm-refresh')?.addEventListener('click', () => this.loadUnifiedInbox());
+        byId('dxm-mark-read')?.addEventListener('click', () => this.markAllAsRead());
+        byId('dxm-delete')?.addEventListener('click', () => this.deleteSelectedThreads());
+        byId('dxm-select-all')?.addEventListener('change', (e) => this.toggleAllThreads(e.target.checked));
+        byId('dxm-search-btn')?.addEventListener('click', () => {
+            const c = byId('unified-inbox');
+            if (!c) return;
+            c.classList.toggle('dxm-search-open');
+            if (c.classList.contains('dxm-search-open')) byId('inbox-search')?.focus();
+        });
+        byId('dxm-prev')?.addEventListener('click', () => { if (this.mailPage > 0) { this.mailPage--; rerender(); } });
+        byId('dxm-next')?.addEventListener('click', () => { this.mailPage++; rerender(); });
+        byId('dxc-sort')?.addEventListener('change', rerender);
+    }
+
+    _dxRowMenu(btn, id, type) {
+        document.querySelector('.dx-row-menu')?.remove();
+        const t = this.unifiedThreads.find(x => x.id === id) || {};
+        const items = [['open', 'Åpne', 'open_in_new']];
+        if (type === 'email' && t.status !== 'lest') items.push(['read', 'Merk som lest', 'done']);
+        items.push(['del', 'Slett', 'delete']);
+        const m = document.createElement('div');
+        m.className = 'dx-row-menu';
+        m.innerHTML = items.map(([k, l, i]) => `<button type="button" data-k="${k}"${k === 'del' ? ' class="is-danger"' : ''}><span class="material-symbols-outlined">${i}</span>${l}</button>`).join('');
+        document.body.appendChild(m);
+        const r = btn.getBoundingClientRect();
+        m.style.top = `${Math.round(r.bottom + 6)}px`;
+        m.style.left = `${Math.round(Math.max(8, r.right - m.offsetWidth))}px`;
+        const onDoc = (e) => { if (!m.contains(e.target)) close(); };
+        const close = () => { m.remove(); document.removeEventListener('click', onDoc, true); };
+        setTimeout(() => document.addEventListener('click', onDoc, true), 0);
+        m.addEventListener('click', async (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            close();
+            if (b.dataset.k === 'open') this.selectThread(id, type);
+            else if (b.dataset.k === 'read') await this.markAsRead(id);
+            else this.deleteMessage(id, type);
+        });
+    }
+
+    dxmBack() {
+        const c = document.getElementById('unified-inbox');
+        if (c) c.classList.remove('dxm-reading');
+        this.activeThreadId = null;
+        this.activeThreadType = null;
+        const v = document.getElementById('inbox-thread-view');
+        if (v && this._emptyViewHtml) v.innerHTML = this._emptyViewHtml;
+        this.renderThreadList(this._lastThreads || this.unifiedThreads);
+    }
+
+    dxmStep(dir) {
+        const list = this._dxListIds || [];
+        const i = list.findIndex(x => x.id === this.activeThreadId);
+        const n = list[i + dir];
+        if (n) this.selectThread(n.id, n.type);
+    }
+
+    _dxmReadHtml(msg, msgId, date, initials) {
+        const esc = (v) => this.escapeHtml(v || '');
+        const name = msg.name || msg.email || 'Ukjent avsender';
+        const fmt = (d) => d ? d.toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const replies = (Array.isArray(msg.replies) ? msg.replies : []).map(r => {
+            const rd = r.sentAt ? new Date(r.sentAt) : null;
+            const who = r.fromName || r.sentByEmail || 'His Kingdom Ministry';
+            const body = r.html ? this.sanitizeRichHtml(r.html) : (r.text ? esc(r.text).replace(/\n/g, '<br>') : '');
+            return `<article class="dxm-msg is-own"><header class="dxm-msg-head"><span class="dxm-av is-own">HK</span><div class="dxm-msg-who"><strong>${esc(who)}</strong><span>Svar fra oss</span></div><time>${esc(fmt(rd))}</time></header><div class="dxm-msg-body">${body}</div></article>`;
+        }).join('');
+        const list = this._dxListIds || [];
+        const idx = list.findIndex(x => x.id === msgId);
+        const id = esc(msgId);
+        return `
+            <div class="dxm-read">
+                <div class="dxm-read-bar">
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmBack()" title="Tilbake til listen" aria-label="Tilbake til listen"><span class="material-symbols-outlined">arrow_back</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">reply</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                    <button type="button" class="dxc-round-btn dxm-danger delete-btn" onclick="window.messagesManager.deleteMessage('${id}', 'email')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
+                    <span class="dxm-spacer"></span>
+                    ${idx > -1 ? `<span class="dxm-range">${idx + 1} av ${list.length}</span>` : ''}
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmStep(-1)" title="Forrige" aria-label="Forrige melding" ${idx <= 0 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_left</span></button>
+                    <button type="button" class="dxc-round-btn" onclick="window.messagesManager.dxmStep(1)" title="Neste" aria-label="Neste melding" ${idx < 0 || idx >= list.length - 1 ? 'disabled' : ''}><span class="material-symbols-outlined">chevron_right</span></button>
+                </div>
+                <div class="dxm-read-scroll">
+                    <div class="dxm-read-title"><h2 class="email-subject-title">${esc(msg.subject || '(Uten emne)')}</h2><span class="dxm-tag">E-post</span></div>
+                    <article class="dxm-msg">
+                        <header class="dxm-msg-head"><span class="dxm-av" style="background:${this._dxcColor(name)}">${esc(initials || '?')}</span><div class="dxm-msg-who"><strong>${esc(name)}</strong>${msg.email ? `<span class="email-sender-email">${esc(msg.email)}</span>` : ''}</div><time>${esc(date)}</time></header>
+                        <div class="dxm-msg-body email-body">${esc(msg.message || '')}</div>
+                    </article>
+                    ${replies}
+                    <div class="dxm-read-actions">
+                        <button type="button" class="dxm-btn dxm-btn-primary" onclick="window.messagesManager.openReplyComposer('${id}', 'reply')"><span class="material-symbols-outlined">reply</span>Svar</button>
+                        <button type="button" class="dxm-btn" onclick="window.messagesManager.openReplyComposer('${id}', 'forward')"><span class="material-symbols-outlined">forward</span>Videresend</button>
+                    </div>
+                </div>
+            </div>`;
+    }
+
     closeMobileThread() {
         this.activeThreadId = null;
         const container = document.getElementById('unified-inbox');
@@ -450,6 +720,7 @@ class MessagesManager {
             container.classList.add('thread-view-active');
             container.classList.add('view-open');
             container.classList.add('mobile-thread-open');
+            container.classList.toggle('dxm-reading', type !== 'chat' && !!(this._dxDesk && this._dxDesk.matches));
         }
         document.body.classList.add('mobile-thread-open');
 
@@ -492,29 +763,24 @@ class MessagesManager {
         const chatData = this.visitorChats.find(c => c.id === chatId) || {};
 
         viewEl.innerHTML = `
-            <div class="view-header" style="display: flex; align-items: center;">
+            <div class="view-header dxc-head">
                 <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
                     <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
                 </button>
-                <div class="view-contact-info">
-                    <div class="thread-avatar">
-                        <span class="material-symbols-outlined">person</span>
-                    </div>
-                    <div>
-                        <div class="view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
-                        <div class="view-status">Aktiv nå</div>
-                    </div>
+                <span class="dxc-av dxc-av-lg" style="background:${this._dxcColor(chatData.visitorName || 'Anonym')}">${this.escapeHtml(this._dxcInitials(chatData.visitorName) || '?')}</span>
+                <div class="dxc-head-txt">
+                    <div class="dxc-head-name view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
+                    <div class="dxc-head-sub dxc-head-tag">Nettsidechat</div>
                 </div>
-                <div class="view-actions">
-                    <button class="btn btn-outline btn-sm" onclick="window.messagesManager.copyChatId('${chatId}')">
-                        <span class="material-symbols-outlined">content_copy</span> Kopier ID
-                    </button>
+                <div class="view-actions dxc-head-actions">
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.copyChatId('${chatId}')" title="Kopier ID" aria-label="Kopier samtale-ID"><span class="material-symbols-outlined">content_copy</span></button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger" onclick="window.messagesManager.deleteMessage('${chatId}', 'chat')" title="Slett samtale" aria-label="Slett samtale"><span class="material-symbols-outlined">delete</span></button>
                 </div>
             </div>
-            <div class="view-messages" id="inbox-messages-container">
+            <div class="view-messages dxc-scroll" id="inbox-messages-container">
                 <div class="loader"></div>
             </div>
-            <div class="view-reply">
+            <div class="view-reply dxc-chat-reply">
                 <div class="reply-box">
                     <div
                         id="inbox-reply-text"
@@ -597,20 +863,29 @@ class MessagesManager {
             return;
         }
 
-        container.innerHTML = messages.map(m => {
+        const chatData = this.visitorChats.find(c => c.id === this.activeThreadId) || {};
+        const visitorName = chatData.visitorName || 'Besøkende';
+        const groups = [];
+        messages.forEach(m => {
             const isAgent = m.sender === 'agent';
             const time = m.createdAt?.toDate?.() || new Date(m.createdAt || Date.now());
-            const body = m.html
-                ? this.sanitizeRichHtml(m.html)
-                : this.renderPlainMessage(m.text || '');
-            const attachments = this.renderMessageAttachments(m.attachments || []);
-            
+            const last = groups[groups.length - 1];
+            // Samme avsender innen 5 minutter havner i samme gruppe, som i malen
+            if (last && last.isAgent === isAgent && time - last.lastTime < 5 * 60000) { last.items.push(m); last.lastTime = time; }
+            else groups.push({ isAgent, time, lastTime: time, items: [m], name: isAgent ? (m.agentName || m.senderName || 'HKM') : visitorName });
+        });
+        container.innerHTML = '<div class="dxc-thread">' + groups.map(g => {
+            const bubbles = g.items.map(m => {
+                const body = m.html ? this.sanitizeRichHtml(m.html) : this.renderPlainMessage(m.text || '');
+                return `<div class="dxc-bubble msg-bubble ${g.isAgent ? 'agent' : 'visitor'}">${body}${this.renderMessageAttachments(m.attachments || [])}</div>`;
+            }).join('');
+            const initials = g.isAgent ? 'HK' : (this._dxcInitials(visitorName) || '?');
             return `
-                <div class="msg-group">
-                    <div class="msg-bubble ${isAgent ? 'agent' : 'visitor'}">${body}${attachments}<div class="msg-time">${time.toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' })}</div></div>
-                </div>
-            `;
-        }).join('');
+                <div class="dxc-group msg-group${g.isAgent ? ' is-own' : ''}">
+                    <div class="dxc-meta"><span class="dxc-av${g.isAgent ? ' is-own' : ''}"${g.isAgent ? '' : ` style="background:${this._dxcColor(visitorName)}"`}>${this.escapeHtml(initials)}</span><span class="dxc-name">${this.escapeHtml(g.name)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${g.time.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })}</span></div>
+                    <div class="dxc-bubbles">${bubbles}</div>
+                </div>`;
+        }).join('') + '</div>';
 
         container.scrollTop = container.scrollHeight;
     }
@@ -842,7 +1117,7 @@ class MessagesManager {
             return;
         }
 
-        const date = msg.createdAt ? (msg.createdAt.toDate ? msg.createdAt.toDate() : new Date(msg.createdAt)).toLocaleString('no-NO') : 'Ukjent';
+        const date = msg.createdAt ? (msg.createdAt.toDate ? msg.createdAt.toDate() : new Date(msg.createdAt)).toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Ukjent';
         const replySubject = /^re:/i.test(msg.subject || '') ? (msg.subject || '') : `Re: ${msg.subject || 'Kontakt'}`;
         const adminEmail = this.currentAdminEmail || window.firebaseService?.auth?.currentUser?.email || '';
 
@@ -855,95 +1130,55 @@ class MessagesManager {
         };
         const initials = getInitials(msg.name || '');
 
-        // Render replies thread if any replies exist
-        let repliesHtml = '';
-        if (Array.isArray(msg.replies) && msg.replies.length > 0) {
-            repliesHtml = `
-                <div class="email-thread-replies" style="margin: 24px 0; border-top: 1px dashed #cbd5e1; padding-top: 24px; display: flex; flex-direction: column; gap: 16px;">
-                    <div class="email-replies-header" style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px; background: transparent;">
-                        <span class="material-symbols-outlined" style="font-size: 16px; color: #16a34a;">check_circle</span>
-                        Sendte svar (${msg.replies.length})
-                    </div>
-                    ${msg.replies.map(reply => {
-                        const replyDate = reply.sentAt ? (new Date(reply.sentAt)).toLocaleString('no-NO') : 'Nylig';
-                        const replySender = reply.fromName || reply.sentByEmail || 'His Kingdom Ministry';
-                        const replyText = reply.html || (reply.text ? this.escapeHtml(reply.text).replace(/\n/g, '<br>') : '');
-                        
-                        return `
-                            <div class="sent-reply-card">
-                                <div class="sent-reply-card-header">
-                                    <div style="display: flex; align-items: center; gap: 10px;">
-                                        <div class="sent-reply-avatar">
-                                            HK
-                                        </div>
-                                        <div>
-                                            <div class="sent-reply-sender-name">${this.escapeHtml(replySender)}</div>
-                                            <div class="sent-reply-to">Til: ${this.escapeHtml(reply.to || msg.email || '')}</div>
-                                        </div>
-                                    </div>
-                                    <div class="sent-reply-date">${replyDate}</div>
-                                </div>
-                                <div class="sent-reply-text">${replyText}</div>
-                            </div>
-                        `;
-                    }).join('')}
-                </div>
-            `;
+        // Duralux-chat: avsender til venstre, våre svar til høyre, svarfelt nederst
+        const fmtTime = (d) => d ? d.toLocaleString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        const senderName = msg.name || msg.email || 'Ukjent avsender';
+        const repliesHtml = (Array.isArray(msg.replies) ? msg.replies : []).map(reply => {
+            const rd = reply.sentAt ? new Date(reply.sentAt) : null;
+            const replySender = reply.fromName || reply.sentByEmail || 'His Kingdom Ministry';
+            const replyText = reply.html ? this.sanitizeRichHtml(reply.html) : (reply.text ? this.escapeHtml(reply.text).replace(/\n/g, '<br>') : '');
+            return `
+                <div class="dxc-group is-own">
+                    <div class="dxc-meta"><span class="dxc-av is-own">HK</span><span class="dxc-name">${this.escapeHtml(replySender)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${this.escapeHtml(fmtTime(rd) || 'Nylig')}</span></div>
+                    <div class="dxc-bubbles"><div class="dxc-bubble">${replyText}</div></div>
+                </div>`;
+        }).join('');
+
+        if (this._dxDesk && this._dxDesk.matches) {
+            viewEl.innerHTML = this._dxmReadHtml(msg, msgId, date, initials);
+            return;
         }
 
         viewEl.innerHTML = `
-            <div class="view-header" style="padding: 18px 28px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; margin-right: 12px;">
-                    <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
-                        <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
-                    </button>
-                    <h1 class="email-subject-title" style="font-size: 19px; font-weight: 800; margin: 0; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(msg.subject || 'Seerkurs med aktivering')}</h1>
+            <div class="view-header dxc-head">
+                <button class="mobile-back-btn" onclick="window.messagesManager.closeMobileThread()" title="Tilbake til meldinger">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">arrow_back</span>
+                </button>
+                <span class="dxc-av dxc-av-lg">${this.escapeHtml(initials || '?')}</span>
+                <div class="dxc-head-txt">
+                    <div class="dxc-head-name">${this.escapeHtml(senderName)}</div>
+                    <div class="dxc-head-sub"><span class="email-subject-title">${this.escapeHtml(msg.subject || '(Uten emne)')}</span></div>
                 </div>
-                <div class="view-actions" style="display:flex; gap:8px; flex-shrink: 0;">
-                    <button class="btn btn-outline btn-sm delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}')" style="padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;">
-                        Delete
-                    </button>
+                <div class="view-actions dx-mail-actions dxc-head-actions">
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">reply</span></button>
+                    <button type="button" class="dx-icon-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                    <button type="button" class="dx-icon-btn dx-icon-btn-danger delete-btn" onclick="window.messagesManager.deleteMessage('${msgId}', 'email')" title="Slett" aria-label="Slett"><span class="material-symbols-outlined">delete</span></button>
                 </div>
             </div>
-            
-            <div class="threads-scroll" style="flex: 1; padding: 28px; overflow-y: auto; display: flex; flex-direction: column;">
-                <div class="email-view-container" style="width: 100%; max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; flex: 1;">
-                    
-                    <!-- Sender Row -->
-                    <div class="email-sender-row" style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px;">
-                        <div style="display: flex; align-items: center; gap: 14px;">
-                            <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #d17d39, #b95d20); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(209, 125, 57, 0.25); flex-shrink: 0;">
-                                ${initials || 'BK'}
-                            </div>
-                            <div>
-                                <div class="email-sender-name" style="font-size: 15px; font-weight: 700; line-height: 1.2;">${this.escapeHtml(msg.name || 'Bente Klevberg Tynes')}</div>
-                                <div class="email-sender-email" style="font-size: 13px; font-weight: 500; margin-top: 2px;">${this.escapeHtml(msg.email || 'bent@klevbergtynes.no')}</div>
-                            </div>
-                        </div>
-                        <div class="email-sender-date-col" style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500;">
-                            <span>${date}</span>
-                            <button onclick="window.messagesManager.deleteMessage('${msgId}')" title="Slett" class="email-delete-btn" style="background: none; border: none; cursor: pointer; padding: 4px; display: inline-flex; align-items: center;">
-                                <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
-                            </button>
-                        </div>
+            <div class="threads-scroll dxc-scroll">
+                <div class="email-view-container dxc-thread">
+                    <div class="dxc-group">
+                        <div class="dxc-meta"><span class="dxc-av">${this.escapeHtml(initials || '?')}</span><span class="dxc-name">${this.escapeHtml(senderName)}</span><span class="dxc-dot" aria-hidden="true"></span><span class="dxc-time">${this.escapeHtml(date)}</span></div>
+                        ${msg.email ? `<div class="dxc-mail email-sender-email">${this.escapeHtml(msg.email)}</div>` : ''}
+                        <div class="dxc-bubbles"><div class="dxc-bubble email-body">${this.escapeHtml(msg.message || '')}</div></div>
                     </div>
-
-                    <!-- Email Body -->
-                    <div class="email-body" style="font-size: 15px; line-height: 1.65; white-space: pre-wrap; margin: 0; padding: 0; border: none;">${this.escapeHtml(msg.message || '')}</div>
-                    
-                    <!-- Sent Replies Thread -->
                     ${repliesHtml}
-
-                    <!-- 2 Action Buttons: Svar & Videresend -->
-                    <div class="thread-action-buttons" style="display: flex; gap: 12px; margin-top: 28px; padding-top: 20px;">
-                        <button type="button" class="btn btn-outline thread-reply-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" style="padding: 10px 24px; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-                            <span class="material-symbols-outlined" style="font-size: 20px; color: #d17d39;">reply</span> Svar
-                        </button>
-                        <button type="button" class="btn btn-outline thread-forward-btn" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" style="padding: 10px 24px; border-radius: 999px; font-weight: 700; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-                            <span class="material-symbols-outlined" style="font-size: 20px; color: #64748b;">forward</span> Videresend
-                        </button>
-                    </div>
                 </div>
+            </div>
+            <div class="view-reply dxc-composer">
+                <button type="button" class="dxc-tool" onclick="window.messagesManager.openReplyComposer('${msgId}', 'forward')" title="Videresend" aria-label="Videresend"><span class="material-symbols-outlined">forward</span></button>
+                <button type="button" class="dxc-input" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')">Skriv et svar til ${this.escapeHtml(msg.name || 'avsenderen')} …</button>
+                <button type="button" class="dxc-send" onclick="window.messagesManager.openReplyComposer('${msgId}', 'reply')" title="Svar" aria-label="Svar"><span class="material-symbols-outlined">send</span></button>
             </div>
         `;
     }
@@ -1201,6 +1436,7 @@ class MessagesManager {
                 readAt: firebase.firestore.FieldValue.serverTimestamp()
             });
             this.messages = this.messages.map(m => m.id === id ? { ...m, status: 'lest' } : m);
+            this.unifiedThreads = (this.unifiedThreads || []).map(m => m.id === id ? { ...m, status: 'lest' } : m);
             this.updateBadges();
             this.renderThreadList();
         } catch (err) {
@@ -1299,7 +1535,8 @@ class MessagesManager {
     }
 
     toggleAllThreads(isSelected) {
-        const threads = this.getCurrentFilteredThreads();
+        const pageIds = (this._dxDesk && this._dxDesk.matches && this._dxPageIds) ? new Set(this._dxPageIds) : null;
+        const threads = this.getCurrentFilteredThreads().filter(t => !pageIds || pageIds.has(t.id));
         threads.forEach(t => {
             if (isSelected) this.selectedThreads.add(t.id);
             else this.selectedThreads.delete(t.id);
@@ -1322,6 +1559,11 @@ class MessagesManager {
         const countEl = document.getElementById('selected-count');
         const selectAllCb = document.getElementById('select-all-threads');
         
+        const dxDel = document.getElementById('dxm-delete');
+        if (dxDel) dxDel.hidden = this.selectedThreads.size === 0;
+        const dxAll = document.getElementById('dxm-select-all');
+        if (dxAll) dxAll.checked = !!(this._dxPageIds && this._dxPageIds.length && this._dxPageIds.every(id => this.selectedThreads.has(id)));
+
         if (!toolbar || !countEl) return;
 
         const selectedCount = this.selectedThreads.size;
@@ -1585,6 +1827,7 @@ class MessagesManager {
     }
 
     handleSearch(query) {
+        this.mailPage = 0;
         const q = query.toLowerCase();
         const filtered = this.unifiedThreads.filter(t => {
             let name = '';
@@ -1629,31 +1872,201 @@ class MessagesManager {
         if (status) status.textContent = '';
     }
 
+    // ---- Mottakerforslag (kontakter + brukere) ----
+    async _loadRecipients() {
+        if (this._recipients) return this._recipients;
+        const db = window.firebaseService?.db;
+        const map = new Map();
+        const add = (name, email, uid) => {
+            const e = String(email || '').trim().toLowerCase();
+            if (!e || !e.includes('@')) return;
+            const prev = map.get(e) || {};
+            map.set(e, { email: e, name: prev.name || String(name || '').trim(), uid: prev.uid || uid || '' });
+        };
+        try {
+            const [contacts, users] = await Promise.all([
+                db.collection('contacts').get().catch(() => null),
+                db.collection('users').get().catch(() => null)
+            ]);
+            if (contacts) contacts.forEach(d => { const c = d.data() || {}; add(c.displayName || [c.firstName, c.lastName].filter(Boolean).join(' '), c.email); });
+            if (users) users.forEach(d => { const u = d.data() || {}; add(u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' '), u.email, d.id); });
+        } catch (e) { console.warn('[inbox] mottakere', e); }
+        this._recipients = Array.from(map.values()).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'no'));
+        return this._recipients;
+    }
+
+    _matchRecipients(list, q, limit = 8) {
+        const s = String(q || '').trim().toLowerCase();
+        if (!s) return [];
+        return list.filter(r => (r.name || '').toLowerCase().includes(s) || r.email.includes(s)).slice(0, limit);
+    }
+
+    // Kobler et tekstfelt til en forslagsliste. onPick(r) kalles når et forslag velges.
+    _attachSuggest(input, getList, onPick) {
+        if (!input || input.__dxSuggest) return;
+        input.__dxSuggest = true;
+        const box = document.createElement('div');
+        box.className = 'dx-suggest';
+        box.hidden = true;
+        input.insertAdjacentElement('afterend', box);
+        let items = [], idx = -1;
+        const close = () => { box.hidden = true; idx = -1; };
+        const paint = () => {
+            box.innerHTML = items.map((r, i) => `<button type="button" class="dx-suggest-item${i === idx ? ' is-active' : ''}" data-i="${i}">
+                <span class="dx-suggest-av" style="background:${this._dxcColor(r.name || r.email)}">${this.escapeHtml(((r.name || r.email).trim()[0] || '?').toUpperCase())}</span>
+                <span class="dx-suggest-text"><strong>${this.escapeHtml(r.name || r.email)}</strong>${r.name ? `<small>${this.escapeHtml(r.email)}</small>` : ''}</span>
+            </button>`).join('');
+            box.hidden = !items.length;
+        };
+        const pick = (r) => { close(); onPick(r); };
+        input.setAttribute('autocomplete', 'off');
+        input.addEventListener('input', async () => {
+            const list = await getList();
+            items = this._matchRecipients(list, input.value);
+            idx = items.length ? 0 : -1;
+            paint();
+        });
+        input.addEventListener('keydown', (e) => {
+            if (box.hidden) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(items.length - 1, idx + 1); paint(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(0, idx - 1); paint(); }
+            else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); pick(items[idx]); }
+            else if (e.key === 'Escape') close();
+        });
+        box.addEventListener('mousedown', (e) => {
+            const b = e.target.closest('.dx-suggest-item');
+            if (!b) return;
+            e.preventDefault();
+            pick(items[Number(b.dataset.i)]);
+        });
+        input.addEventListener('blur', () => setTimeout(close, 120));
+    }
+
+    openComposeModal() {
+        let wrap = document.getElementById('dx-compose');
+        if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.id = 'dx-compose';
+            wrap.className = 'dx-compose';
+            wrap.innerHTML = `
+                <div class="dx-compose-backdrop" data-close></div>
+                <form class="dx-compose-card" novalidate>
+                    <div class="dx-compose-head"><h3>Ny e-post</h3><button type="button" class="dxc-round-btn" data-close title="Lukk" aria-label="Lukk"><span class="material-symbols-outlined">close</span></button></div>
+                    <div class="dx-compose-body">
+                        <label class="dx-compose-field"><span>Til</span><div class="dx-suggest-wrap"><input type="text" id="dx-compose-to" placeholder="Skriv navn eller e-post"></div></label>
+                        <label class="dx-compose-field"><span>Emne</span><input type="text" id="dx-compose-subject"></label>
+                        <label class="dx-compose-field"><span>Fra</span><select id="dx-compose-from"><option value="post">His Kingdom Ministry</option><option value="admin">Meg (${this.escapeHtml(this.currentAdminEmail || 'admin')})</option></select></label>
+                        <textarea id="dx-compose-text" rows="10" placeholder="Skriv meldingen din her …"></textarea>
+                        <p class="dx-compose-status" id="dx-compose-status" role="status"></p>
+                    </div>
+                    <div class="dx-compose-foot"><button type="button" class="dxt-btn-ghost" data-close>Avbryt</button><button type="submit" class="dxt-btn-primary">Send</button></div>
+                </form>`;
+            document.body.appendChild(wrap);
+            wrap.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) this.closeComposeModal(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !wrap.hidden) this.closeComposeModal(); });
+            const to = wrap.querySelector('#dx-compose-to');
+            this._attachSuggest(to, () => this._loadRecipients(), (r) => { to.value = r.email; wrap.querySelector('#dx-compose-subject').focus(); });
+            wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.sendComposedEmail(); });
+        }
+        wrap.hidden = false;
+        document.body.classList.add('dx-compose-open');
+        wrap.querySelector('#dx-compose-status').textContent = '';
+        this._loadRecipients();
+        setTimeout(() => wrap.querySelector('#dx-compose-to').focus(), 30);
+    }
+
+    closeComposeModal() {
+        const wrap = document.getElementById('dx-compose');
+        if (wrap) wrap.hidden = true;
+        document.body.classList.remove('dx-compose-open');
+    }
+
+    async sendComposedEmail() {
+        const wrap = document.getElementById('dx-compose');
+        if (!wrap || this._composeSending) return;
+        const to = wrap.querySelector('#dx-compose-to').value.trim();
+        const subject = wrap.querySelector('#dx-compose-subject').value.trim();
+        const text = wrap.querySelector('#dx-compose-text').value.trim();
+        const fromMode = wrap.querySelector('#dx-compose-from').value;
+        const status = wrap.querySelector('#dx-compose-status');
+        if (!to || !subject || !text) { status.dataset.state = 'error'; status.textContent = 'Fyll ut mottaker, emne og melding.'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { status.dataset.state = 'error'; status.textContent = 'Skriv en gyldig e-postadresse, eller velg et forslag.'; return; }
+        this._composeSending = true;
+        const btn = wrap.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        status.dataset.state = 'info';
+        status.textContent = 'Sender …';
+        try {
+            const user = window.firebaseService?.auth?.currentUser;
+            const idToken = user ? await user.getIdToken(true) : '';
+            const html = this.escapeHtml(text).replace(/\n/g, '<br>');
+            const response = await fetch('https://us-central1-his-kingdom-ministry.cloudfunctions.net/sendInboxEmail', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+                body: JSON.stringify({ to, subject, text, html, attachments: [], fromMode,
+                    fromName: fromMode === 'admin' ? (this.currentAdminEmail || 'HKM Team') : 'His Kingdom Ministry' })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.error || `Serverfeil (HTTP ${response.status}).`);
+            status.dataset.state = 'ok';
+            status.textContent = 'E-post sendt.';
+            wrap.querySelector('form').reset();
+            setTimeout(() => this.closeComposeModal(), 900);
+        } catch (err) {
+            status.dataset.state = 'error';
+            status.textContent = 'Kunne ikke sende: ' + (err.message || 'ukjent feil');
+        } finally {
+            this._composeSending = false;
+            btn.disabled = false;
+        }
+    }
+
+    // Velg mottakere for push: skriv navn eller e-post og velg fra forslagene. Valgte vises som brikker.
     async renderUserSelection(containerId) {
         const container = document.getElementById(containerId);
         if (!container) return;
         container.innerHTML = '<div class="loader"></div>';
-
+        let users = [];
         try {
             const snap = await window.firebaseService.db.collection('users').get();
-            if (snap.empty) {
-                container.innerHTML = '<p>Ingen brukere funnet.</p>';
-                return;
-            }
-
-            container.innerHTML = snap.docs.map(doc => {
-                const data = doc.data();
-                return `
-                    <div style="display:flex; align-items:center; gap:10px; padding: 5px 0;">
-                        <input type="checkbox" class="inbox-user-select" value="${doc.id}">
-                        <span style="font-size: 13px;">${this.escapeHtml(data.displayName || data.email || doc.id)}</span>
-                    </div>
-                `;
-            }).join('');
+            users = snap.docs.map(doc => {
+                const d = doc.data() || {};
+                return { uid: doc.id, email: String(d.email || '').toLowerCase(), name: d.displayName || [d.firstName, d.lastName].filter(Boolean).join(' ') || '' };
+            });
         } catch (err) {
             console.error("Error loading users:", err);
             container.innerHTML = '<p>Feil ved lasting av brukere.</p>';
+            return;
         }
+        if (!users.length) { container.innerHTML = '<p>Ingen brukere funnet.</p>'; return; }
+        container.classList.add('dx-pick');
+        container.innerHTML = `
+            <div class="dx-pick-chips"></div>
+            <div class="dx-suggest-wrap"><input type="text" class="dx-pick-input" placeholder="Skriv navn eller e-post"></div>
+            <div class="dx-pick-boxes" hidden>${users.map(u => `<input type="checkbox" class="inbox-user-select user-select-checkbox" value="${this.escapeHtml(u.uid)}">`).join('')}</div>`;
+        const chips = container.querySelector('.dx-pick-chips');
+        const input = container.querySelector('.dx-pick-input');
+        const box = (uid) => Array.from(container.querySelectorAll('.dx-pick-boxes input')).find(i => i.value === uid);
+        const paint = () => {
+            const chosen = users.filter(u => box(u.uid)?.checked);
+            chips.innerHTML = chosen.map(u => `<span class="dx-chip">${this.escapeHtml(u.name || u.email || u.uid)}<button type="button" data-uid="${this.escapeHtml(u.uid)}" aria-label="Fjern">×</button></span>`).join('');
+        };
+        chips.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-uid]');
+            if (!b) return;
+            const cb = box(b.dataset.uid);
+            if (cb) cb.checked = false;
+            paint();
+        });
+        const available = async () => users.filter(u => !box(u.uid)?.checked).map(u => ({ ...u, email: u.email || u.uid }));
+        this._attachSuggest(input, available, (r) => {
+            const cb = box(r.uid);
+            if (cb) cb.checked = true;
+            input.value = '';
+            paint();
+            input.focus();
+        });
+        paint();
     }
 
     async handlePushSubmit(e) {

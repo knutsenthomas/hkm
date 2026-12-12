@@ -959,8 +959,15 @@
     </style>
     <link rel="stylesheet" href="/admin/css/workspace-design.css?v=20261024_11">
     <link rel="stylesheet" href="/admin/css/studio-design.css?v=20261118_14">
-    <script src="/admin/js/svg-icons.js?v=20261118_4"></script>
+    <script src="/admin/js/svg-icons.js?v=20261208_2"></script>
     <script type="module" src="/admin/js/workspace-icons.js?v=20261024_1"></script>
+    <link rel="stylesheet" href="/admin/css/pergament-design.css?v=20261208_2">
+    <link rel="stylesheet" href="/admin/css/duralux-design.css?v=20261212_6">
+    <link rel="stylesheet" href="/admin/css/duralux-dark.css?v=20261208_20">
+    <script src="/admin/js/pergament-layout.js?v=20261212_2" async></script>
+    <script src="/admin/js/dx-trends.js?v=20261209_1" async></script>
+    <script src="/admin/js/dx-topdrops.js?v=20261210_1" async></script>
+    <script type="speculationrules">{"prefetch":[{"source":"list","urls":["/admin/index.html","/admin","/admin/admin-meldinger.html","/admin/admin-meldinger","/admin/admin-kommunikasjon.html","/admin/admin-kommunikasjon","/admin/admin-segmenter.html","/admin/admin-segmenter","/admin/admin-nyhetsbrev.html","/admin/admin-nyhetsbrev","/admin/admin-analytics.html","/admin/admin-analytics","/admin/admin-logger.html","/admin/admin-logger"],"eagerness":"moderate"}]}</script>
 </head>
 
 <body class="admin-body admin-analytics-page">
@@ -992,7 +999,7 @@
                     <span class="material-symbols-outlined">analytics</span>
                 </div>
                 <div class="section-header-content">
-                    <div class="section-header-titles" style="display: flex !important; flex-direction: column !important; gap: 4px !important; margin: 0 !important; padding: 0 !important;">
+                    <div class="section-header-titles" style="display: flex; flex-direction: column !important; gap: 4px !important; margin: 0 !important; padding: 0 !important;">
                         <h2 class="section-title" style="margin: 0 !important; padding: 0 !important; line-height: 1.2 !important;">Analyse & Statistikk</h2>
                         <p class="section-subtitle" style="margin: 0 !important; margin-top: 0 !important; padding: 0 !important; line-height: 1.45 !important;">Google Analytics og nettstedstrafikk i sanntid.</p>
                     </div>
@@ -1009,7 +1016,7 @@
                             <span class="material-symbols-outlined">search</span>
                         </button>
 
-                        <button id="todo-shortcut-btn" class="notification-btn" title="Huskeliste" style="position: relative;">
+                        <button id="todo-shortcut-btn" class="notification-btn" title="Oppgaver" style="position: relative;">
                                                         <span class="material-symbols-outlined">playlist_add_check</span>
                                                         <span id="todo-badge-dot" class="notification-dot" style="display: none; background: var(--color-accent, #d17d39);"></span>
                                                     </button>
@@ -1054,17 +1061,6 @@
                         </div>
                         <div class="stat-card-value" id="live-user-count">--</div>
                         <div class="stat-card-meta">Aktive økter på nettstedet de siste 5 minutter</div>
-                    </div>
-                    <!-- Sparkline graphic showing real-time pulses -->
-                    <div class="mini-sparkline" id="live-sparkline">
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar" style="height: 0%"></div>
-                        <div class="mini-bar highlighted" style="height: 0%"></div>
                     </div>
                 </div>
 
@@ -1150,7 +1146,7 @@
                     </div>
                     <div style="flex-grow: 1;">
                         <p style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; margin: 0;">Systemstatus</p>
-                        <h4 style="font-size: 20px; font-weight: 700; margin: 0; color: #10b981;">Normal</h4>
+                        <h4 style="font-size: 20px; font-weight: 700; margin: 0; color: #047857;">Normal</h4>
                         <span style="font-size: 11px; color: #94a3b8;">Alle tjenester operative</span>
                     </div>
                 </div>
@@ -1566,7 +1562,7 @@
     <script type="module" src="../js/firebase-config.js"></script>
     <script type="module" src="../js/firebase-service.js"></script>
     <script type="module" src="../js/admin-utils.js?v=20260714_V1"></script>
-    <script type="module" src="js/admin-header.js?v=20261118_4"></script>
+    <script type="module" src="js/admin-header.js?v=20261208_3"></script>
     <script type="module" src="js/todo-drawer.js?v=20260602_V3"></script>
 
     <!-- Live Analytics Dashboard Logic -->
@@ -2240,10 +2236,10 @@
                                         const pct = totalNonIndexed > 0 ? ((r.count / totalNonIndexed) * 100).toFixed(1) : 0;
                                         
                                         const isGoogle = r.source === 'Google-systemer';
-                                        const sourceBadge = `<span class="badge" style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500; background: ${isGoogle ? 'rgba(27, 73, 101, 0.05)' : 'rgba(209, 125, 57, 0.05)'}; color: ${isGoogle ? '#1b4965' : '#d17d39'};">${r.source}</span>`;
+                                        const sourceBadge = `<span class="badge" style="font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 500; background: ${isGoogle ? '#eef0f3' : '#fbf1e8'}; color: ${isGoogle ? '#475569' : '#a3531a'};">${r.source}</span>`;
                                         
                                         // Highlight 404 with red and others with regular color
-                                        const barColor = r.reason.toLowerCase().includes('404') ? '#dc2626' : '#1b4965';
+                                        const barColor = r.reason.toLowerCase().includes('404') ? '#dc2626' : '#cc712b';
                                         
                                         tr.innerHTML = `
                                             <td style="padding: 10px 4px; font-weight: 600; color: #334155; max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${r.reason}">${r.reason}</td>
@@ -2308,28 +2304,10 @@
                     if (result.status === 'success' && result.data) {
                         const data = result.data;
 
-                        // 3a. Live Brukere (med tilfeldig mikrosvingning for dynamisk effekt)
+                        // 3a. Live brukere: bare det ekte tallet fra Google Analytics (ingen tilfeldige svingninger eller oppdiktede søyler)
                         const liveCounterEl = document.getElementById('live-user-count');
-                        const baseUsers = parseInt(data.activeUsers) || 0;
-                        liveCounterEl.textContent = baseUsers;
-
+                        liveCounterEl.textContent = parseInt(data.activeUsers) || 0;
                         if (window.liveOscillateInterval) clearInterval(window.liveOscillateInterval);
-                        window.liveOscillateInterval = setInterval(() => {
-                            const current = parseInt(liveCounterEl.textContent) || baseUsers;
-                            const shift = Math.random() > 0.5 ? 1 : -1;
-                            let next = current + shift;
-                            if (next < Math.max(0, baseUsers - 3)) next = Math.max(0, baseUsers - 3);
-                            if (next > baseUsers + 3) next = baseUsers + 3;
-                            liveCounterEl.textContent = next;
-
-                            // Beveg sparkline-søylene til venstre
-                            const bars = document.getElementById('live-sparkline').children;
-                            for (let i = 0; i < bars.length - 1; i++) {
-                                bars[i].style.height = bars[i + 1].style.height;
-                            }
-                            const newHeight = Math.floor(Math.random() * 60) + 30;
-                            bars[bars.length - 1].style.height = newHeight + '%';
-                        }, 4000);
 
                         // 3b. Oversiktskort
                         pageviewsValEl.textContent = parseInt(data.screenPageViews || 0).toLocaleString('no-NO');

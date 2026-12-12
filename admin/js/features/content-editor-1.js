@@ -437,27 +437,50 @@ export function createContentEditor1Methods({ firebaseService, adminUtils, showE
                 </div>
             `;
 
+      const noun = title.toLowerCase();
+      let pageSize = 25;
+      try { pageSize = Number(localStorage.getItem("hkm_coll_page_size")) || 25; } catch (e) {}
+      const sizeOpts = [10, 25, 50, 100]
+        .map((n) => `<option value="${n}"${n === pageSize ? " selected" : ""}>${n}</option>`)
+        .join("");
+      // Bygget etter Duralux-malens lister (leads/projects): nøkkeltall øverst, så ett kort med
+      // «Vis [25] per side», visninger og søk øverst, tabellen og sidevelger nederst.
       section.innerHTML = `
-            <div class="card kinetic-header-card">
-                <div class="kinetic-header-left">
-                    <div class="kinetic-header-icon-circle">
-                        <span class="material-symbols-outlined">edit_square</span>
-                    </div>
-                    <div class="kinetic-header-info">
-                        <h2>${title}</h2>
-                        <p>Administrer dine ${title.toLowerCase()}.</p>
-                    </div>
-                </div>
-                <div class="kinetic-header-actions">
+            <div class="pg-coll dx-coll">
+                <div class="dx-row dx-coll-stats" id="${collectionId}-stats"></div>
+                <div class="pg-coll-actions" data-dx-tools>
                     ${actionsHtml}
                 </div>
-            </div>
-            <div class="card" style="padding: 0 !important; overflow: hidden !important; border-radius: 0 !important; border: 1px solid var(--admin-border, #f1f5f9) !important; background: var(--admin-surface, white) !important; box-shadow: 0 2px 15px rgba(0,0,0,0.03) !important; width: 100% !important; box-sizing: border-box !important;">
-                <div id="${collectionId}-list" class="table-container full-bleed">
-                    <div class="loader">Laster ${title.toLowerCase()}...</div>
+                <div class="card dx-card dx-list-card pg-coll-card">
+                    <div class="dx-table-top dx-coll-top">
+                        <label class="dx-perpage">Vis <select id="${collectionId}-page-size" aria-label="Antall per side">${sizeOpts}</select> per side</label>
+                        <div class="dx-coll-views" id="${collectionId}-views"></div>
+                        <label class="pg-coll-search">
+                            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                            <input type="search" id="${collectionId}-search" placeholder="Søk i ${noun}" aria-label="Søk i ${noun}" autocomplete="off">
+                        </label>
+                        <span class="pg-coll-count" id="${collectionId}-count" aria-live="polite" hidden></span>
+                    </div>
+                    <div id="${collectionId}-list" class="table-container full-bleed">
+                        <div class="loader">Laster ${noun}...</div>
+                    </div>
+                    <div class="dx-table-bottom" id="${collectionId}-pager" hidden></div>
                 </div>
             </div>
         `;
+      document.getElementById(`${collectionId}-page-size`)?.addEventListener("change", (e) => {
+        const n = Number(e.target.value) || 25;
+        try { localStorage.setItem("hkm_coll_page_size", String(n)); } catch (err) {}
+        this._collPage = this._collPage || {};
+        this._collPage[collectionId] = 1;
+        this.filterCollectionRows(collectionId);
+      });
+      const searchInput = document.getElementById(`${collectionId}-search`);
+      searchInput?.addEventListener("input", () => {
+        this._collPage = this._collPage || {};
+        this._collPage[collectionId] = 1;
+        this.filterCollectionRows(collectionId);
+      });
       section.setAttribute("data-rendered", "true");
 
       document

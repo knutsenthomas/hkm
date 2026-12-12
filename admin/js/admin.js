@@ -190,14 +190,14 @@ class AdminManager {
       },
       donations: {
         id: "donations",
-        label: "Donasjoner (Siste 30 dager)",
+        label: "Gaver, 30 dager",
         icon: "volunteer_activism",
         color: "donation",
         default: true,
       },
       "donation-amount": {
         id: "donation-amount",
-        label: "Gaver i beløp (Siste 30 dager)",
+        label: "Gavebeløp, 30 dager",
         icon: "payments",
         color: "donation",
         default: true,

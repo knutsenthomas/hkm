@@ -1052,7 +1052,7 @@ class FirebaseService {
             localStorage.removeItem('hkm_admin_identity_cache');
             localStorage.removeItem('hkm_user_data');
             Object.keys(localStorage)
-                .filter((key) => key.startsWith(this._userRoleCacheKeyPrefix))
+                .filter((key) => key.startsWith(this._userRoleCacheKeyPrefix) || key.startsWith('hkm_admin_ov_') || key.startsWith('hkm_ms_ov_'))
                 .forEach((key) => localStorage.removeItem(key));
         } catch (e) {
             // Ignore storage cleanup failures; Firebase signOut is the important part.

@@ -631,7 +631,7 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
             <div class="app-dashboard-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px;">
                 
                 <!-- Status & Sync Control Card -->
-                <div class="card modern" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 20px; padding: 28px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);">
+                <div class="card modern dx-dark-card" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 20px; padding: 28px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.3);">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
                         <div style="display: flex; align-items: center; gap: 16px;">
                             <div style="width: 56px; height: 56px; border-radius: 16px; background: rgba(209, 125, 57, 0.2); border: 1px solid rgba(209, 125, 57, 0.4); display: flex; align-items: center; justify-content: center;">
@@ -643,7 +643,7 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
                             </div>
                         </div>
                         <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                            <button id="btn-force-app-sync" class="btn" style="background: #d17d39; color: white; font-weight: 700; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: transform 0.2s, background 0.2s;">
+                            <button id="btn-force-app-sync" class="btn" style="background: #b5601f; color: white; font-weight: 700; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: transform 0.2s, background 0.2s;">
                                 <span class="material-symbols-outlined" style="font-size: 20px;&display=block">sync</span>
                                 Tving synkronisering til mobilapper
                             </button>

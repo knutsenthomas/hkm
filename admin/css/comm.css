@@ -34,7 +34,8 @@ html[data-theme="dark"] .comm-header-tabs a.comm-tab[aria-current="page"] { colo
 #comm-tabs { display: none !important; }
 
 /* ---------- Ramme og bakgrunn ---------- */
-html.comm-page .sidebar-nav:not([data-hkm-normalized]) { visibility: hidden; }
+@keyframes commNavReveal { to { visibility: visible; } }
+html.comm-page .sidebar-nav:not([data-hkm-normalized]):not([data-dx-restored]) { visibility: hidden; animation: commNavReveal 0s 2.5s forwards; }
 html.comm-page :is(body, main, .crm-main, #newsletter-dashboard-layout, .newsletter-dashboard-wrapper) { background: var(--admin-bg, #f4f7fa) !important; }
 html[data-theme="dark"].comm-page :is(body, main, .crm-main, #newsletter-dashboard-layout, .newsletter-dashboard-wrapper) { background: #0f172a !important; }
 
