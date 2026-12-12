@@ -2217,3 +2217,4 @@ html:not(#_ok):not(#_ok2) body .dx-ov-skel-card span:first-child{height:28px;wid
 html:not(#_ok):not(#_ok2) body .dx-ov-skel-card span:nth-child(3){width:70%}
 html:not(#_ok):not(#_ok2) body .dx-ov-skel-tall span:nth-child(2){flex:1}
 html[data-theme="dark"]:not(#_ok):not(#_ok2) body .dx-ov-skel-card{background:#1a1f27;border-color:#2a313d}
+html:not(#_ok):not(#_ok2) body #overview-section:has(> .dx-ov-skel) > :not(.dx-ov-skel){display:none}
