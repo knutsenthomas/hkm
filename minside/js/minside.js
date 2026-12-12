@@ -2096,7 +2096,8 @@ class MinSideManager {
         
         if (el) {
             el.textContent = count > 9 ? '9+' : count;
-            el.style.setProperty('display', count > 0 ? 'inline-block' : 'none', 'important');
+            // Ikke !important her: i smal meny skjuler CSS tallet (prikken på bjella vises da)
+            if (count > 0) el.style.setProperty('display', 'inline-flex'); else el.style.setProperty('display', 'none', 'important');
         }
         
         if (headerDot) {
