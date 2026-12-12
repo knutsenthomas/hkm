@@ -1247,10 +1247,10 @@ class MinSideManager {
         document.getElementById('sidebar-overlay')?.addEventListener('click', () => this.toggleSidebar(false));
 
         document.getElementById('logout-btn')?.addEventListener('click', () => {
-            firebase.auth().signOut().then(() => window.location.href = '/');
+            (() => { try { Object.keys(localStorage).filter(k => k.startsWith('hkm_ms_ov_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} return firebase.auth().signOut(); })().then(() => window.location.href = '/');
         });
         document.getElementById('sidebar-logout-btn')?.addEventListener('click', () => {
-            firebase.auth().signOut().then(() => window.location.href = '/');
+            (() => { try { Object.keys(localStorage).filter(k => k.startsWith('hkm_ms_ov_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} return firebase.auth().signOut(); })().then(() => window.location.href = '/');
         });
 
         // Actions dropdown
