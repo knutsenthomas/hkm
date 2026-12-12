@@ -2194,3 +2194,13 @@ html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body:not(.sidebar-min
 }
 /* Smal meny: tallmerket er skjult, så prikken på bjella viser uleste i stedet */
 html:not(#_nb):not(#_nb2):not(#_nb3):not(#_nb4):not(#_nb5) body.sidebar-mini .sidebar #notif-badge-header.is-on { display: block !important; }
+
+/* ── Min side Oversikt: skeleton while data loads (2026-12-12) ── */
+html:not(#_sk):not(#_sk2) body.minside-body .pg-ms .dx-skel{color:transparent!important;background:linear-gradient(90deg,rgba(128,128,128,.12) 25%,rgba(128,128,128,.22) 50%,rgba(128,128,128,.12) 75%);background-size:200% 100%;animation:dxSkel 1.2s ease-in-out infinite;border-radius:6px;display:inline-block;min-width:56px;line-height:1.1}
+html:not(#_sk):not(#_sk2) body.minside-body .pg-ms .pg-ms-continue-title.dx-skel{min-width:180px}
+html:not(#_sk):not(#_sk2) body.minside-body .dx-skel-rows{display:flex;flex-direction:column;gap:10px;width:100%;grid-column:1/-1;padding:4px 0}
+html:not(#_sk):not(#_sk2) body.minside-body .dx-skel-rows span{display:block;height:44px;border-radius:8px;background:linear-gradient(90deg,rgba(128,128,128,.10) 25%,rgba(128,128,128,.2) 50%,rgba(128,128,128,.10) 75%);background-size:200% 100%;animation:dxSkel 1.2s ease-in-out infinite}
+html:not(#_sk):not(#_sk2) body.minside-body .dx-skel-rows span:nth-child(2){width:85%}
+html:not(#_sk):not(#_sk2) body.minside-body .dx-skel-rows span:nth-child(3){width:70%}
+@keyframes dxSkel{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){html:not(#_sk):not(#_sk2) body.minside-body .dx-skel,html:not(#_sk):not(#_sk2) body.minside-body .dx-skel-rows span{animation:none}}

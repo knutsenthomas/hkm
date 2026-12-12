@@ -2175,6 +2175,63 @@ class MinSideManager {
     // ══════════════════════════════════════════════════════════
     // VIEW: OVERSIKT (Dashboard forside)
     // ══════════════════════════════════════════════════════════
+    // Chart.js is only needed on Gaver, so it is fetched when that view opens.
+    _loadChartJs() {
+        if (typeof Chart !== 'undefined') return Promise.resolve();
+        if (!this._chartJsPromise) {
+            this._chartJsPromise = new Promise((resolve, reject) => {
+                const sc = document.createElement('script');
+                sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+                sc.async = true;
+                sc.onload = () => resolve();
+                sc.onerror = () => { this._chartJsPromise = null; reject(new Error('Chart.js')); };
+                document.head.appendChild(sc);
+            });
+        }
+        return this._chartJsPromise;
+    }
+
+    _ovCacheKey() {
+        const uid = this.currentUser?.uid;
+        return uid ? `hkm_ms_ov_v1:${uid}:${document.documentElement.lang || 'no'}` : null;
+    }
+
+    // Shows the last known overview values at once; fresh data replaces them.
+    _ovCacheRestore() {
+        const key = this._ovCacheKey();
+        if (!key) return;
+        let c = null;
+        try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+        if (!c || typeof c !== 'object') return;
+        const setText = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'string' && v) { el.textContent = v; el.classList.remove('dx-skel'); } };
+        setText('ov-notif-count', c.notif);
+        setText('ov-year-total', c.year);
+        setText('ov-courses-count', c.courses);
+        setText('ov-progress-text', c.pct);
+        setText('ov-progress-sub', c.plan);
+        const bar = document.getElementById('ov-progress-bar');
+        if (bar && /^\d{1,3}%$/.test(c.bar || '')) bar.style.width = c.bar;
+        const setHtml = (id, v) => { const el = document.getElementById(id); if (el && typeof v === 'string' && v) el.innerHTML = v; };
+        setHtml('ov-recent-notifs', c.recent);
+        setHtml('ov-events-feed-preview', c.events);
+    }
+
+    _ovCacheSave() {
+        const key = this._ovCacheKey();
+        if (!key || !document.getElementById('ov-notif-count')) return;
+        const txt = id => { const el = document.getElementById(id); return el && !el.classList.contains('dx-skel') ? el.textContent : ''; };
+        const html = id => { const el = document.getElementById(id); return el && !el.querySelector('.dx-skel-rows, .spinner') ? el.innerHTML : ''; };
+        let prev = {};
+        try { prev = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+        const next = {
+            notif: txt('ov-notif-count') || prev.notif, year: txt('ov-year-total') || prev.year,
+            courses: txt('ov-courses-count') || prev.courses, pct: txt('ov-progress-text') || prev.pct,
+            plan: txt('ov-progress-sub') || prev.plan, bar: document.getElementById('ov-progress-bar')?.style.width || prev.bar,
+            recent: html('ov-recent-notifs') || prev.recent, events: html('ov-events-feed-preview') || prev.events
+        };
+        try { localStorage.setItem(key, JSON.stringify(next)); } catch (e) {}
+    }
+
     async renderOverview(container) {
         const p = this.profileData;
         const user = this.currentUser;
@@ -2215,10 +2272,10 @@ class MinSideManager {
                 <span class="pg-ms-continue-icon material-symbols-outlined" aria-hidden="true">menu_book</span>
                 <span class="pg-ms-continue-body">
                     <span class="pg-ms-continue-label">${t('overview.myProgress')}</span>
-                    <span class="pg-ms-continue-title" id="ov-progress-sub">…</span>
+                    <span class="pg-ms-continue-title dx-skel" id="ov-progress-sub">…</span>
                     <span class="pg-ms-progress"><span class="pg-ms-progress-bar" id="ov-progress-bar" style="width: 0%;"></span></span>
                 </span>
-                <span class="pg-ms-continue-pct" id="ov-progress-text">—</span>
+                <span class="pg-ms-continue-pct dx-skel" id="ov-progress-text">—</span>
                 <span class="pg-ms-continue-cta">${t('overview.continue')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
             </button>
 
@@ -2226,17 +2283,17 @@ class MinSideManager {
             <div class="pg-ms-stats">
                 <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('notifications')">
                     <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">notifications</span>${t('overview.unreadNotifications')}</span>
-                    <span class="pg-ms-stat-value" id="ov-notif-count">—</span>
+                    <span class="pg-ms-stat-value dx-skel" id="ov-notif-count">—</span>
                     <span class="pg-ms-stat-sub">${t('overview.clickToViewAll')}</span>
                 </button>
                 <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('giving')">
                     <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">volunteer_activism</span>${t('overview.totalGiven')} ${year}</span>
-                    <span class="pg-ms-stat-value" id="ov-year-total">—</span>
+                    <span class="pg-ms-stat-value dx-skel" id="ov-year-total">—</span>
                     <span class="pg-ms-stat-sub" id="ov-year-sub">${t('overview.seeGivingHistory')}</span>
                 </button>
                 <button type="button" class="pg-ms-stat" onclick="window.minSideManager.loadView('courses')">
                     <span class="pg-ms-stat-label"><span class="material-symbols-outlined" aria-hidden="true">school</span>${t('overview.availableCourses')}</span>
-                    <span class="pg-ms-stat-value" id="ov-courses-count">—</span>
+                    <span class="pg-ms-stat-value dx-skel" id="ov-courses-count">—</span>
                     <span class="pg-ms-stat-sub">${t('overview.teachingFromHkm')}</span>
                 </button>
             </div>
@@ -2253,7 +2310,7 @@ class MinSideManager {
                             <a href="/arrangementer.html" class="pg-ms-link">${t('overview.seeAll')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
                         </div>
                         <div id="ov-events-feed-preview" class="pg-ms-feed">
-                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
+                            <div class="dx-skel-rows" aria-hidden="true"><span></span><span></span><span></span></div>
                         </div>
                     </section>
 
@@ -2267,7 +2324,7 @@ class MinSideManager {
                             <button type="button" class="pg-ms-link" onclick="window.minSideManager.loadView('prayer-wall')">${t('overview.goToPrayerWall')}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
                         </div>
                         <div id="ov-prayer-feed-preview" class="pg-ms-feed">
-                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
+                            <div class="dx-skel-rows" aria-hidden="true"><span></span><span></span><span></span></div>
                         </div>
                     </section>
                 </div>
@@ -2290,7 +2347,7 @@ class MinSideManager {
                             <button type="button" class="pg-ms-link" onclick="window.minSideManager.loadView('notifications')">${t('overview.seeAll')}</button>
                         </div>
                         <div id="ov-recent-notifs" class="pg-ms-notifs">
-                            <div class="loading-state ms-loading-min-80"><div class="spinner"></div></div>
+                            <div class="dx-skel-rows" aria-hidden="true"><span></span><span></span><span></span></div>
                         </div>
                     </section>
                 </aside>
@@ -2303,6 +2360,8 @@ class MinSideManager {
             btn?.addEventListener('click', () => this.loadView(btn.dataset.view));
         });
 
+        this._ovCacheRestore();
+
         // Stat: member since
         if (p.createdAt?.toDate) {
             document.getElementById('ov-member-since').textContent =
@@ -2313,157 +2372,6 @@ class MinSideManager {
 
         // Parallel fetches
         const uid = user?.uid;
-        try {
-            const promises = [
-                firebase.firestore().collection('user_notifications')
-                    .where('userId', '==', uid).where('read', '==', false).get(),
-                this._fetchCurrentUserDonations(),
-                firebase.firestore().collection('siteContent').doc('collection_courses').get(),
-                firebase.firestore().collection('user_notifications')
-                    .where('userId', '==', uid).orderBy('createdAt', 'desc').limit(4).get()
-            ];
-            if (this.prayerWallEnabled) {
-                promises.push(firebase.firestore().collection('prayers').get());
-            } else {
-                promises.push(Promise.resolve({ docs: [] }));
-            }
-            // Fetch reading plan progress (no orderBy/limit in query to avoid index requirement)
-            promises.push(
-                firebase.firestore()
-                    .collection('users')
-                    .doc(uid)
-                    .collection('reading_plans')
-                    .where('completed', '==', false)
-                    .get()
-            );
-
-            const [notifSnap, donations, coursesSnap, recentSnap, prayersSnap, plansSnap] = await Promise.all(promises);
-
-            // Prayers preview rendering
-            const ovPrayerCard = document.getElementById('ov-prayer-preview-card');
-            const ovPrayerFeed = document.getElementById('ov-prayer-feed-preview');
-            if (ovPrayerCard && ovPrayerFeed) {
-                if (this.prayerWallEnabled) {
-                    ovPrayerCard.style.display = 'block';
-                
-                const prayers = prayersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                prayers.sort((a, b) => {
-                    const aTime = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
-                    const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
-                    return bTime - aTime;
-                });
-                
-                const topPrayers = prayers.slice(0, 3);
-                if (topPrayers.length > 0) {
-                    ovPrayerFeed.innerHTML = topPrayers.map(p => {
-                        const name = p.isAnonymous ? t('prayer.anonymous') : (p.userName || t('prayer.member'));
-                        const count = p.prayedCount || (p.prayedUserIds || []).length || 0;
-                        const textSnippet = p.text.length > 80 ? p.text.substring(0, 80) + '...' : p.text;
-                        
-                        return `
-                            <div class="ov-prayer-item" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; min-height: 110px;">
-                                <div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                        <span style="font-size: 12px; font-weight: 700; color: #d17d39;">${name}</span>
-                                        <span style="font-size: 11px; color: #94a3b8;">${p.createdAt ? this.formatTimeAgo(p.createdAt) : ''}</span>
-                                    </div>
-                                    <p style="font-size: 13.5px; color: #334155; margin: 0 0 12px 0; line-height: 1.4; white-space: pre-wrap; font-family: inherit;">${textSnippet}</p>
-                                </div>
-                                <div style="display: flex !important; align-items: center !important; gap: 4px !important; font-size: 11px; font-weight: 700; color: #bd4f2a; border-top: 1px solid #f1f5f9; padding-top: 8px; margin-top: auto; width: 100%;"><span class="material-symbols-outlined" style="font-size: 14px; position: relative; top: 3.5px !important; display: inline-block; line-height: 1;">volunteer_activism</span><span style="display: inline-block; line-height: 1;">${t('overview.prayedCountText', { n: count })}</span></div>
-                            </div>
-                        `;
-                    }).join('');
-                } else {
-                    ovPrayerFeed.innerHTML = `
-                        <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: #64748b; font-size: 13px;">
-                            ${t('overview.noPrayersYet')}
-                        </div>
-                    `;
-                }
-                } else {
-                    ovPrayerCard.style.display = 'none';
-                }
-            }
-
-            // Notif count
-            const notifEl = document.getElementById('ov-notif-count');
-            if (notifEl) notifEl.textContent = notifSnap.size || '0';
-
-            // Year total giving
-            let yearTotal = 0;
-            donations.forEach(donation => {
-                if (this._getDonationDate(donation)?.getFullYear?.() === new Date().getFullYear()) {
-                    yearTotal += this._normalizeDonationAmountNok(donation);
-                }
-            });
-            const yearEl = document.getElementById('ov-year-total');
-            if (yearEl) yearEl.textContent = yearTotal > 0
-                ? `kr ${yearTotal.toLocaleString('no-NO', { minimumFractionDigits: 0 })}`
-                : t('overview.givingNone');
-
-            // Courses count
-            const coursesEl = document.getElementById('ov-courses-count');
-            const coursesData = (coursesSnap.exists ? coursesSnap.data()?.items : null) || [];
-            if (coursesEl) coursesEl.textContent = coursesData.length || '0';
-
-            // Progress render
-            let progressPct = 0;
-            let progressTitle = tx('Ingen aktiv plan', 'No active plan', 'Ningún plan activo');
-            if (plansSnap && !plansSnap.empty) {
-                // Sort active plans in memory by lastActiveAt desc
-                const activePlans = plansSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                activePlans.sort((a, b) => {
-                    const aTime = a.lastActiveAt?.toMillis ? a.lastActiveAt.toMillis() : (a.lastActiveAt?.seconds ? a.lastActiveAt.seconds * 1000 : 0);
-                    const bTime = b.lastActiveAt?.toMillis ? b.lastActiveAt.toMillis() : (b.lastActiveAt?.seconds ? b.lastActiveAt.seconds * 1000 : 0);
-                    return bTime - aTime;
-                });
-                const activeUserPlan = activePlans[0];
-                
-                const globalSnap = await firebase.firestore()
-                    .collection('reading_plans')
-                    .doc(activeUserPlan.planId)
-                    .get();
-                if (globalSnap.exists) {
-                    const activeGlobalPlan = globalSnap.data();
-                    const completedDays = activeUserPlan.completedDays || [];
-                    const totalDays = activeGlobalPlan.daysCount || (activeGlobalPlan.days ? Object.keys(activeGlobalPlan.days).length : 0) || 1;
-                    progressPct = Math.round((completedDays.length / totalDays) * 100);
-                    const planTitle = activeGlobalPlan.title || '';
-                    progressTitle = `${t('overview.continue')}: ${planTitle}`;
-                }
-            }
-            const progressTextEl = document.getElementById('ov-progress-text');
-            const progressBarEl = document.getElementById('ov-progress-bar');
-            const progressSubEl = document.getElementById('ov-progress-sub');
-            if (progressTextEl) progressTextEl.textContent = `${progressPct}%`;
-            if (progressBarEl) progressBarEl.style.width = `${progressPct}%`;
-            if (progressSubEl) progressSubEl.textContent = progressTitle;
-
-            // Recent notifications list
-            const recentEl = document.getElementById('ov-recent-notifs');
-            if (recentEl) {
-                if (recentSnap.empty) {
-                    recentEl.innerHTML = `<div class="ms-overview-notifs-empty">${t('overview.noNotificationsYet')}</div>`;
-                } else {
-                    recentEl.innerHTML = recentSnap.docs.map(doc => {
-                        const d = this._normalizeNotificationDoc(doc);
-                        const date = d.createdAt?.toDate ? d.createdAt.toDate() : new Date(0);
-                        return `<div class="ms-overview-notif-row">
-                            <div class="ms-overview-notif-dot ${d.read ? 'is-read' : ''}"></div>
-                            <div class="ms-overview-notif-main">
-                                <div class="ms-overview-notif-title">${d.title}</div>
-                                <div class="ms-overview-notif-body">${d.body || ''}</div>
-                            </div>
-                            <div class="ms-overview-notif-time">${this._timeAgo(date)}</div>
-                        </div>`;
-                    }).join('') + `<div class="ms-overview-notifs-footer">
-                        <button class="btn btn-ghost btn-sm ms-btn-full"
-                            onclick="window.minSideManager.loadView('notifications')">
-                            ${t('overview.showAllNotifications')}
-                        </button></div>`;
-                }
-            }
-
             // Fetch calendar events
             (async () => {
                 const ovEventsCard = document.getElementById('ov-events-preview-card');
@@ -2563,26 +2471,22 @@ class MinSideManager {
                 let enrollments = [];
                 const email = firebase.auth().currentUser?.email;
 
-                // 1. Fetch user enrollments
-                if (email || uid) {
+                // 1. Start every lookup at once (enrollments, integrations, events)
+                const settingsP = firebase.firestore().collection('content').doc('settings_integrations').get();
+                const fsEventsP = firebase.firestore().collection('content').doc('collection_events').get();
+                settingsP.catch(() => {}); fsEventsP.catch(() => {});
+                const enrollP = (async () => {
+                    if (!email && !uid) return;
                     try {
                         const targetEmails = Array.from(new Set([email, email?.toLowerCase()].filter(Boolean)));
-                        if (targetEmails.length > 0) {
-                            const enrollSnap = await firebase.firestore().collection('courseEnrollments')
-                                .where('email', 'in', targetEmails)
-                                .get();
-                            enrollSnap.forEach(d => enrollments.push(d.data()));
-                        }
-                        if (uid) {
-                            const enrollUserSnap = await firebase.firestore().collection('courseEnrollments')
-                                .where('userId', '==', uid)
-                                .get();
-                            enrollUserSnap.forEach(d => enrollments.push(d.data()));
-                        }
+                        const qs = [];
+                        if (targetEmails.length > 0) qs.push(firebase.firestore().collection('courseEnrollments').where('email', 'in', targetEmails).get());
+                        if (uid) qs.push(firebase.firestore().collection('courseEnrollments').where('userId', '==', uid).get());
+                        (await Promise.all(qs)).forEach(snap => snap.forEach(d => enrollments.push(d.data())));
                     } catch (e) {
                         console.error("Error fetching course enrollments for dashboard:", e);
                     }
-                }
+                })();
                 const isAdmin = window.minSideManager?.profileData?.role === 'admin' || window.minSideManager?.profileData?.role === 'superadmin';
 
                 const isUserEnrolledInCourse = (courseId) => {
@@ -2593,7 +2497,7 @@ class MinSideManager {
                 // 2. Fetch GCal events
                 let gcalEventsNormalized = [];
                 try {
-                    const settingsSnap = await firebase.firestore().collection('content').doc('settings_integrations').get();
+                    const settingsSnap = await settingsP;
                     if (settingsSnap.exists) {
                         const settings = settingsSnap.data();
                         const gcal = settings.googleCalendar || {};
@@ -2615,7 +2519,7 @@ class MinSideManager {
                 // 3. Fetch Firestore events
                 let firestoreEventsNormalized = [];
                 try {
-                    const fsEventsSnap = await firebase.firestore().collection('content').doc('collection_events').get();
+                    const fsEventsSnap = await fsEventsP;
                     if (fsEventsSnap.exists) {
                         const fsData = fsEventsSnap.data();
                         const fsItems = Array.isArray(fsData) ? fsData : (fsData?.items || []);
@@ -2668,6 +2572,7 @@ class MinSideManager {
                 
                 allEvents.push(...mergedGCal, ...uniqueFirestore);
 
+                await enrollP;
                 // 4. Filter events based on course enrollment
                 const filteredEvents = allEvents.filter(ev => {
                     const cat = String(ev.category || '').toLowerCase();
@@ -2752,9 +2657,167 @@ class MinSideManager {
                         </div>
                     `;
                 }
-            })();
+                this._ovCacheSave();
+            })().catch(e => console.warn('Overview events error:', e));
+        try {
+            const promises = [
+                firebase.firestore().collection('user_notifications')
+                    .where('userId', '==', uid).where('read', '==', false).get(),
+                this._fetchCurrentUserDonations(),
+                firebase.firestore().collection('siteContent').doc('collection_courses').get(),
+                firebase.firestore().collection('user_notifications')
+                    .where('userId', '==', uid).orderBy('createdAt', 'desc').limit(4).get()
+            ];
+            if (this.prayerWallEnabled) {
+                promises.push(firebase.firestore().collection('prayers').get());
+            } else {
+                promises.push(Promise.resolve({ docs: [] }));
+            }
+            // Fetch reading plan progress (no orderBy/limit in query to avoid index requirement)
+            promises.push(
+                firebase.firestore()
+                    .collection('users')
+                    .doc(uid)
+                    .collection('reading_plans')
+                    .where('completed', '==', false)
+                    .get()
+            );
+
+            promises[0].then(snap => { const el = document.getElementById('ov-notif-count'); if (el) { el.textContent = snap.size || '0'; el.classList.remove('dx-skel'); } }).catch(() => {});
+            promises[2].then(snap => { const el = document.getElementById('ov-courses-count'); if (el) { el.textContent = ((snap.exists ? snap.data()?.items : null) || []).length || '0'; el.classList.remove('dx-skel'); } }).catch(() => {});
+            const [notifSnap, donations, coursesSnap, recentSnap, prayersSnap, plansSnap] = await Promise.all(promises);
+
+            // Prayers preview rendering
+            const ovPrayerCard = document.getElementById('ov-prayer-preview-card');
+            const ovPrayerFeed = document.getElementById('ov-prayer-feed-preview');
+            if (ovPrayerCard && ovPrayerFeed) {
+                if (this.prayerWallEnabled) {
+                    ovPrayerCard.style.display = 'block';
+                
+                const prayers = prayersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                prayers.sort((a, b) => {
+                    const aTime = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt?.seconds ? a.createdAt.seconds * 1000 : 0);
+                    const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt?.seconds ? b.createdAt.seconds * 1000 : 0);
+                    return bTime - aTime;
+                });
+                
+                const topPrayers = prayers.slice(0, 3);
+                if (topPrayers.length > 0) {
+                    ovPrayerFeed.innerHTML = topPrayers.map(p => {
+                        const name = p.isAnonymous ? t('prayer.anonymous') : (p.userName || t('prayer.member'));
+                        const count = p.prayedCount || (p.prayedUserIds || []).length || 0;
+                        const textSnippet = p.text.length > 80 ? p.text.substring(0, 80) + '...' : p.text;
+                        
+                        return `
+                            <div class="ov-prayer-item" style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; background: #f8fafc; display: flex; flex-direction: column; justify-content: space-between; min-height: 110px;">
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                        <span style="font-size: 12px; font-weight: 700; color: #d17d39;">${name}</span>
+                                        <span style="font-size: 11px; color: #94a3b8;">${p.createdAt ? this.formatTimeAgo(p.createdAt) : ''}</span>
+                                    </div>
+                                    <p style="font-size: 13.5px; color: #334155; margin: 0 0 12px 0; line-height: 1.4; white-space: pre-wrap; font-family: inherit;">${textSnippet}</p>
+                                </div>
+                                <div style="display: flex !important; align-items: center !important; gap: 4px !important; font-size: 11px; font-weight: 700; color: #bd4f2a; border-top: 1px solid #f1f5f9; padding-top: 8px; margin-top: auto; width: 100%;"><span class="material-symbols-outlined" style="font-size: 14px; position: relative; top: 3.5px !important; display: inline-block; line-height: 1;">volunteer_activism</span><span style="display: inline-block; line-height: 1;">${t('overview.prayedCountText', { n: count })}</span></div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    ovPrayerFeed.innerHTML = `
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: #64748b; font-size: 13px;">
+                            ${t('overview.noPrayersYet')}
+                        </div>
+                    `;
+                }
+                } else {
+                    ovPrayerCard.style.display = 'none';
+                }
+            }
+
+            // Notif count
+            const notifEl = document.getElementById('ov-notif-count');
+            if (notifEl) notifEl.textContent = notifSnap.size || '0';
+
+            // Year total giving
+            let yearTotal = 0;
+            donations.forEach(donation => {
+                if (this._getDonationDate(donation)?.getFullYear?.() === new Date().getFullYear()) {
+                    yearTotal += this._normalizeDonationAmountNok(donation);
+                }
+            });
+            const yearEl = document.getElementById('ov-year-total');
+            if (yearEl) yearEl.textContent = yearTotal > 0
+                ? `kr ${yearTotal.toLocaleString('no-NO', { minimumFractionDigits: 0 })}`
+                : t('overview.givingNone');
+            yearEl?.classList.remove('dx-skel');
+
+            // Courses count
+            const coursesEl = document.getElementById('ov-courses-count');
+            const coursesData = (coursesSnap.exists ? coursesSnap.data()?.items : null) || [];
+            if (coursesEl) coursesEl.textContent = coursesData.length || '0';
+
+            // Progress render
+            let progressPct = 0;
+            let progressTitle = tx('Ingen aktiv plan', 'No active plan', 'Ningún plan activo');
+            if (plansSnap && !plansSnap.empty) {
+                // Sort active plans in memory by lastActiveAt desc
+                const activePlans = plansSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                activePlans.sort((a, b) => {
+                    const aTime = a.lastActiveAt?.toMillis ? a.lastActiveAt.toMillis() : (a.lastActiveAt?.seconds ? a.lastActiveAt.seconds * 1000 : 0);
+                    const bTime = b.lastActiveAt?.toMillis ? b.lastActiveAt.toMillis() : (b.lastActiveAt?.seconds ? b.lastActiveAt.seconds * 1000 : 0);
+                    return bTime - aTime;
+                });
+                const activeUserPlan = activePlans[0];
+                
+                const globalSnap = await firebase.firestore()
+                    .collection('reading_plans')
+                    .doc(activeUserPlan.planId)
+                    .get();
+                if (globalSnap.exists) {
+                    const activeGlobalPlan = globalSnap.data();
+                    const completedDays = activeUserPlan.completedDays || [];
+                    const totalDays = activeGlobalPlan.daysCount || (activeGlobalPlan.days ? Object.keys(activeGlobalPlan.days).length : 0) || 1;
+                    progressPct = Math.round((completedDays.length / totalDays) * 100);
+                    const planTitle = activeGlobalPlan.title || '';
+                    progressTitle = `${t('overview.continue')}: ${planTitle}`;
+                }
+            }
+            const progressTextEl = document.getElementById('ov-progress-text');
+            const progressBarEl = document.getElementById('ov-progress-bar');
+            const progressSubEl = document.getElementById('ov-progress-sub');
+            if (progressTextEl) progressTextEl.textContent = `${progressPct}%`;
+            if (progressBarEl) progressBarEl.style.width = `${progressPct}%`;
+            if (progressSubEl) progressSubEl.textContent = progressTitle;
+
+            // Recent notifications list
+            const recentEl = document.getElementById('ov-recent-notifs');
+            if (recentEl) {
+                if (recentSnap.empty) {
+                    recentEl.innerHTML = `<div class="ms-overview-notifs-empty">${t('overview.noNotificationsYet')}</div>`;
+                } else {
+                    recentEl.innerHTML = recentSnap.docs.map(doc => {
+                        const d = this._normalizeNotificationDoc(doc);
+                        const date = d.createdAt?.toDate ? d.createdAt.toDate() : new Date(0);
+                        return `<div class="ms-overview-notif-row">
+                            <div class="ms-overview-notif-dot ${d.read ? 'is-read' : ''}"></div>
+                            <div class="ms-overview-notif-main">
+                                <div class="ms-overview-notif-title">${d.title}</div>
+                                <div class="ms-overview-notif-body">${d.body || ''}</div>
+                            </div>
+                            <div class="ms-overview-notif-time">${this._timeAgo(date)}</div>
+                        </div>`;
+                    }).join('') + `<div class="ms-overview-notifs-footer">
+                        <button class="btn btn-ghost btn-sm ms-btn-full"
+                            onclick="window.minSideManager.loadView('notifications')">
+                            ${t('overview.showAllNotifications')}
+                        </button></div>`;
+                }
+            }
+
+            document.querySelectorAll('.pg-ms .dx-skel').forEach(el => el.classList.remove('dx-skel'));
+            this._ovCacheSave();
         } catch (e) {
             console.warn('Overview fetch error:', e);
+            document.querySelectorAll('.pg-ms .dx-skel').forEach(el => el.classList.remove('dx-skel'));
         }
     }
 
@@ -5005,7 +5068,10 @@ class MinSideManager {
         let selectedYear = 'all';
 
         const updateGivingCharts = () => {
-            if (typeof Chart === 'undefined') return;
+            if (typeof Chart === 'undefined') {
+                this._loadChartJs().then(() => { if (container.isConnected) updateGivingCharts(); }).catch(() => {});
+                return;
+            }
 
             // 1. Prepare Trends Chart Data
             let trendsLabels = [];
