@@ -673,9 +673,55 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
       return pending;
     },
 
-    async renderOverview() {
+    // Siste kjente tall for oversikten, lagret per bruker (fjernes ved utlogging).
+    _adminOvCacheKey() {
+      const uid = window.firebase?.auth?.().currentUser?.uid || (() => { try { return sessionStorage.getItem("hkm_admin_ok_uid"); } catch (_) { return null; } })();
+      return uid ? `hkm_admin_ov_v1:${uid}` : null;
+    },
+
+    _adminOvCacheRead() {
+      const key = this._adminOvCacheKey();
+      if (!key) return null;
+      try {
+        const c = JSON.parse(localStorage.getItem(key) || "null");
+        if (!c || typeof c !== "object" || Date.now() - Number(c.at || 0) > 7 * 86400000) return null;
+        return c;
+      } catch (_) { return null; }
+    },
+
+    _adminOvCacheWrite(data) {
+      const key = this._adminOvCacheKey();
+      if (!key) return;
+      try {
+        const json = JSON.stringify({ ...data, at: Date.now() });
+        if (json.length < 600000) localStorage.setItem(key, json);
+      } catch (_) { /* full or blocked storage */ }
+    },
+
+    _adminOvSkeleton(section) {
+      if (section.querySelector(".dx-ov-skel") || section.querySelector(".dx-stat-card, .dx-row")) return;
+      const card = '<div class="dx-ov-skel-card"><span></span><span></span><span></span></div>';
+      const wrap = document.createElement("div");
+      wrap.className = "dx-ov-skel";
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.innerHTML = `<div class="dx-ov-skel-stats">${card.repeat(4)}</div><div class="dx-ov-skel-main"><div class="dx-ov-skel-card dx-ov-skel-tall"><span></span><span></span></div><div class="dx-ov-skel-card dx-ov-skel-tall"><span></span><span></span><span></span></div></div>`;
+      section.appendChild(wrap);
+    },
+
+    async renderOverview(opts = {}) {
       const section = document.getElementById("overview-section");
       if (!section) return;
+      const fromCache = opts && opts.cached ? opts.cached : null;
+
+      // Vis forrige tall med en gang, og hent ferske tall i bakgrunnen.
+      if (!fromCache && !this._ovFreshShown) {
+        const cached = this._adminOvCacheRead();
+        if (cached) {
+          try { this.renderOverview({ cached }); } catch (_) { /* fresh render follows */ }
+        } else {
+          this._adminOvSkeleton(section);
+        }
+      }
 
       section.setAttribute("data-rendered", "true");
 
@@ -697,7 +743,24 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
         gifts7Total = 0;
       const giftDaily = new Array(30).fill(0);
 
+      if (fromCache) {
+        ({ blogCount = 0, teachingCount = 0, eventCount = 0, campaignCount = 0, userCount = 0, donationCount = 0, donationTotal = 0, draftCount = 0, gifts7Count = 0, gifts7Total = 0 } = fromCache);
+        indexStats = fromCache.indexStats || {};
+        youtubeStats = fromCache.youtubeStats || youtubeStats;
+        podcastCount = fromCache.podcastCount ?? podcastCount;
+        fullEvents = Array.isArray(fromCache.fullEvents) ? fromCache.fullEvents : [];
+        recentPosts = Array.isArray(fromCache.recentPosts) ? fromCache.recentPosts : [];
+        if (Array.isArray(fromCache.giftDaily)) fromCache.giftDaily.slice(0, 30).forEach((v, i) => { giftDaily[i] = Number(v) || 0; });
+        if (!this.gaData && fromCache.gaData) this.gaData = fromCache.gaData;
+        if (!this.recentCourseEnrollments && Array.isArray(fromCache.enrollments)) this.recentCourseEnrollments = fromCache.enrollments;
+      } else
       try {
+        // Start alle hentinger samtidig; de tre siste ventet før på hverandre.
+        const fsdb = firebaseService.db || (typeof firebase !== "undefined" ? firebase.firestore() : null);
+        const usersP = fsdb.collection("users").get();
+        const donationsP = fsdb.collection("donations").get();
+        const enrollP = fsdb.collection("courseEnrollments").orderBy("enrolledAt", "desc").limit(5).get();
+        [usersP, donationsP, enrollP].forEach((pr) => pr.catch(() => {}));
         const [
           blogData,
           teachingData,
@@ -778,7 +841,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
         // Count users securely directly from the 'users' collection
         try {
-          const usersSnap = await firebaseService.db.collection("users").get();
+          const usersSnap = await usersP;
           userCount = usersSnap.size;
         } catch (uErr) {
           console.warn(
@@ -798,9 +861,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
 
         // Fetch donations summary directly from the 'donations' collection (filtered for the last 30 days)
         try {
-          const donationsSnap = await firebaseService.db
-            .collection("donations")
-            .get();
+          const donationsSnap = await donationsP;
           const now = new Date();
           const thirtyDaysAgo = new Date(
             now.getTime() - 30 * 24 * 60 * 60 * 1000,
@@ -897,11 +958,7 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
             window.firebaseService?.db ||
             (typeof firebase !== "undefined" ? firebase.firestore() : null);
           if (db) {
-            const enrollSnap = await db
-              .collection("courseEnrollments")
-              .orderBy("enrolledAt", "desc")
-              .limit(5)
-              .get();
+            const enrollSnap = await enrollP;
             enrollSnap.forEach((doc) => {
               recentCourseEnrollments.push({ id: doc.id, ...doc.data() });
             });
@@ -914,6 +971,15 @@ export function createDashboard1Methods({ firebaseService, adminUtils, showError
         }
 
         this.recentCourseEnrollments = recentCourseEnrollments;
+        const toMs = (v) => { const ms = v?.toDate ? v.toDate().getTime() : v?.seconds ? v.seconds * 1000 : null; return ms ? new Date(ms).toISOString() : v ?? null; };
+        this._adminOvCacheWrite({
+          blogCount, teachingCount, eventCount, campaignCount, userCount, donationCount, donationTotal, draftCount, gifts7Count, gifts7Total,
+          indexStats, youtubeStats, podcastCount, recentPosts, giftDaily,
+          fullEvents: fullEvents.map((e) => ({ title: e?.title, location: e?.location, place: e?.place, date: toMs(e?.date), startDate: toMs(e?.startDate) })),
+          gaData: gaData || null,
+          enrollments: recentCourseEnrollments.map((e) => ({ name: e.name || e.userName || "", email: e.email || e.userEmail || "", courseTitle: e.courseTitle || e.courseName || "", status: e.status || "", enrolledAt: toMs(e.enrolledAt) })),
+        });
+        this._ovFreshShown = true;
       } catch (err) {
         console.warn(
           "[AdminManager] Failed to fetch overview data, using mock statistics:",

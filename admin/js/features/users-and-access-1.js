@@ -136,11 +136,15 @@ export function createUsersAndAccess1Methods({ firebaseService, adminUtils, show
               const backfillKey = "hkm_blog_translation_backfill_last_run";
               const lastRun = localStorage.getItem(backfillKey);
               if (lastRun !== todayKey) {
-                this.translateAllExistingBlogPosts({
-                  force: true,
-                  silent: true,
-                })
-                  .then(() => localStorage.setItem(backfillKey, todayKey))
+                // Bare innlegg som mangler eller har utdatert oversettelse, og først når siden er ferdig lastet.
+                // (Før ble alle innlegg oversatt på nytt hver dag, rett ved oppstart, og det sinket Oversikt.)
+                localStorage.setItem(backfillKey, todayKey);
+                const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
+                new Promise((resolve) => setTimeout(() => idle(resolve, { timeout: 10000 }), 15000))
+                  .then(() => this.translateAllExistingBlogPosts({
+                    force: false,
+                    silent: true,
+                  }))
                   .catch((err) =>
                     console.warn(
                       "[AdminManager] Forced blog translation backfill failed",
