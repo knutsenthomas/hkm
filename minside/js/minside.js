@@ -11071,18 +11071,22 @@ class MinSideManager {
             }
 
             minSideSearchDebounce = setTimeout(async () => {
+                let bibleRendered = false;
                 try {
                     const lang = document.documentElement.lang || 'no';
                     const res = await fetch(`/api/bible/dictionary?word=${encodeURIComponent(query)}&lang=${lang}`);
                     if (res.ok) {
                         const bibleData = await res.json();
                         if (latestMinSideQuery === query.toLowerCase()) {
+                            bibleRendered = true;
                             renderSearchResults(query, bibleData, false);
                         }
                     }
                 } catch (e) {
                     console.warn("[Search] Bible search on minside failed:", e);
                 } finally {
+                    // Uten svar fra bibeloppslaget: vis treffene uten «Søker …» i stedet for å vente for alltid
+                    if (latestMinSideQuery === query.toLowerCase() && !bibleRendered) renderSearchResults(query, null, false);
                     if (latestMinSideQuery === query.toLowerCase() && searchIcon) {
                         searchIcon.textContent = 'search';
                         searchIcon.classList.remove('animate-spin');
