@@ -24,6 +24,18 @@ const focusInteractionPlugin = {
     }
 };
 
+// Sentry feilovervåking: lasteren henter SDK-en først ved en feil (kun feil, ingen replay/sporing).
+const sentryLoaderPlugin = {
+    name: 'hkm-sentry-loader',
+    transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+            if (html.includes('sentry-cdn.com')) return html;
+            return [{ tag: 'script', attrs: { src: 'https://js-de.sentry-cdn.com/979758a0679408076a7dbbb384e79b83.min.js', crossorigin: 'anonymous' }, injectTo: 'head-prepend' }];
+        }
+    }
+};
+
 const sharedSiteShellPlugin = {
     name: 'hkm-shared-site-shell',
     transformIndexHtml: {
@@ -112,7 +124,7 @@ function getHtmlEntries(dir, entries = {}) {
 }
 
 export default defineConfig({
-    plugins: [focusInteractionPlugin, sharedSiteShellPlugin, react()],
+    plugins: [sentryLoaderPlugin, focusInteractionPlugin, sharedSiteShellPlugin, react()],
     resolve: {
         alias: {
             '@': resolve(__dirname, 'admin/js')
