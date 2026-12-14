@@ -14,8 +14,8 @@
 
   // YouTube-videoer som er kjent fra før. Nye finnes automatisk via /api/youtube.
   var VIDEOS = {
-    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 6: '8HyBTUtWjJI', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc', 9: 'c2rrzdNNNKA', 10: 'c8HPRe-3kPU' },
-    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE', 8: 'BJQRhe25g6k', 9: 'qbLYA6WEg7U', 10: 'mRNF7mqBvo0' }
+    no: { 1: 'FlPEL2vfTIU', 2: 'fnQPaTn_yEY', 3: 'kYuoyBjtcdw', 4: 'dOW01-TsOXo', 5: 'mmDoDdoBV9k', 6: '8HyBTUtWjJI', 7: 'Gqtxsr9sfEk', 8: 'B0oGmxrHYmc', 9: 'c2rrzdNNNKA', 10: 'c8HPRe-3kPU', 11: 'v9ddfvIxwOU', 12: 'xtSH-qF1Dng', 13: '1DTntRWvcAQ', 14: 'JbLzpxXgClU' },
+    en: { 1: 'cCD0ClNFyz0', 2: 'VIWBQd1kjMI', 3: 'bTr_8hJ1JwA', 4: 'YWQSclHF_AI', 6: 'mLYYMKwcfyc', 7: 'i39TbLejNrE', 8: 'BJQRhe25g6k', 9: 'qbLYA6WEg7U', 10: 'mRNF7mqBvo0', 11: 'NsnGyKv9DUw', 12: '5RszwICCiUI', 13: 'hCIf0MPL78Q' }
   };
 
   var DAYS = {
@@ -202,7 +202,7 @@
       items.slice().reverse().forEach(function (it) {
         var id = it.id && it.id.videoId; var title = (it.snippet && it.snippet.title || '').replace(/&amp;/g, '&');
         if (!id) return;
-        var m = title.match(/(?:Advent|Christmas)\s*Calendar\s*[:–-]?\s*Luke\s+(\d{1,2})\b/i);
+        var m = title.match(/(?:Advent|Chri\w{0,2}mas)\s*Calendar\s*[:–-]?\s*Luke\s+(\d{1,2})\b/i);
         if (m) { if (!media.en[+m[1]]) media.en[+m[1]] = id; return; }
         if (/^\d+\.\s/.test(title)) return; // nummererte kopier til podkasten hoppes over
         m = title.match(/Julekalender\s*[:–-]?\s*Lukas\s+(\d{1,2})\b/i) || title.match(/^Lukas\s*evangeliet\s+kap(?:ittel)?\.?\s*(\d{1,2})\b/i);
