@@ -78,14 +78,13 @@ html .header #global-search-opener .hks-trigger-icon {
     color: inherit;
 }
 
-.hks-trigger-label,
-.hks-trigger-kbd {
+.hks-trigger-label {
     display: none;
 }
 
 @media (min-width: 992px) {
     html .header #global-search-opener.hks-trigger {
-        padding: 0 8px 0 12px !important;
+        padding: 0 14px 0 12px !important;
     }
 
     .hks-trigger-label {
@@ -94,20 +93,6 @@ html .header #global-search-opener .hks-trigger-icon {
         font-weight: 600;
         letter-spacing: 0;
         color: inherit;
-    }
-
-    .hks-trigger-kbd {
-        display: inline-flex;
-        align-items: center;
-        height: 22px;
-        padding: 0 7px;
-        margin-left: 6px;
-        border-radius: 6px;
-        border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-        font: 600 11px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-        letter-spacing: 0.02em;
-        color: inherit;
-        opacity: 0.8;
     }
 }
 
