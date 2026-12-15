@@ -337,12 +337,78 @@ function hksHighlight(text, query) {
     }
 }
 
+const HKS_VERSE_LIMIT = 60;
+
+function hksNormalize(text) {
+    return String(text || '').normalize('NFC').toLocaleLowerCase('nb-NO').replace(/\s+/g, ' ').trim();
+}
+
+function hksStripTags(text) {
+    let out = '';
+    let inTag = false;
+    for (const ch of String(text || '')) {
+        if (ch === '<') inTag = true;
+        else if (ch === '>') inTag = false;
+        else if (!inTag) out += ch;
+    }
+    return out.replace(/\s+/g, ' ').trim();
+}
+
+function hksLoadNorwegianBible() {
+    if (!window._hksBibleNbPromise) {
+        window._hksBibleNbPromise = fetch('/data/openbible-nb-search.json')
+            .then((res) => (res.ok ? res.json() : { verses: [] }))
+            .then((json) => (Array.isArray(json.verses) ? json.verses : []))
+            .catch((err) => {
+                window._hksBibleNbPromise = null;
+                throw err;
+            });
+    }
+    return window._hksBibleNbPromise;
+}
+
+async function hksSearchBibleVerses(query, lang) {
+    const term = hksNormalize(query);
+    if (term.length < 3) return [];
+    window._hksVerseCache = window._hksVerseCache || {};
+    const cacheKey = `${lang}:${term}`;
+    if (window._hksVerseCache[cacheKey]) return window._hksVerseCache[cacheKey];
+
+    let out = [];
+    if (lang === 'no') {
+        const verses = await hksLoadNorwegianBible();
+        const words = term.split(' ').filter((w) => w.length > 1);
+        for (const [book, chapter, verse, text] of verses) {
+            const t = hksNormalize(text);
+            if (t.includes(term) || (words.length > 1 && words.every((w) => t.includes(w)))) {
+                out.push({ book, chapter, verse, text });
+                if (out.length >= HKS_VERSE_LIMIT) break;
+            }
+        }
+    } else {
+        const translation = lang === 'es' ? 'RV1960' : 'KJV';
+        const params = new URLSearchParams({ query: query.trim(), translation });
+        const res = await fetch(`/api/bible/search?${params}`);
+        if (!res.ok) return [];
+        const json = await res.json().catch(() => ({}));
+        const list = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
+        out = list.slice(0, HKS_VERSE_LIMIT).map((v) => ({
+            book: Number(v.book),
+            chapter: v.chapter,
+            verse: v.verse,
+            text: hksStripTags(v.text)
+        })).filter((v) => v.book >= 1 && v.book <= 66 && v.text);
+    }
+    window._hksVerseCache[cacheKey] = out;
+    return out;
+}
+
 function hksIconForType(type) {
     const t = String(type || '').toLowerCase();
     if (t.includes('ordbok') || t.includes('dictionary') || t.includes('diccionario')) return 'local_library';
     if (t.includes('person') || t.includes('character') || t.includes('personaje')) return 'person';
     if (t.includes('leseplan') || t.includes('reading') || t.includes('lectura')) return 'calendar_month';
-    if (t.includes('bib')) return 'menu_book';
+    if (t.includes('bib') || t.includes('versículo')) return 'menu_book';
     if (t.includes('podcast')) return 'podcasts';
     if (t.includes('youtube')) return 'smart_display';
     if (t.includes('kalender') || t.includes('calendar') || t.includes('calendario') || t.includes('arrangement') || t.includes('event')) return 'event';
@@ -1139,7 +1205,14 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
         const total = results.length;
         let html = `<div class="hks-count">${lang === 'en' ? `${total} ${total === 1 ? 'result' : 'results'}` : (lang === 'es' ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : `${total} treff`)}</div>`;
         const PER_GROUP = 5;
-        for (const [type, items] of Object.entries(groups)) {
+        const bibleFirst = (type) => {
+            const t = type.toLowerCase();
+            if (t === 'bibel' || t === 'bible' || t === 'biblia') return 0;
+            if (t === 'bibelvers' || t === 'bible verses' || t === 'versículos') return 1;
+            return 2;
+        };
+        const orderedGroups = Object.entries(groups).sort((a, b) => bibleFirst(a[0]) - bibleFirst(b[0]));
+        for (const [type, items] of orderedGroups) {
             const icon = hksIconForType(type);
             html += `
                 <div class="hks-group">
@@ -1531,6 +1604,29 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
         restoreIcon();
 
         // 8) Lazy-load the remaining asynchronous network-based searches
+
+        // 7.5) Bible verses containing the search words (e.g. «bønn» → every verse about prayer)
+        if (q.length >= 3 && !isBibleReference(q)) {
+            hksSearchBibleVerses(q, lang).then((verses) => {
+                const activeQuery = (document.getElementById('site-search-input-v2')?.value || '').trim().toLowerCase();
+                if (activeQuery !== qLower || !verses.length) return;
+                const verseType = lang === 'en' ? 'Bible verses' : (lang === 'es' ? 'Versículos' : 'Bibelvers');
+                verses.forEach((v) => {
+                    const bookName = books[v.book - 1] || '';
+                    if (!bookName) return;
+                    const ref = `${bookName} ${v.chapter}:${v.verse}`;
+                    results.push({
+                        type: verseType,
+                        title: ref,
+                        meta: '',
+                        url: getLocalizedUrl(`bibel.html?ref=${encodeURIComponent(ref)}`),
+                        snippet: v.text
+                    });
+                });
+                updateUI();
+            }).catch((err) => console.warn('[Search] Bible verse search failed:', err));
+        }
+
         
         // Dictionary fetch
         if (q.length >= 2) {
