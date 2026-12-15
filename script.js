@@ -274,12 +274,6 @@ window.addEventListener('scroll', () => {
 // Header search button & language selector (Safari & touch support)
 // ===================================
 onDOMReady(() => {
-    const opener = document.getElementById('global-search-opener');
-    const kbd = opener?.querySelector('.hks-trigger-kbd');
-    if (kbd && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '')) {
-        kbd.textContent = 'Ctrl K';
-    }
-
     const langSwitcher = document.querySelector('.header-actions .lang-switcher');
     const langBtn = langSwitcher?.querySelector('.lang-btn');
     if (langBtn && langSwitcher) {

@@ -512,7 +512,6 @@ export function renderSiteHeader(language = getLanguage()) {
                             aria-label="${copy.searchLabel}" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
                             <span class="material-symbols-outlined hks-trigger-icon" aria-hidden="true">search</span>
                             <span class="hks-trigger-label">${copy.searchShort}</span>
-                            <kbd class="hks-trigger-kbd" aria-hidden="true">⌘K</kbd>
                         </button>
                     </div>
 
