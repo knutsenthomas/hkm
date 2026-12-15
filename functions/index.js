@@ -10380,6 +10380,31 @@ exports.fetchGivingSettlementReport = onCall({
   return fetchGivingReport(data);
 });
 
+// GET against the Vipps Report API. The error names the status and Vipps' own reason,
+// so a failed night says why in the log.
+async function createVippsReportRequest() {
+  const config = getVippsConfig();
+  if (!config.isValid) throw new Error(`Vipps-oppsettet mangler ${config.missing.join(', ')}`);
+  config.baseUrls = ['https://api.vipps.no'];
+  const { accessToken, baseUrl } = await getVippsAccessToken(config);
+  return async (path) => {
+    const response = await fetch(`${baseUrl}${path}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Ocp-Apim-Subscription-Key': config.subscriptionKey,
+        'Merchant-Serial-Number': config.merchantSerialNumber,
+      },
+      signal: AbortSignal.timeout(20000),
+    });
+    const body = await parseJsonResponse(response);
+    if (!response.ok) {
+      const detail = String(resolveVippsErrorDetail(body, '')).slice(0, 300);
+      throw new Error(`Vipps avviste rapportoppslaget (${response.status}${detail ? `: ${detail}` : ''}) for ${path.split('?')[0]}`);
+    }
+    return body;
+  };
+}
+
 async function fetchGivingReport(data) {
   const reference = String(data?.reference || '');
   if (data?.provider === 'stripe' && /^po_[a-zA-Z0-9]+$/.test(reference)) {
@@ -10425,41 +10450,32 @@ async function fetchGivingReport(data) {
     return { date, endDate, timezone: 'UTC', transactions };
   }
   if (data?.provider === 'vipps' && /^[a-zA-Z0-9_-]{1,100}$/.test(reference) && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const config = getVippsConfig();
-    config.baseUrls = ['https://api.vipps.no'];
-    const { accessToken, baseUrl } = await getVippsAccessToken(config);
-    const reports = await Promise.all(['funds', 'fees'].map(async (topic) => {
-      const response = await fetch(`${baseUrl}/report/v2/ledgers/${reference}/${topic}/dates/${date}`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'Ocp-Apim-Subscription-Key': config.subscriptionKey,
-          'Merchant-Serial-Number': config.merchantSerialNumber,
-        },
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok) throw new HttpsError('failed-precondition', `Vipps avviste rapportoppslaget (${response.status}).`);
-      return response.json();
-    }));
-    return { reference, date, funds: reports[0], fees: reports[1] };
+    const request = await createVippsReportRequest();
+    try {
+      return await require('./giving-report-sync.cjs').fetchVippsLedgerDay(request, reference, date);
+    } catch (error) {
+      throw new HttpsError('failed-precondition', error.message);
+    }
   }
   throw new HttpsError('invalid-argument', 'Oppgi Stripe-oppgjørs-ID eller Vipps-ledger-ID og dato.');
 }
 
+// Each provider runs on its own: a Vipps failure does not stop Stripe or PayPal from being
+// stored, and the error names the provider and the reason.
 exports.syncGivingSettlementReports = onSchedule({
   schedule: 'every day 07:00', timeZone: 'Europe/Oslo', region: 'us-central1',
   timeoutSeconds: 540, maxInstances: 1, concurrency: 1, secrets: givingReportSecrets,
 }, async (event) => {
+  const reports = require('./giving-report-sync.cjs');
   const now = new Date(event.scheduleTime || Date.now());
-  const days = Array.from({ length: 3 }, (_, index) =>
-    new Date(now.getTime() - (index + 1) * 86400000).toISOString().slice(0, 10));
+  const days = reports.previousDays(now, 3);
   const store = async (provider, key, report) => {
-    const id = require('node:crypto').createHash('sha256').update(JSON.stringify([provider, key])).digest('hex');
-    await db.collection('giving_source_reports').doc(id).set({
+    await db.collection('giving_source_reports').doc(reports.reportDocId(provider, key)).set({
       provider, key, report, fetchedAt: Timestamp.now(),
     });
   };
-  const tasks = [
-    async () => {
+  const tasks = {
+    stripe: async () => {
       const stripe = require('stripe')(stripeSecretKeyParam.value(), { apiVersion: '2023-10-16' });
       const payouts = stripe.payouts.list({ arrival_date: { gte: Date.parse(days.at(-1)) / 1000 }, limit: 100 });
       for await (const payout of payouts) {
@@ -10467,22 +10483,34 @@ exports.syncGivingSettlementReports = onSchedule({
         await store('stripe', payout.id, await fetchGivingReport({ provider: 'stripe', reference: payout.id }));
       }
     },
-    async () => {
+    paypal: async () => {
       for (const date of days) {
         await store('paypal', date, await fetchGivingReport({ provider: 'paypal', date }));
       }
     },
-    async () => {
-      const ledgers = new Set((process.env.VIPPS_REPORT_LEDGER_IDS || '').split(',').map((id) => id.trim()).filter(Boolean));
-      if (!ledgers.size) throw new Error('VIPPS_REPORT_LEDGER_IDS is missing');
-      for (const reference of ledgers) {
-        for (const date of days) {
-          await store('vipps', `${reference}:${date}`, await fetchGivingReport({ provider: 'vipps', reference, date }));
-        }
+    // Vipps fills in every missing date from the last 31 days, so a failed night heals itself.
+    // Ledger IDs come from VIPPS_REPORT_LEDGER_IDS when set, otherwise from Vipps.
+    vipps: async () => reports.syncVippsReports({
+      db, Timestamp, now,
+      request: await createVippsReportRequest(),
+      ledgerIds: (process.env.VIPPS_REPORT_LEDGER_IDS || '').split(','),
+    }),
+  };
+  const names = Object.keys(tasks);
+  const results = await Promise.allSettled(names.map((name) => tasks[name]()));
+  const failed = [];
+  results.forEach((result, index) => {
+    const name = names[index];
+    if (result.status === 'fulfilled') {
+      if (name === 'vipps') {
+        const { ledgers, stored, open, skipped } = result.value;
+        console.info('Giving report sync vipps ok', { ledgers: ledgers.length, stored, open, skipped });
       }
-    },
-  ];
-  const results = await Promise.allSettled(tasks.map((task) => task()));
-  const failed = ['stripe', 'paypal', 'vipps'].filter((_, index) => results[index].status === 'rejected');
-  if (failed.length) throw new Error(`Giving report sync failed for: ${failed.join(', ')}`);
+      return;
+    }
+    const reason = String(result.reason?.message || result.reason);
+    console.error(`Giving report sync ${name} failed: ${reason}`);
+    failed.push(`${name} (${reason})`);
+  });
+  if (failed.length) throw new Error(`Giving report sync failed for: ${failed.join('; ')}`);
 });
