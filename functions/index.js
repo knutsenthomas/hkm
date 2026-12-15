@@ -6709,6 +6709,67 @@ exports.onContactFormSubmit = onDocumentCreated({
 });
 
 /**
+ * Push til admin-telefoner (HKM-appen) når en besøkende skriver i nettsidechatten.
+ * Tokens ligger i users/{uid}.adminChatPushTokens og lagres av appen for admin-brukere.
+ * Meldingsteksten tas ikke med i varselet.
+ */
+async function sendAdminChatPush({chatId, visitorName}) {
+  // Admin = rolle admin/superadmin, pluss e-postene i ADMIN_EMAIL / CHAT_ALERT_EMAIL (kommaseparert).
+  const envEmails = [process.env.ADMIN_EMAIL, process.env.CHAT_ALERT_EMAIL]
+      .filter(Boolean).join(",").split(",")
+      .map((e) => e.trim().toLowerCase()).filter(Boolean).slice(0, 10);
+  const [byRole, byEmail] = await Promise.all([
+    db.collection("users").where("role", "in", ["admin", "superadmin"]).get(),
+    envEmails.length ?
+      db.collection("users").where("email", "in", envEmails).get() :
+      Promise.resolve({docs: []}),
+  ]);
+  const tokenOwners = new Map();
+  [...byRole.docs, ...byEmail.docs].forEach((doc) => {
+    const tokens = (doc.data() || {}).adminChatPushTokens;
+    if (!Array.isArray(tokens)) return;
+    tokens.forEach((t) => {
+      if (typeof t === "string" && t.length > 20) tokenOwners.set(t, doc.id);
+    });
+  });
+  const tokens = Array.from(tokenOwners.keys());
+  if (!tokens.length) {
+    console.log("[ChatPush] Ingen admin-tokens registrert.");
+    return;
+  }
+  const name = (visitorName || "").split(/\s+/)[0];
+  const title = "Ny melding i nettsidechatten";
+  const body = name ? `${name} har skrevet en melding.` : "En besøkende har skrevet en melding.";
+  const url = `/?tab=nettsidechat&chat=${encodeURIComponent(chatId)}`;
+  const response = await admin.messaging().sendEachForMulticast({
+    tokens,
+    notification: {title, body},
+    data: {type: "website_chat", chatId: String(chatId), url},
+    android: {
+      priority: "high",
+      notification: {channelId: "hkm-chat", tag: `chat_${chatId}`, sound: "default"},
+    },
+    apns: {payload: {aps: {sound: "default", "thread-id": `chat_${chatId}`}}},
+  });
+  const invalid = new Map();
+  response.responses.forEach((r, i) => {
+    const code = r.error && r.error.code;
+    if (code === "messaging/registration-token-not-registered" ||
+        code === "messaging/invalid-registration-token") {
+      const uid = tokenOwners.get(tokens[i]);
+      if (!invalid.has(uid)) invalid.set(uid, []);
+      invalid.get(uid).push(tokens[i]);
+    }
+  });
+  for (const [uid, bad] of invalid) {
+    await db.collection("users").doc(uid).update({
+      adminChatPushTokens: admin.firestore.FieldValue.arrayRemove(...bad),
+    }).catch(() => {});
+  }
+  console.log(`[ChatPush] Sendt ${response.successCount}/${tokens.length}, fjernet ${invalid.size ? [...invalid.values()].flat().length : 0} ugyldige.`);
+}
+
+/**
  * Sender nye besøksmeldinger til en Google Chat-kanal via incoming webhook.
  */
 exports.onVisitorChatMessageCreated = onDocumentCreated({
@@ -6869,6 +6930,13 @@ exports.onVisitorChatMessageCreated = onDocumentCreated({
     }
   } else if (shouldSendGoogleChat) {
     console.warn("GOOGLE_CHAT_WEBHOOK_URL mangler i secrets eller env.");
+  }
+
+  // 1b) Push til admin i HKM-appen (uansett modus). Uten meldingsteksten, av personvernhensyn.
+  try {
+    await sendAdminChatPush({chatId, visitorName: chatData.visitorName ? visitorName : ""});
+  } catch (error) {
+    console.error("[ChatPush] Kunne ikke sende push til admin:", error);
   }
 
   // 2) Send intern e-postvarsling (kun i e-postmodus eller legacy default)
