@@ -110,18 +110,7 @@ class MessagesManager {
             bulkDeleteBtn.onclick = () => this.deleteSelectedThreads();
         }
 
-        const bell = document.getElementById('messages-bell');
-        if (bell) {
-            bell.onclick = () => {
-                const unreadFolder = document.querySelector('.folder-item[data-filter="unread"]');
-                if (unreadFolder) unreadFolder.click();
-                
-                const hasUnreadEmail = (this.messages || []).some(m => m.status !== 'lest');
-                if (!hasUnreadEmail) {
-                    this.markAllAsRead();
-                }
-            };
-        }
+        // The bell (#messages-bell) is handled by /admin/js/dx-topdrops.js: a list of exactly the unread items.
 
         // Folders
         const folders = document.querySelectorAll('.folder-item');
@@ -324,22 +313,20 @@ class MessagesManager {
                 console.error('Could not listen for unread messages:', error);
             });
 
-        const notificationUnsub = window.firebaseService.db
-            .collection('user_notifications')
-            .where('userId', '==', uid)
-            .where('read', '==', false)
-            .onSnapshot((snapshot) => {
-                this.unreadUserNotifications = snapshot.size;
-                this.updateAdminBell();
-            }, (error) => {
-                console.error('Could not listen for admin notifications:', error);
-            });
+        // Members' own Min side notifications (user_notifications) are not admin inbox items,
+        // so they are not counted here (they made the bell show numbers the inbox never listed).
+        this.adminBellUnsubs = [messageUnsub];
+    }
 
-        this.adminBellUnsubs = [messageUnsub, notificationUnsub];
+    _emailUnread(m) {
+        // Same rule as the bell: only status 'ny' is unread. 'lest' and 'besvart' (replied) are read.
+        return !!m && m.status === 'ny';
     }
 
     updateAdminBell() {
-        const count = this.unreadInboxMessages + this.unreadUserNotifications;
+        // dx-topdrops.js owns the bell and Innboks badge (count = the list it shows).
+        if (window.hkmInboxBellOwned) return;
+        const count = this.unreadInboxMessages;
         const bell = document.getElementById('messages-bell');
         const icon = document.getElementById('notification-icon');
         const dot = document.getElementById('notification-dot');
@@ -396,7 +383,7 @@ class MessagesManager {
 
         let filtered = threads;
         if (this.activeFilter === 'unread') {
-            filtered = threads.filter(t => t.status !== 'lest' && t.type === 'email'); // Simple unread for email
+            filtered = threads.filter(t => t.type === 'email' && this._emailUnread(t)); // Simple unread for email
             // For chat, we could check if last message is from visitor
             const unreadChats = threads.filter(t => t.type === 'chat' && this._chatUnread(t));
             filtered = [...filtered, ...unreadChats];
@@ -479,7 +466,7 @@ class MessagesManager {
             preview = t.body || t.title || '';
         }
 
-        const isUnread = isEmail ? t.status !== 'lest' : (isChat && this._chatUnread(t));
+        const isUnread = isEmail ? this._emailUnread(t) : (isChat && this._chatUnread(t));
         const isActive = this.activeThreadId === t.id;
         const isSelected = this.selectedThreads.has(t.id);
 
@@ -664,7 +651,7 @@ class MessagesManager {
         document.querySelector('.dx-row-menu')?.remove();
         const t = this.unifiedThreads.find(x => x.id === id) || {};
         const items = [['open', 'Åpne', 'open_in_new']];
-        if (type === 'email' && t.status !== 'lest') items.push(['read', 'Merk som lest', 'done']);
+        if (type === 'email' && this._emailUnread(t)) items.push(['read', 'Merk som lest', 'done']);
         items.push(['del', 'Slett', 'delete']);
         const m = document.createElement('div');
         m.className = 'dx-row-menu';
@@ -795,7 +782,7 @@ class MessagesManager {
         // If it was unread email, mark as read
         if (type === 'email') {
             const msg = this.messages.find(m => m.id === id) || this.unifiedThreads.find(m => m.id === id);
-            if (msg && msg.status !== 'lest') {
+            if (this._emailUnread(msg)) {
                 this.markAsRead(id);
             }
         }
@@ -1657,7 +1644,7 @@ class MessagesManager {
     getCurrentFilteredThreads() {
         let threads = this.unifiedThreads;
         if (this.activeFilter === 'unread') {
-            threads = threads.filter(t => (t.type === 'email' && t.status !== 'lest') || (t.type === 'chat' && this._chatUnread(t)));
+            threads = threads.filter(t => (t.type === 'email' && this._emailUnread(t)) || (t.type === 'chat' && this._chatUnread(t)));
         } else if (this.activeFilter && this.activeFilter !== 'all') {
             threads = threads.filter(t => t.type === this.activeFilter);
         }
@@ -1897,18 +1884,10 @@ class MessagesManager {
             this.messages.forEach(m => m.status = 'lest');
             this.unifiedThreads.forEach(t => { if (t.type === 'email') t.status = 'lest'; });
 
-            // 2. Mark ALL unread user_notifications in Firestore as read
-            const notifSnap = await db.collection('user_notifications').where('read', '==', false).get();
-            if (!notifSnap.empty) {
-                const batch = db.batch();
-                notifSnap.forEach(doc => {
-                    batch.update(doc.ref, { read: true });
-                });
-                await batch.commit();
-            }
+            // Members' own Min side notifications (user_notifications) are left alone: they are not
+            // admin inbox items, and this used to mark every member's notifications as read.
 
             this.unreadInboxMessages = 0;
-            this.unreadUserNotifications = 0;
             this.updateAdminBell();
             this.updateBadges();
             this.renderThreadList();
@@ -1919,7 +1898,7 @@ class MessagesManager {
     }
 
     updateBadges() {
-        const unreadEmails = this.messages.filter(m => m.status !== 'lest').length;
+        const unreadEmails = this.messages.filter(m => this._emailUnread(m)).length;
         const unreadChats = this.visitorChats.filter(c => this._chatUnread(c)).length;
         const totalUnread = unreadEmails + unreadChats;
 
