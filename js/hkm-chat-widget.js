@@ -45,6 +45,7 @@ const T = {
     onlineNow: 'Vi er her nå',
     replySoon: 'Vi svarer så fort vi kan',
     usuallyReplies: 'Vi svarer vanligvis innen noen timer',
+    repliesShort: 'Svarer innen noen timer',
     nobodyOnline: 'Ingen av oss er pålogget akkurat nå. Skriv gjerne, så svarer vi vanligvis innen noen timer.',
     isOnline: (names) => `${names} er pålogget`,
     and: 'og',
@@ -134,6 +135,7 @@ const T = {
     onlineNow: 'We are here now',
     replySoon: 'We reply as soon as we can',
     usuallyReplies: 'We usually reply within a few hours',
+    repliesShort: 'Replies within a few hours',
     nobodyOnline: 'None of us are online right now. Feel free to write, we usually reply within a few hours.',
     isOnline: (names) => `${names} ${names.includes(' and ') ? 'are' : 'is'} online`,
     and: 'and',
@@ -223,6 +225,7 @@ const T = {
     onlineNow: 'Estamos aquí ahora',
     replySoon: 'Respondemos lo antes posible',
     usuallyReplies: 'Solemos responder en unas horas',
+    repliesShort: 'Responde en unas horas',
     nobodyOnline: 'Ahora no hay nadie conectado. Escríbenos y solemos responder en unas horas.',
     isOnline: (names) => `${names} ${names.includes(' y ') ? 'están' : 'está'} en línea`,
     and: 'y',
@@ -947,6 +950,45 @@ html.dark #hkm-chat-widget-root .hc-meta .hc-read,body.dark #hkm-chat-widget-roo
 #hkm-chat-widget-root .hc-emoji button{width:34px;height:34px;border-radius:8px;font-size:20px;line-height:34px;text-align:center}
 #hkm-chat-widget-root .hc-emoji button:hover{background:var(--hc-surface-2)}
 
+/* 2026: moderne samtalevindu */
+#hkm-chat-widget-root .hc-conv-head{gap:6px;padding:10px 8px;background:color-mix(in srgb,var(--hc-surface) 86%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--hc-border) 70%,transparent);position:relative;z-index:3}
+#hkm-chat-widget-root .hc-conv-head .hc-avatars{margin:0 4px 0 2px}
+#hkm-chat-widget-root .hc-conv-head .hc-avatars img,#hkm-chat-widget-root .hc-conv-head .hc-avatars span{width:40px;height:40px}
+#hkm-chat-widget-root .hc-conv-head .hc-avatars i.hc-av.on::after{width:12px;height:12px;right:-1px;bottom:-1px}
+#hkm-chat-widget-root .hc-conv-name{font-size:15.5px;letter-spacing:-.01em}
+#hkm-chat-widget-root .hc-conv-status{display:block;font-size:12.5px;line-height:1.3;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hkm-chat-widget-root .hc-conv-status.is-on{color:var(--hc-online);font-weight:600}
+#hkm-chat-widget-root .hc-conv-head .hc-icon-btn{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+#hkm-chat-widget-root .hc-view[data-view="conv"]{background:radial-gradient(120% 60% at 100% 0%,var(--hc-accent-tint) 0%,transparent 60%),var(--hc-bg)}
+#hkm-chat-widget-root .hc-thread{padding:18px 14px 12px;scroll-behavior:smooth}
+#hkm-chat-widget-root .hc-notice{border:0;background:color-mix(in srgb,var(--hc-surface) 75%,transparent);box-shadow:0 1px 2px rgba(21,26,33,.04)}
+#hkm-chat-widget-root .hc-day{background:none;border:0;padding:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 12px}
+#hkm-chat-widget-root .hc-group{max-width:84%;margin:2px 0 14px}
+#hkm-chat-widget-root .hc-group-av{width:30px;height:30px}
+#hkm-chat-widget-root .hc-group-name{font-size:11.5px;padding:0 6px 3px}
+#hkm-chat-widget-root .hc-bubble{border:0;border-radius:22px;padding:10px 15px;font-size:15px;line-height:1.45;box-shadow:0 1px 2px rgba(21,26,33,.06),0 4px 14px -6px rgba(21,26,33,.10)}
+#hkm-chat-widget-root .hc-group:not(.me) .hc-bubble{border-bottom-left-radius:8px}
+#hkm-chat-widget-root .hc-group:not(.me) .hc-bubble+.hc-bubble{border-top-left-radius:8px}
+#hkm-chat-widget-root .hc-group.me .hc-bubble{background:linear-gradient(160deg,#d27b36 0%,var(--hc-accent-strong) 55%,#a3531a 100%);border-bottom-right-radius:8px;box-shadow:0 6px 16px -8px rgba(181,96,31,.55)}
+#hkm-chat-widget-root .hc-group.me .hc-bubble+.hc-bubble{border-top-right-radius:8px}
+#hkm-chat-widget-root .hc-meta{font-size:11px;padding:3px 6px 0;opacity:.85}
+#hkm-chat-widget-root .hc-typing{border:0;border-radius:22px;border-bottom-left-radius:8px;box-shadow:0 1px 2px rgba(21,26,33,.06),0 4px 14px -6px rgba(21,26,33,.10)}
+#hkm-chat-widget-root .hc-chip{border-radius:999px;box-shadow:0 1px 2px rgba(21,26,33,.05)}
+#hkm-chat-widget-root .hc-form-card{border:0;border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(21,26,33,.06),0 10px 28px -12px rgba(21,26,33,.18)}
+#hkm-chat-widget-root .hc-field{border-radius:12px;background:var(--hc-surface-2);border-color:transparent}
+#hkm-chat-widget-root .hc-btn{border-radius:12px}
+
+#hkm-chat-widget-root .hc-composer{background:transparent;border-top:0;padding:6px 12px max(12px,env(safe-area-inset-bottom,0px))}
+#hkm-chat-widget-root .hc-compose-box{align-items:center;background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:999px;padding:5px 5px 5px 18px;box-shadow:0 8px 24px -12px rgba(21,26,33,.25),0 1px 2px rgba(21,26,33,.05)}
+#hkm-chat-widget-root .hc-compose-box:focus-within{box-shadow:0 0 0 3px rgba(204,113,43,.16),0 8px 24px -12px rgba(21,26,33,.25)}
+#hkm-chat-widget-root .hc-input{padding:8px 0}
+#hkm-chat-widget-root .hc-tool{border-radius:50%}
+#hkm-chat-widget-root .hc-send{width:40px;height:40px;border-radius:50%;background:linear-gradient(160deg,#d27b36,var(--hc-accent-strong));box-shadow:0 4px 12px -4px rgba(181,96,31,.6)}
+#hkm-chat-widget-root .hc-send:not(:disabled):active{transform:scale(.92)}
+#hkm-chat-widget-root .hc-send:disabled{opacity:1;background:var(--hc-surface-2);color:var(--hc-muted);box-shadow:none}
+html.dark #hkm-chat-widget-root .hc-bubble,body.dark #hkm-chat-widget-root .hc-bubble,#hkm-chat-widget-root.hc-dark .hc-bubble,html.dark #hkm-chat-widget-root .hc-form-card,body.dark #hkm-chat-widget-root .hc-form-card,#hkm-chat-widget-root.hc-dark .hc-form-card{box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 6px 18px -10px rgba(0,0,0,.6)}
+
 /* Mobil: hele skjermen */
 @media (max-width:640px){
   #hkm-chat-widget-root .hkm-chat-box,#hkm-chat-widget-root.hc-expanded .hkm-chat-box{top:var(--hkm-chat-vv-top,0px);bottom:auto;right:0;left:0;width:100%;max-width:100%;height:var(--hkm-chat-vv-height,100dvh);max-height:none;border-radius:0;border:0;transform:translateY(24px)}
@@ -1151,8 +1193,11 @@ export function initHkmChatWidget() {
     });
     root.querySelectorAll('.hc-av-logo').forEach((el) => { el.hidden = state.presence.size > 0; });
     const dot = `<span class="hc-dot${online ? '' : ' off'}"></span>`;
-    const statusText = online || (s.open ? (state.presenceKnown ? t.usuallyReplies : t.onlineNow) : s.label);
-    $('hc-conv-status').innerHTML = `${dot}<span>${escapeHtml(statusText)}</span>`;
+    const statusText = online || (s.open ? (state.presenceKnown ? t.repliesShort : t.onlineNow) : s.label);
+    const headStatus = $('hc-conv-status');
+    headStatus.innerHTML = `<span>${escapeHtml(statusText)}</span>`;
+    headStatus.title = statusText;
+    headStatus.classList.toggle('is-on', !!online);
     const hasConv = allItems().some((m) => m.from === 'visitor' || m.from === 'agent');
     $('hc-start-title').textContent = hasConv ? t.continueConv : t.sendUs;
     const last = [...allItems()].reverse().find((m) => m.from !== 'system');
