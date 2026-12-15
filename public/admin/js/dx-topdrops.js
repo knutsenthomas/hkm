@@ -228,6 +228,10 @@
             window.location.href = '/admin/admin-meldinger.html?' + (type === 'chat' ? 'vis=chat&' : '') + 'open=' + encodeURIComponent(id) + '&type=' + type;
             return;
         }
+        // Only open a thread the inbox has actually loaded, and pass its own id (never the raw input).
+        var thread = (window.messagesManager.unifiedThreads || []).find(function (t) { return t && t.id === id && t.type === type; });
+        if (!thread) return;
+        id = thread.id;
         var folder = document.querySelector('.folder-item[data-filter="' + (type === 'chat' ? 'chat' : 'all') + '"]');
         var go = function () { Promise.resolve(window.messagesManager.selectThread(id, type)).catch(function () {}); };
         if (folder && !folder.classList.contains('active')) { folder.click(); setTimeout(go, 300); } else go();
