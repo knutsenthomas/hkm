@@ -55,6 +55,8 @@ export function createCommunications1Methods({ firebaseService, adminUtils, show
     },
 
     updateMessageBell(count) {
+      // /admin/js/dx-topdrops.js owns the bell and the Innboks badge (count = the list it shows).
+      if (window.hkmInboxBellOwned) return;
       const bell = document.getElementById("messages-bell");
       const badge = document.getElementById("messages-badge");
       const icon = document.getElementById("notification-icon");
