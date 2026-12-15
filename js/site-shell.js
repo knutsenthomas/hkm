@@ -1,4 +1,5 @@
 import './site-language.css';
+import './site-search.css';
 import { initHkmChatWidget } from './hkm-chat-widget.js';
 
 if (typeof document !== 'undefined' && document.head) {
@@ -148,9 +149,16 @@ const COPY = {
     no: {
         code: 'NO',
         searchLabel: 'Søk i nettsiden',
+        searchShort: 'Søk',
+        searchRegion: 'Søk på nettsiden',
+        searchClear: 'Tøm søk',
+        searchCancel: 'Avbryt',
+        searchNavigate: 'naviger',
+        searchOpen: 'åpne',
+        searchCloseHint: 'lukk',
         searchPlaceholder: 'Søk...',
         searchTitle: 'Søk i systemet',
-        searchInput: 'Hva leter du etter? Skriv for forslag...',
+        searchInput: 'Søk etter undervisning, bibelvers, arrangementer …',
         searchHelp: "Trykk 'Enter' for fullstendig søk.",
         closeSearch: 'Lukk søk',
         languageLabel: 'Velg språk',
@@ -240,9 +248,16 @@ const COPY = {
     en: {
         code: 'EN',
         searchLabel: 'Search the website',
+        searchShort: 'Search',
+        searchRegion: 'Search the website',
+        searchClear: 'Clear search',
+        searchCancel: 'Cancel',
+        searchNavigate: 'navigate',
+        searchOpen: 'open',
+        searchCloseHint: 'close',
         searchPlaceholder: 'Search...',
         searchTitle: 'Search',
-        searchInput: 'What are you looking for? Start typing...',
+        searchInput: 'Search teaching, Bible verses, events …',
         searchHelp: "Press 'Enter' for a full search.",
         closeSearch: 'Close search',
         languageLabel: 'Choose language',
@@ -332,9 +347,16 @@ const COPY = {
     es: {
         code: 'ES',
         searchLabel: 'Buscar en el sitio web',
+        searchShort: 'Buscar',
+        searchRegion: 'Buscar en el sitio web',
+        searchClear: 'Borrar búsqueda',
+        searchCancel: 'Cancelar',
+        searchNavigate: 'navegar',
+        searchOpen: 'abrir',
+        searchCloseHint: 'cerrar',
         searchPlaceholder: 'Buscar...',
         searchTitle: 'Buscar',
-        searchInput: '¿Qué estás buscando? Empieza a escribir...',
+        searchInput: 'Busca enseñanzas, versículos, eventos …',
         searchHelp: "Pulsa 'Enter' para una búsqueda completa.",
         closeSearch: 'Cerrar búsqueda',
         languageLabel: 'Elegir idioma',
@@ -484,39 +506,26 @@ export function renderSiteHeader(language = getLanguage()) {
                 </a>
 
                 <div class="header-actions">
-                    <div class="header-actions-dock">
-                        <button id="global-search-opener"
-                            class="w-9 h-9 flex items-center justify-center rounded-full text-white hover:bg-white/15 active:scale-95 transition-all"
-                            aria-label="${copy.searchLabel}">
-                            <span class="material-symbols-outlined text-xl" style="position: relative; top: 0; left: 9px;">search</span>
+                    <div class="header-actions-dock hks-dock">
+                        <button id="global-search-opener" type="button"
+                            class="hks-trigger active:scale-95 transition-all"
+                            aria-label="${copy.searchLabel}" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">
+                            <span class="material-symbols-outlined hks-trigger-icon" aria-hidden="true">search</span>
+                            <span class="hks-trigger-label">${copy.searchShort}</span>
+                            <kbd class="hks-trigger-kbd" aria-hidden="true">⌘K</kbd>
                         </button>
+                    </div>
 
-                        <div class="header-actions-expandable">
-                            <a href="${routes.bible}"
-                                class="hidden md:flex w-9 h-9 items-center justify-center rounded-full text-white hover:bg-white/15 active:scale-95 transition-all header-bible-btn"
-                                aria-label="${copy.menu.resources.items[0][1]}" title="${copy.menu.resources.items[0][1]}">
-                                <span class="material-symbols-outlined text-xl">menu_book</span>
-                            </a>
-                            <a href="${routes.readingPlans}"
-                                class="hidden md:flex w-9 h-9 items-center justify-center rounded-full text-white hover:bg-white/15 active:scale-95 transition-all header-reading-plans-btn"
-                                aria-label="${copy.menu.activity.items[0][1]}" title="${copy.menu.activity.items[0][1]}">
-                                <span class="material-symbols-outlined text-xl">calendar_today</span>
-                            </a>
-
-                            <div class="hidden md:block w-px h-5 bg-white/20 mx-1 dock-divider"></div>
-
-                            <div class="lang-switcher relative group">
-                                <button class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-full text-white hover:bg-white/15 transition-all lang-btn"
-                                    aria-label="${copy.languageLabel}">
-                                    <span class="material-symbols-outlined text-lg">language</span>
-                                    <span ${contentAttributes('header.currentLanguage')}>${copy.code}</span>
-                                </button>
-                                <div class="lang-dropdown absolute right-0 mt-2 w-40 bg-white shadow-xl rounded-lg py-2 hidden border border-gray-100">
-                                    <a href="/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="no">🇳🇴 Norsk</a>
-                                    <a href="/en/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="en">🇺🇸 English</a>
-                                    <a href="/es/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="es">🇪🇸 Español</a>
-                                </div>
-                            </div>
+                    <div class="lang-switcher hks-lang relative group">
+                        <button class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-full text-white hover:bg-white/15 transition-all lang-btn"
+                            aria-label="${copy.languageLabel}">
+                            <span class="material-symbols-outlined text-lg">language</span>
+                            <span ${contentAttributes('header.currentLanguage')}>${copy.code}</span>
+                        </button>
+                        <div class="lang-dropdown absolute right-0 mt-2 w-40 bg-white shadow-xl rounded-lg py-2 hidden border border-gray-100">
+                            <a href="/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="no">🇳🇴 Norsk</a>
+                            <a href="/en/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="en">🇺🇸 English</a>
+                            <a href="/es/" class="block px-4 py-2 text-gray-800 hover:bg-gray-50 lang-switch-btn" data-lang="es">🇪🇸 Español</a>
                         </div>
                     </div>
 
@@ -741,21 +750,34 @@ export function renderSiteFooter(language = getLanguage()) {
 export function renderSearchModal(language = getLanguage()) {
     const copy = COPY[language];
     return `
-        <div id="site-search-modal" class="search-overlay">
-            <div class="search-modal-container">
-                <button class="close-search-btn" id="close-site-search" aria-label="${copy.closeSearch}">
-                    <i class="fas fa-times"></i>
-                </button>
-                <div class="search-modal-title" ${contentAttributes('search.modalTitle')}>${copy.searchTitle}</div>
-                <div class="search-input-group">
-                    <span class="material-symbols-outlined">search</span>
-                    <input type="text" id="site-search-input-v2" class="search-input-field"
-                        placeholder="${copy.searchInput}" autocomplete="off">
+        <div id="site-search-modal" class="hks-overlay" role="dialog" aria-modal="true" aria-labelledby="hks-title">
+            <div class="hks-panel">
+                <h2 id="hks-title" class="hks-sr" ${contentAttributes('search.modalTitle')}>${copy.searchRegion}</h2>
+                <div class="hks-bar">
+                    <span class="material-symbols-outlined hks-input-icon" aria-hidden="true">search</span>
+                    <input type="search" id="site-search-input-v2" class="hks-input"
+                        placeholder="${copy.searchInput}" autocomplete="off" autocapitalize="off" spellcheck="false"
+                        enterkeyhint="search" role="combobox" aria-expanded="true" aria-controls="hks-list" aria-autocomplete="list">
+                    <button type="button" class="hks-clear" id="hks-clear" aria-label="${copy.searchClear}" hidden>
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
+                    <button type="button" class="hks-close" id="close-site-search" aria-label="${copy.closeSearch}">
+                        <kbd class="hks-close-kbd">Esc</kbd>
+                        <span class="hks-close-text">${copy.searchCancel}</span>
+                    </button>
                 </div>
-                <div id="site-search-suggestions" class="search-suggestions-container hidden"></div>
-                <div id="site-search-results-v2" class="search-suggestions-container hidden"></div>
-                <div class="search-help-text">
-                    <span ${contentAttributes('search.helpText')}>${copy.searchHelp}</span>
+                <div class="hks-body" id="hks-list" role="listbox" aria-label="${copy.searchRegion}">
+                    <div id="hks-popular" class="hks-popular"></div>
+                    <div id="site-search-suggestions" class="hks-section"></div>
+                    <div id="site-search-results-v2" class="hks-section hidden" aria-live="polite"></div>
+                </div>
+                <div class="hks-foot" aria-hidden="true">
+                    <span class="hks-foot-keys">
+                        <span><kbd>↑</kbd><kbd>↓</kbd> ${copy.searchNavigate}</span>
+                        <span><kbd>↵</kbd> ${copy.searchOpen}</span>
+                        <span><kbd>Esc</kbd> ${copy.searchCloseHint}</span>
+                    </span>
+                    <span class="hks-foot-brand">His Kingdom Ministry</span>
                 </div>
             </div>
         </div>`;
@@ -885,9 +907,10 @@ export function mountSiteShell() {
         document.body.append(element);
     });
 
-    if (!document.getElementById('site-search-modal')) {
-        document.body.append(elementFromMarkup(renderSearchModal(language)));
-    }
+    // Always use the shared search dialog (older static pages carry a legacy copy).
+    replaceOrInsert('#site-search-modal', renderSearchModal(language), (element) => {
+        document.body.append(element);
+    });
 
     document.documentElement.dataset.hkmSiteShell = 'mounted';
     initCookieSettingsLink();
