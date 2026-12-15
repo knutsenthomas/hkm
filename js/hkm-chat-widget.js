@@ -17,6 +17,7 @@ const RETENTION_DAYS = 7;
 const MAX_LENGTH = 4000;
 const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/10.7.1/';
 const STORE_KEY = 'hkm_chat_v2';
+const PRESENCE_WINDOW_MS = 150000; // admin regnes som pålogget i 2,5 min etter siste livstegn
 
 const TEAM = [
   { key: 'thomas', name: 'Thomas', img: '/img/chat/thomas.webp' },
@@ -43,6 +44,10 @@ const T = {
     you: 'Du',
     onlineNow: 'Vi er her nå',
     replySoon: 'Vi svarer så fort vi kan',
+    usuallyReplies: 'Vi svarer vanligvis innen noen timer',
+    nobodyOnline: 'Ingen av oss er pålogget akkurat nå. Skriv gjerne, så svarer vi vanligvis innen noen timer.',
+    isOnline: (names) => `${names} er pålogget`,
+    and: 'og',
     backAt: (day) => `Tilbake ${day} kl. 08`,
     offlineInfo: 'Vi er ikke på kontoret nå, men skriv gjerne. Vi svarer så snart vi er tilbake.',
     days: ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'],
@@ -128,6 +133,10 @@ const T = {
     you: 'You',
     onlineNow: 'We are here now',
     replySoon: 'We reply as soon as we can',
+    usuallyReplies: 'We usually reply within a few hours',
+    nobodyOnline: 'None of us are online right now. Feel free to write, we usually reply within a few hours.',
+    isOnline: (names) => `${names} ${names.includes(' and ') ? 'are' : 'is'} online`,
+    and: 'and',
     backAt: (day) => `Back ${day} at 08:00`,
     offlineInfo: 'We are out of the office right now, but feel free to write. We will reply as soon as we are back.',
     days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -213,6 +222,10 @@ const T = {
     you: 'Tú',
     onlineNow: 'Estamos aquí ahora',
     replySoon: 'Respondemos lo antes posible',
+    usuallyReplies: 'Solemos responder en unas horas',
+    nobodyOnline: 'Ahora no hay nadie conectado. Escríbenos y solemos responder en unas horas.',
+    isOnline: (names) => `${names} ${names.includes(' y ') ? 'están' : 'está'} en línea`,
+    and: 'y',
     backAt: (day) => `De vuelta ${day} a las 08:00`,
     offlineInfo: 'Ahora no estamos en la oficina, pero puedes escribirnos. Te responderemos en cuanto volvamos.',
     days: ['el domingo', 'el lunes', 'el martes', 'el miércoles', 'el jueves', 'el viernes', 'el sábado'],
@@ -447,6 +460,7 @@ function createDemoTransport(t) {
   return {
     kind: 'demo',
     requiresEmail: false,
+    watchPresence(cb) { setTimeout(() => cb(new Set(window.HKM_DEMO_PRESENCE || ['thomas'])), 300); },
     hasConversation: () => items.length > 0,
     onChange(fn) { listener = fn; },
     async restore() { return false; },
@@ -529,9 +543,32 @@ function createFirestoreTransport(lang) {
     }, () => {});
   }
 
+  // Hvem i teamet som har admin-chatten åpen (chatPresence/{uid}: key, name, lastSeen).
+  async function watchPresence(cb) {
+    try {
+      const { fsM, db } = await load();
+      let docs = [];
+      const compute = () => {
+        const now = Date.now();
+        cb(new Set(docs.filter((d) => {
+          const seen = toDate(d.lastSeen);
+          return seen && now - seen.getTime() < PRESENCE_WINDOW_MS && TEAM.some((m) => m.key === d.key);
+        }).map((d) => d.key)));
+      };
+      fsM.onSnapshot(fsM.collection(db, 'chatPresence'), (snap) => {
+        docs = snap.docs.map((d) => d.data({ serverTimestamps: 'estimate' }) || {});
+        compute();
+      }, () => cb(new Set()));
+      setInterval(compute, 30000);
+    } catch {
+      cb(new Set());
+    }
+  }
+
   return {
     kind: 'firestore',
     requiresEmail: false,
+    watchPresence,
     hasConversation: () => !!chatId,
     onChange(fn) { listener = fn; },
     async restore(saved) {
@@ -787,6 +824,13 @@ html.dark #hkm-chat-widget-root,body.dark #hkm-chat-widget-root,#hkm-chat-widget
 #hkm-chat-widget-root .hc-avatars{display:flex}
 #hkm-chat-widget-root .hc-avatars img,#hkm-chat-widget-root .hc-avatars span{width:36px;height:36px;border-radius:50%;border:2px solid var(--hc-onyx);object-fit:cover;background:#3a3f47;margin-left:-10px}
 #hkm-chat-widget-root .hc-avatars>:first-child{margin-left:0}
+#hkm-chat-widget-root .hc-avatars i.hc-av{position:relative;display:block;margin-left:0;font-style:normal;flex-shrink:0}
+#hkm-chat-widget-root .hc-avatars i.hc-av[hidden]{display:none}
+#hkm-chat-widget-root .hc-avatars i.hc-av:not([hidden]) ~ i.hc-av:not([hidden]){margin-left:-10px}
+#hkm-chat-widget-root .hc-avatars i.hc-av-logo img{background:#fff;object-fit:contain;padding:3px}
+#hkm-chat-widget-root .hc-avatars i.hc-av img{margin-left:0;display:block}
+#hkm-chat-widget-root .hc-avatars i.hc-av.on::after{content:'';position:absolute;right:-1px;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--hc-online);border:2px solid var(--hc-onyx)}
+#hkm-chat-widget-root .hc-conv-head .hc-avatars i.hc-av.on::after{border-color:var(--hc-surface)}
 #hkm-chat-widget-root .hc-icon-btn{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:inherit;transition:background .15s ease}
 #hkm-chat-widget-root .hc-hero .hc-icon-btn:hover{background:rgba(245,245,237,.12)}
 #hkm-chat-widget-root .hc-hello{position:relative;font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:0;color:rgba(245,245,237,.72)}
@@ -946,14 +990,15 @@ export function initHkmChatWidget() {
   style.textContent = CSS;
   document.head.appendChild(style);
 
-  const avatarsHtml = TEAM.map((m) => `<img src="${m.img}" alt="" width="36" height="36" loading="lazy" decoding="async">`).join('');
+  const avatarsHtml = TEAM.map((m) => `<i class="hc-av" data-key="${m.key}" hidden><img src="${m.img}" alt="${escapeHtml(m.name)}" width="36" height="36" loading="lazy" decoding="async"></i>`).join('');
+  const headAvatarsHtml = `<i class="hc-av hc-av-logo"><img src="/img/logo-hkm.png" alt="" width="36" height="36"></i>${avatarsHtml}`;
 
   const root = document.createElement('div');
   root.id = 'hkm-chat-widget-root';
   root.dataset.view = 'home';
   root.innerHTML = `
     <div class="hc-nudge" id="hc-nudge" hidden role="status">
-      <div class="hc-avatars" aria-hidden="true">${TEAM.slice(0, 1).map((m) => `<img src="${m.img}" alt="" width="32" height="32" style="width:32px;height:32px;border:0">`).join('')}</div>
+      <div class="hc-avatars" aria-hidden="true"><img src="/img/logo-hkm.png" alt="" width="32" height="32" style="width:32px;height:32px;border:0;background:#fff;object-fit:contain;padding:3px"></div>
       <span>${escapeHtml(t.nudge)}</span>
       <button type="button" class="hc-nudge-x" id="hc-nudge-x" aria-label="${escapeHtml(t.dismiss)}">${icon('close', 16)}</button>
     </div>
@@ -1008,7 +1053,7 @@ export function initHkmChatWidget() {
       <div class="hc-view" data-view="conv" aria-hidden="true">
         <div class="hc-conv-head">
           <button type="button" class="hc-icon-btn" data-act="home" aria-label="${escapeHtml(t.back)}">${icon('back', 22)}</button>
-          <div class="hc-avatars" aria-hidden="true">${avatarsHtml}</div>
+          <div class="hc-avatars" aria-hidden="true">${headAvatarsHtml}</div>
           <div class="hc-conv-who">
             <div class="hc-conv-name">${escapeHtml(brand)}</div>
             <div class="hc-conv-status" id="hc-conv-status"></div>
@@ -1055,6 +1100,9 @@ export function initHkmChatWidget() {
   const saved = readStore() || {};
   const state = {
     open: false,
+    presence: new Set(),
+    presenceKnown: false,
+    presenceStarted: false,
     view: 'home',
     expanded: false,
     remote: [],
@@ -1087,16 +1135,30 @@ export function initHkmChatWidget() {
     }
   }
 
+  function presenceLabel() {
+    const names = TEAM.filter((m) => state.presence.has(m.key)).map((m) => m.name);
+    if (!names.length) return '';
+    return t.isOnline(names.length > 1 ? `${names.slice(0, -1).join(', ')} ${t.and} ${names[names.length - 1]}` : names[0]);
+  }
+
   function renderStatus() {
     const s = openingStatus(t);
-    const dot = `<span class="hc-dot${s.open ? '' : ' off'}"></span>`;
-    $('hc-conv-status').innerHTML = `${dot}<span>${escapeHtml(s.open ? t.onlineNow : s.label)}</span>`;
+    const online = presenceLabel();
+    root.querySelectorAll('.hc-av[data-key]').forEach((el) => {
+      const on = state.presence.has(el.dataset.key);
+      el.classList.toggle('on', on);
+      el.hidden = !on;
+    });
+    root.querySelectorAll('.hc-av-logo').forEach((el) => { el.hidden = state.presence.size > 0; });
+    const dot = `<span class="hc-dot${online ? '' : ' off'}"></span>`;
+    const statusText = online || (s.open ? (state.presenceKnown ? t.usuallyReplies : t.onlineNow) : s.label);
+    $('hc-conv-status').innerHTML = `${dot}<span>${escapeHtml(statusText)}</span>`;
     const hasConv = allItems().some((m) => m.from === 'visitor' || m.from === 'agent');
     $('hc-start-title').textContent = hasConv ? t.continueConv : t.sendUs;
     const last = [...allItems()].reverse().find((m) => m.from !== 'system');
     $('hc-start-sub').innerHTML = hasConv && last
       ? `<span>${escapeHtml((last.from === 'visitor' ? `${t.you}: ` : '') + last.text.replace(/\s+/g, ' ').slice(0, 60))}</span>`
-      : `${dot}<span>${escapeHtml(s.open ? t.replySoon : s.label)}</span>`;
+      : `${dot}<span>${escapeHtml(online || (s.open ? (state.presenceKnown ? t.usuallyReplies : t.replySoon) : s.label))}</span>`;
   }
 
   function allItems() {
@@ -1137,6 +1199,7 @@ export function initHkmChatWidget() {
     parts.push(`<div class="hc-notice">${icon('shield', 16)}<span>${formatText(privacyText)}</span></div>`);
     const s = openingStatus(t);
     if (!s.open) parts.push(`<div class="hc-notice">${icon('clock', 16)}<span>${escapeHtml(t.offlineInfo)} <strong>${escapeHtml(s.label)}.</strong></span></div>`);
+    else if (state.presenceKnown && !state.presence.size) parts.push(`<div class="hc-notice">${icon('clock', 16)}<span>${escapeHtml(t.nobodyOnline)}</span></div>`);
 
     // Hilsen først i samtalen, raske svar under den til den besøkende har skrevet.
     const greetAt = new Date((items[0]?.at || new Date()).getTime() - 1);
@@ -1485,6 +1548,10 @@ export function initHkmChatWidget() {
     launcher.setAttribute('aria-label', state.open ? t.close : t.open);
     hideNudge(true);
     transport.setActive?.(state.open);
+    if (state.open && !state.presenceStarted && transport.watchPresence) {
+      state.presenceStarted = true;
+      transport.watchPresence((keys) => { state.presence = keys; state.presenceKnown = true; renderStatus(); if (state.view === 'conv') renderThread(false); });
+    }
     if (state.open) {
       const hasConv = allItems().some((m) => m.from === 'visitor' || m.from === 'agent');
       setView(state.unread > 0 || (hasConv && state.view === 'conv') ? 'conv' : state.view);

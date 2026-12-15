@@ -440,6 +440,16 @@ service cloud.firestore {
     }
 
     // Visitor chat: authenticated anonymously on the client and synced with Google Chat via Cloud Functions.
+    // Hvem i teamet som har chatten åpen. Bare fornavn, nøkkel og tidspunkt; vises i chatten på nettsiden.
+    match /chatPresence/{uid} {
+      allow read: if true;
+      allow create, update: if isAdmin() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['key', 'name', 'lastSeen']) &&
+        request.resource.data.key in ['thomas', 'hilde'] &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if isAdmin() && request.auth.uid == uid;
+    }
+
     match /visitorChats/{chatId} {
       allow create: if validVisitorChatCreate(chatId);
       allow read: if isAdmin() || isVisitorChatOwner(chatId);

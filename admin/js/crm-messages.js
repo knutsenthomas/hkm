@@ -218,6 +218,7 @@ class MessagesManager {
 
             this.visitorChats = await this._hydrateChats(chatsSnapshot.docs);
             this._watchVisitorChats();
+            this._startChatPresence();
 
             // Fetch Push Notifications (Campaign logs)
             const pushSnapshot = await window.firebaseService.db
@@ -900,6 +901,26 @@ class MessagesManager {
     }
 
     // Fornavnet til den som svarer vises i chatten på nettsiden (Thomas eller Hilde Karin får bilde).
+    // Viser «Thomas er pålogget» i chatten på nettsiden mens innboksen er åpen (chatPresence/{uid}).
+    _startChatPresence() {
+        if (this._presenceStarted) return;
+        const user = window.firebaseService?.auth?.currentUser;
+        const name = this._agentName();
+        const key = name === 'Thomas' ? 'thomas' : name === 'Hilde Karin' ? 'hilde' : '';
+        if (!user || !key) return;
+        this._presenceStarted = true;
+        const ref = window.firebaseService.db.collection('chatPresence').doc(user.uid);
+        const beat = () => {
+            if (document.hidden) return;
+            ref.set({ key, name, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }).catch(() => {});
+        };
+        const leave = () => { ref.delete().catch(() => {}); };
+        beat();
+        setInterval(beat, 60000);
+        document.addEventListener('visibilitychange', () => (document.hidden ? leave() : beat()));
+        window.addEventListener('pagehide', leave);
+    }
+
     _agentName() {
         const user = window.firebaseService?.auth?.currentUser;
         const display = (user?.displayName || '').trim();
