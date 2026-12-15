@@ -271,84 +271,136 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ===================================
-// Expandable Dock State Manager & Language Selector Click Toggle (Safari & Touch support)
+// Header search button & language selector (Safari & touch support)
 // ===================================
 onDOMReady(() => {
-    const dock = document.querySelector('.header-actions-dock');
-    if (!dock) return;
-
-    const searchBtn = document.getElementById('global-search-opener');
-    const langBtn = dock.querySelector('.lang-btn');
-    const langSwitcher = dock.querySelector('.lang-switcher');
-    const desktop = window.matchMedia('(min-width: 992px)');
-    if (langSwitcher && dock.parentElement?.classList.contains('header-actions')) {
-        const mobileSlot = langSwitcher.parentElement;
-        const placeLanguageSwitcher = () => {
-            langSwitcher.classList.remove('active');
-            if (desktop.matches) dock.after(langSwitcher);
-            else mobileSlot.append(langSwitcher);
-        };
-        placeLanguageSwitcher();
-        desktop.addEventListener('change', placeLanguageSwitcher);
+    const opener = document.getElementById('global-search-opener');
+    const kbd = opener?.querySelector('.hks-trigger-kbd');
+    if (kbd && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '')) {
+        kbd.textContent = 'Ctrl K';
     }
 
-
-    // Handle search button click/tap
-    if (searchBtn) {
-        searchBtn.addEventListener('click', (e) => {
-            if (window.innerWidth >= 992) {
-                if (!dock.classList.contains('expanded')) {
-                    // If collapsed, expand the dock first
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dock.classList.add('expanded');
-                }
-            }
-        });
-    }
-
-    // Toggle language switcher on click/tap
+    const langSwitcher = document.querySelector('.header-actions .lang-switcher');
+    const langBtn = langSwitcher?.querySelector('.lang-btn');
     if (langBtn && langSwitcher) {
         langBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             langSwitcher.classList.toggle('active');
-            if (dock.contains(langSwitcher)) dock.classList.add('expanded');
+        });
+        document.addEventListener('click', (e) => {
+            if (!langSwitcher.contains(e.target)) langSwitcher.classList.remove('active');
         });
     }
-
-    // Close everything when clicking outside
-    document.addEventListener('click', (e) => {
-        if (!dock.contains(e.target)) {
-            dock.classList.remove('expanded');
-        }
-        if (langSwitcher && !langSwitcher.contains(e.target)) {
-            langSwitcher.classList.remove('active');
-        }
-    });
-
-    // Handle mouseleave on desktop to auto-collapse when not active
-    dock.addEventListener('mouseleave', () => {
-        setTimeout(() => {
-            if (langSwitcher && !langSwitcher.classList.contains('active')) {
-                dock.classList.remove('expanded');
-            }
-        }, 300);
-    });
 });
 
 
 // ===================================
-// Global Site Search (Premium Edition)
+// Global Site Search (2026 command palette)
 // ===================================
+const HKS_RECENT_KEY = 'hkm_recent_searches';
+
+function hksReadRecent() {
+    try {
+        const list = JSON.parse(localStorage.getItem(HKS_RECENT_KEY) || '[]');
+        return Array.isArray(list) ? list.filter((q) => typeof q === 'string' && q.trim()).slice(0, 6) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function hksSaveRecent(query) {
+    const q = String(query || '').trim();
+    if (q.length < 2) return;
+    try {
+        const list = hksReadRecent().filter((item) => item.toLowerCase() !== q.toLowerCase());
+        list.unshift(q.slice(0, 80));
+        localStorage.setItem(HKS_RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+    } catch (e) { /* private mode: recent searches are optional */ }
+}
+
+function hksRemoveRecent(query) {
+    try {
+        const list = hksReadRecent().filter((item) => item !== query);
+        localStorage.setItem(HKS_RECENT_KEY, JSON.stringify(list));
+    } catch (e) { /* ignore */ }
+}
+
+function hksSafeUrl(url) {
+    const value = String(url || '').trim();
+    if (!value || /^(?:javascript|data|vbscript):/i.test(value.replace(/\s+/g, ''))) return '#';
+    return value;
+}
+
+function hksHighlight(text, query) {
+    const safe = escapeHtml(text || '');
+    const words = String(query || '').trim().split(/\s+/).filter((w) => w.length > 1).map((w) => escapeHtml(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!words.length) return safe;
+    try {
+        return safe.replace(new RegExp(`(${words.join('|')})`, 'gi'), '<mark>$1</mark>');
+    } catch (e) {
+        return safe;
+    }
+}
+
+function hksIconForType(type) {
+    const t = String(type || '').toLowerCase();
+    if (t.includes('ordbok') || t.includes('dictionary') || t.includes('diccionario')) return 'local_library';
+    if (t.includes('person') || t.includes('character') || t.includes('personaje')) return 'person';
+    if (t.includes('leseplan') || t.includes('reading') || t.includes('lectura')) return 'calendar_month';
+    if (t.includes('bib')) return 'menu_book';
+    if (t.includes('podcast')) return 'podcasts';
+    if (t.includes('youtube')) return 'smart_display';
+    if (t.includes('kalender') || t.includes('calendar') || t.includes('calendario') || t.includes('arrangement') || t.includes('event')) return 'event';
+    if (t.includes('kurs') || t.includes('course') || t.includes('curso') || t.includes('undervisning') || t.includes('sermon') || t.includes('enseñanza')) return 'school';
+    if (t.includes('blogg') || t.includes('blog')) return 'article';
+    return 'description';
+}
+
+function hksItemMarkup({ url, icon, title, sub, meta, query, extra = '' }) {
+    const href = escapeHtml(hksSafeUrl(url));
+    // Items that contain their own links (verse chips) cannot be an <a> themselves.
+    const open = extra.includes('<a ')
+        ? `<div class="hks-item" role="option" tabindex="-1" data-hks-href="${href}">`
+        : `<a class="hks-item" role="option" href="${href}">`;
+    const close = extra.includes('<a ') ? '</div>' : '</a>';
+    return `
+        ${open}
+            <span class="hks-item-icon"><span class="material-symbols-outlined" aria-hidden="true">${escapeHtml(icon)}</span></span>
+            <span class="hks-item-text">
+                <span class="hks-item-title">${hksHighlight(title, query)}</span>
+                ${sub ? `<span class="hks-item-sub">${hksHighlight(sub, query)}</span>` : ''}
+                ${extra}
+            </span>
+            ${meta ? `<span class="hks-item-meta">${escapeHtml(meta)}</span>` : ''}
+            <span class="material-symbols-outlined hks-item-go" aria-hidden="true">arrow_forward</span>
+        ${close}`;
+}
+
+function hksSetSpinner(active) {
+    const icon = document.querySelector('#site-search-modal .hks-input-icon');
+    if (!icon) return;
+    icon.textContent = active ? 'progress_activity' : 'search';
+    icon.classList.toggle('hks-spin', !!active);
+}
+
+function hksMessage(text, icon = 'search_off') {
+    return `<div class="hks-empty"><span class="material-symbols-outlined" aria-hidden="true">${icon}</span><p>${escapeHtml(text)}</p></div>`;
+}
+
+function hksSkeleton() {
+    return `<div class="hks-skeleton" aria-hidden="true">${'<div class="hks-skel-row"><span></span><div><i></i><i></i></div></div>'.repeat(4)}</div>`;
+}
+
 onDOMReady(() => {
-    const searchTrigger = document.getElementById('global-search-opener');
     const searchModal = document.getElementById('site-search-modal');
-    const closeSearch = document.getElementById('close-site-search');
     const searchInput = document.getElementById('site-search-input-v2');
     const suggestionsContainer = document.getElementById('site-search-suggestions');
     const resultsContainer = document.getElementById('site-search-results-v2');
-    
+    const popularSlot = document.getElementById('hks-popular');
+    const clearBtn = document.getElementById('hks-clear');
+    const closeBtn = document.getElementById('close-site-search');
+
     // Defer pre-fetching search data to prevent resource contention during initial paint
     const isSpeedTest = window.firebaseService && typeof window.firebaseService._isSpeedTestingAgent === 'function' && window.firebaseService._isSpeedTestingAgent();
     if (!isSpeedTest) {
@@ -357,142 +409,246 @@ onDOMReady(() => {
         }, 4000);
     }
 
-    if (!searchModal) return;
+    if (!searchModal || !searchInput) return;
 
-    // Definerte forslag (Smarte snarveier - Dynamisk lokalisert)
     const siteSearchSuggestions = getSiteSearchSuggestions();
-    const lang = getCurrentLanguage();
     let selectedIndex = -1;
+    let lastFocus = null;
+    const tx = (no, en, es) => hkmTx(no, en, es);
 
-    // Helper to get visible results/suggestions elements
     function getVisibleSearchItems() {
-        if (suggestionsContainer && !suggestionsContainer.classList.contains('hidden')) {
-            return Array.from(suggestionsContainer.querySelectorAll('.search-suggestion-item'));
-        }
-        if (resultsContainer && !resultsContainer.classList.contains('hidden')) {
-            return Array.from(resultsContainer.querySelectorAll('.site-search-result-item'));
-        }
-        return [];
+        const scope = resultsContainer && !resultsContainer.classList.contains('hidden') ? resultsContainer : suggestionsContainer;
+        return scope ? Array.from(scope.querySelectorAll('.hks-item')) : [];
     }
 
-    // Helper to update selection visual states
     function selectSearchItem(index, items) {
-        items.forEach(item => item.classList.remove('selected'));
+        items.forEach((item) => {
+            item.classList.remove('selected');
+            item.removeAttribute('aria-selected');
+        });
         if (index >= 0 && index < items.length) {
             const selectedItem = items[index];
             selectedItem.classList.add('selected');
-            
-            // Scroll alignment within search suggestions/results container
+            selectedItem.setAttribute('aria-selected', 'true');
             selectedItem.scrollIntoView({ block: 'nearest' });
         }
     }
 
-    // Inject popular search tags dynamically inside modal
-    const modalTitle = searchModal.querySelector('.search-modal-title');
-    if (modalTitle && !searchModal.querySelector('.search-popular-tags')) {
-        const tagsHtml = `
-            <div class="search-popular-tags">
-                <span class="search-popular-title">${lang === 'en' ? 'Popular searches:' : (lang === 'es' ? 'Búsquedas populares:' : 'Populære søk:')}</span>
-                <button class="search-tag-btn" data-tag="Tro">${lang === 'en' ? 'Faith' : (lang === 'es' ? 'Fe' : 'Tro')}</button>
-                <button class="search-tag-btn" data-tag="Nåde">${lang === 'en' ? 'Grace' : (lang === 'es' ? 'Gracia' : 'Nåde')}</button>
-                <button class="search-tag-btn" data-tag="Jesus">Jesus</button>
-                <button class="search-tag-btn" data-tag="Leseplan">${lang === 'en' ? 'Reading Plan' : (lang === 'es' ? 'Plan' : 'Leseplan')}</button>
-                <button class="search-tag-btn" data-tag="Gave">${lang === 'en' ? 'Give' : (lang === 'es' ? 'Dar' : 'Gave')}</button>
-            </div>
-        `;
-        modalTitle.insertAdjacentHTML('afterend', tagsHtml);
-        
-        // Add event listeners to tags
-        searchModal.querySelectorAll('.search-tag-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tagValue = btn.getAttribute('data-tag');
-                if (searchInput) {
-                    searchInput.value = tagValue;
-                    selectedIndex = -1;
-                    if (suggestionsContainer) suggestionsContainer.classList.add('hidden');
-                    if (resultsContainer) {
-                        resultsContainer.classList.remove('hidden');
-                        performSiteSearch(tagValue, resultsContainer);
-                    }
-                }
-            });
-        });
+    function showResults() {
+        suggestionsContainer?.classList.add('hidden');
+        popularSlot?.classList.add('hidden');
+        resultsContainer?.classList.remove('hidden');
     }
 
-    function openSearch() {
-        // Start pre-fetching all search data in the background
-        preFetchSearchData();
+    function showStart() {
+        resultsContainer?.classList.add('hidden');
+        popularSlot?.classList.remove('hidden');
+        suggestionsContainer?.classList.remove('hidden');
+    }
 
+    function runSearch(query, isLive = false) {
+        selectedIndex = -1;
+        showResults();
+        performSiteSearch(query, resultsContainer, isLive);
+    }
+
+    // Popular topics as chips
+    if (popularSlot) {
+        const tags = [
+            [tx('Tro', 'Faith', 'Fe'), 'Tro'],
+            [tx('Bønn', 'Prayer', 'Oración'), 'Bønn'],
+            ['Jesus', 'Jesus'],
+            [tx('Leseplan', 'Reading plan', 'Plan de lectura'), 'Leseplan'],
+            [tx('Joh 3,16', 'John 3:16', 'Juan 3:16'), tx('Joh 3,16', 'John 3:16', 'Juan 3:16')],
+            [tx('Gave', 'Give', 'Dar'), 'Gave']
+        ];
+        popularSlot.innerHTML = `
+            <div class="hks-label">${escapeHtml(tx('Populære søk', 'Popular searches', 'Búsquedas populares'))}</div>
+            <div class="hks-chips">${tags.map(([label, value]) => `<button type="button" class="hks-chip" data-hks-query="${escapeHtml(value)}">${escapeHtml(label)}</button>`).join('')}</div>`;
+    }
+
+    function updateSiteSearchSuggestions(query) {
+        if (!suggestionsContainer) return;
+        const q = (query || '').toLowerCase();
+        let html = '';
+
+        if (q.length < 1) {
+            const recent = hksReadRecent();
+            if (recent.length) {
+                html += `
+                    <div class="hks-group">
+                        <div class="hks-label hks-label-row">
+                            <span>${escapeHtml(tx('Nylige søk', 'Recent searches', 'Búsquedas recientes'))}</span>
+                            <button type="button" class="hks-link" data-hks-clear-recent>${escapeHtml(tx('Tøm', 'Clear', 'Borrar'))}</button>
+                        </div>
+                        ${recent.map((item) => `
+                            <div class="hks-item hks-item-recent" role="option" tabindex="-1" data-hks-query="${escapeHtml(item)}">
+                                <span class="hks-item-icon"><span class="material-symbols-outlined" aria-hidden="true">history</span></span>
+                                <span class="hks-item-text"><span class="hks-item-title">${escapeHtml(item)}</span></span>
+                                <button type="button" class="hks-item-remove" data-hks-remove="${escapeHtml(item)}" aria-label="${escapeHtml(tx('Fjern', 'Remove', 'Quitar'))}">
+                                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                                </button>
+                            </div>`).join('')}
+                    </div>`;
+            }
+            html += `
+                <div class="hks-group">
+                    <div class="hks-label">${escapeHtml(tx('Snarveier', 'Shortcuts', 'Accesos rápidos'))}</div>
+                    ${siteSearchSuggestions.map((item) => hksItemMarkup({ url: item.url, icon: item.icon, title: item.label, sub: item.hint, query: '' })).join('')}
+                </div>`;
+        } else {
+            const filtered = siteSearchSuggestions.filter((item) =>
+                item.label.toLowerCase().includes(q) || (item.hint || '').toLowerCase().includes(q)
+            ).slice(0, 5);
+            if (filtered.length) {
+                html = `
+                    <div class="hks-group">
+                        <div class="hks-label">${escapeHtml(tx('Snarveier', 'Shortcuts', 'Accesos rápidos'))}</div>
+                        ${filtered.map((item) => hksItemMarkup({ url: item.url, icon: item.icon, title: item.label, sub: item.hint, query: q })).join('')}
+                    </div>`;
+            }
+        }
+
+        suggestionsContainer.innerHTML = html;
+        showStart();
+    }
+
+    function openSearch(initialQuery = '') {
+        preFetchSearchData();
         if (window.HKM_UI?.isMegaMenuOpen?.()) {
             window.HKM_UI.closeMegaMenu();
         }
+        lastFocus = document.activeElement;
         searchModal.classList.add('active');
+        document.documentElement.classList.add('hks-open');
         lockBodyScroll('site-search-v2');
         selectedIndex = -1;
-        if (searchInput) {
-            searchInput.value = '';
-            const searchIcon = document.querySelector('#site-search-modal .search-input-group span.material-symbols-outlined');
-            if (searchIcon) {
-                searchIcon.textContent = 'search';
-                searchIcon.classList.remove('animate-spin');
-            }
-            if (suggestionsContainer) {
-                updateSiteSearchSuggestions('');
-                suggestionsContainer.classList.remove('hidden');
-            }
-            if (resultsContainer) resultsContainer.classList.add('hidden');
-            setTimeout(() => searchInput?.focus(), 100);
-        }
+        searchInput.value = initialQuery;
+        if (clearBtn) clearBtn.hidden = !initialQuery;
+        hksSetSpinner(false);
+        if (initialQuery) runSearch(initialQuery);
+        else updateSiteSearchSuggestions('');
+        requestAnimationFrame(() => searchInput.focus({ preventScroll: true }));
     }
 
     function closeSearchModal() {
-        searchModal?.classList.remove('active');
+        if (!searchModal.classList.contains('active')) return;
+        searchModal.classList.remove('active');
+        document.documentElement.classList.remove('hks-open');
         unlockBodyScroll('site-search-v2');
         selectedIndex = -1;
+        if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
     }
 
-    if (searchTrigger) {
-        searchTrigger.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#global-search-opener')) {
             e.preventDefault();
             openSearch();
-        });
-    }
+        }
+    });
 
-    if (closeSearch) {
-        closeSearch.addEventListener('click', closeSearchModal);
-    }
+    closeBtn?.addEventListener('click', closeSearchModal);
 
-    // Lukk ved klikk utenfor container
-    if (searchModal) {
-        searchModal.addEventListener('click', (e) => {
-            if (e.target === searchModal) closeSearchModal();
-        });
-    }
+    clearBtn?.addEventListener('click', () => {
+        searchInput.value = '';
+        clearBtn.hidden = true;
+        updateSiteSearchSuggestions('');
+        searchInput.focus();
+    });
 
-    // Snarveier (Lukk med ESC, åpne med CMD+K / Ctrl+K, piltaster + enter navigasjon)
+    searchModal.addEventListener('click', (e) => {
+        if (e.target === searchModal) {
+            closeSearchModal();
+            return;
+        }
+        const removeBtn = e.target.closest('[data-hks-remove]');
+        if (removeBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            hksRemoveRecent(removeBtn.getAttribute('data-hks-remove'));
+            updateSiteSearchSuggestions('');
+            searchInput.focus();
+            return;
+        }
+        if (e.target.closest('[data-hks-clear-recent]')) {
+            try { localStorage.removeItem(HKS_RECENT_KEY); } catch (err) { /* ignore */ }
+            updateSiteSearchSuggestions('');
+            searchInput.focus();
+            return;
+        }
+        const queryEl = e.target.closest('[data-hks-query]');
+        if (queryEl) {
+            const value = queryEl.getAttribute('data-hks-query');
+            searchInput.value = value;
+            if (clearBtn) clearBtn.hidden = false;
+            hksSaveRecent(value);
+            runSearch(value);
+            searchInput.focus();
+            return;
+        }
+        const moreBtn = e.target.closest('[data-hks-more]');
+        if (moreBtn) {
+            moreBtn.parentElement.querySelectorAll('.hks-more').forEach((el) => { el.hidden = false; });
+            moreBtn.remove();
+            searchInput.focus();
+            return;
+        }
+        const hrefItem = e.target.closest('[data-hks-href]');
+        if (hrefItem && !e.target.closest('a')) {
+            hksSaveRecent(searchInput.value);
+            window.location.href = hrefItem.getAttribute('data-hks-href');
+            return;
+        }
+        const link = e.target.closest('a.hks-item, a.hks-chip');
+        if (link) {
+            hksSaveRecent(searchInput.value);
+            setTimeout(closeSearchModal, 0);
+        }
+    });
+
+    // Shortcuts: Esc closes, Cmd/Ctrl+K or "/" opens, arrows + Enter navigate, Tab stays inside
     document.addEventListener('keydown', (e) => {
-        if (!searchModal || !searchModal.classList.contains('active')) {
+        if (!searchModal.classList.contains('active')) {
+            const typing = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                openSearch();
+            } else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
                 e.preventDefault();
                 openSearch();
             }
             return;
         }
 
-        // Search modal is active
         if (e.key === 'Escape') {
+            e.preventDefault();
             closeSearchModal();
             return;
         }
 
-        const items = getVisibleSearchItems();
-        if (items.length === 0) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            closeSearchModal();
+            return;
+        }
 
-        if (e.key === 'ArrowDown') {
+        if (e.key === 'Tab') {
+            const focusables = Array.from(searchModal.querySelectorAll('input, button:not([hidden]), a[href]')).filter((el) => el.offsetParent !== null);
+            if (focusables.length) {
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+            return;
+        }
+
+        const items = getVisibleSearchItems();
+        if (e.key === 'ArrowDown' && items.length) {
             e.preventDefault();
             selectedIndex = (selectedIndex + 1) % items.length;
             selectSearchItem(selectedIndex, items);
-        } else if (e.key === 'ArrowUp') {
+        } else if (e.key === 'ArrowUp' && items.length) {
             e.preventDefault();
             selectedIndex = (selectedIndex - 1 + items.length) % items.length;
             selectSearchItem(selectedIndex, items);
@@ -500,132 +656,57 @@ onDOMReady(() => {
             if (selectedIndex >= 0 && selectedIndex < items.length) {
                 e.preventDefault();
                 items[selectedIndex].click();
-                closeSearchModal();
+                return;
+            }
+            if (e.target === searchInput) {
+                e.preventDefault();
+                const query = searchInput.value.trim();
+                if (query) {
+                    hksSaveRecent(query);
+                    clearTimeout(searchDebounce);
+                    runSearch(query);
+                }
             }
         }
     });
 
-    // Sanntids-forslag mens brukeren skriver
+    // Live results while typing
     let searchDebounce;
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            const query = e.target.value.trim();
-            selectedIndex = -1;
-            
-            // Vis shortcuts hvis veldig kort søk
-            if (query.length < 2) {
-                const searchIcon = document.querySelector('#site-search-modal .search-input-group span.material-symbols-outlined');
-                if (searchIcon) {
-                    searchIcon.textContent = 'search';
-                    searchIcon.classList.remove('animate-spin');
-                }
-                updateSiteSearchSuggestions(query.toLowerCase());
-                if (resultsContainer) resultsContainer.classList.add('hidden');
-                return;
-            }
+    searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        selectedIndex = -1;
+        if (clearBtn) clearBtn.hidden = !e.target.value;
+        clearTimeout(searchDebounce);
 
-            // Live Søk med Debounce
-            clearTimeout(searchDebounce);
-            searchDebounce = setTimeout(() => {
-                if (suggestionsContainer) suggestionsContainer.classList.add('hidden');
-                performSiteSearch(query, resultsContainer, true);
-            }, 300);
-        });
-
-        searchInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                const query = searchInput.value.trim();
-                if (selectedIndex >= 0) return; // Arrow navigation Enter is handled in keydown
-                if (query) {
-                    if (suggestionsContainer) suggestionsContainer.classList.add('hidden');
-                    if (resultsContainer) {
-                        resultsContainer.classList.remove('hidden');
-                        performSiteSearch(query, resultsContainer);
-                    }
-                }
-            }
-        });
-    }
-
-    function updateSiteSearchSuggestions(query) {
-        if (!suggestionsContainer) return;
-        const lang = getCurrentLanguage();
-
-        if (query.length < 1) {
-            suggestionsContainer.innerHTML = `
-                <div class="search-suggestions-header">${lang === 'en' ? 'Quick Links' : (lang === 'es' ? 'Enlaces Rápidos' : 'Hurtiglenker')}</div>
-                ${siteSearchSuggestions.map(item => `
-                    <div class="search-suggestion-item" onclick="window.location.href='${item.url}'">
-                        <div class="search-suggestion-icon">
-                            <span class="material-symbols-outlined">${item.icon}</span>
-                        </div>
-                        <div class="search-suggestion-content">
-                            <span class="search-suggestion-label">${item.label}</span>
-                            <span class="search-suggestion-type">${item.type}</span>
-                        </div>
-                        <i class="fas fa-arrow-right" style="font-size: 18px; color: #cbd5e1;" aria-hidden="true"></i>
-                    </div>
-                `).join('')}
-            `;
-            suggestionsContainer.classList.remove('hidden');
-            if (resultsContainer) resultsContainer.classList.add('hidden');
+        if (query.length < 2) {
+            hksSetSpinner(false);
+            updateSiteSearchSuggestions(query.toLowerCase());
             return;
         }
 
-        const filtered = siteSearchSuggestions.filter(item => 
-            item.label.toLowerCase().includes(query) || 
-            item.type.toLowerCase().includes(query)
-        ).slice(0, 5);
+        searchDebounce = setTimeout(() => runSearch(query, true), 220);
+    });
 
-        if (filtered.length > 0) {
-            suggestionsContainer.innerHTML = `
-                <div class="search-suggestions-header">${lang === 'en' ? 'Suggestions' : (lang === 'es' ? 'Sugerencias' : 'Forslag')}</div>
-                ${filtered.map(item => `
-                    <div class="search-suggestion-item" onclick="window.location.href='${item.url}'">
-                        <div class="search-suggestion-icon">
-                            <span class="material-symbols-outlined">${item.icon}</span>
-                        </div>
-                        <div class="search-suggestion-content">
-                            <span class="search-suggestion-label">${item.label}</span>
-                            <span class="search-suggestion-type">${item.type}</span>
-                        </div>
-                        <i class="fas fa-arrow-right" style="font-size: 18px; color: #cbd5e1;" aria-hidden="true"></i>
-                    </div>
-                `).join('')}
-            `;
-            suggestionsContainer.classList.remove('hidden');
-            if (resultsContainer) resultsContainer.classList.add('hidden');
-        } else {
-            suggestionsContainer.classList.add('hidden');
-        }
-    }
-
-    // Eksponer til globalt scope for bruk i f.eks. mega-meny
     window.HKM_SEARCH = {
         open: openSearch,
         close: closeSearchModal
     };
 
-    // Støtt søk fra mega-meny
+    // Search from the mega menu field
     const megaMenuSearch = document.querySelector('#mega-menu input[type="text"]');
     if (megaMenuSearch) {
-        megaMenuSearch.addEventListener('keypress', (e) => {
+        megaMenuSearch.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 const query = megaMenuSearch.value.trim();
                 if (query) {
-                    openSearch();
-                    searchInput.value = query;
-                    if (resultsContainer) {
-                        resultsContainer.classList.remove('hidden');
-                        performSiteSearch(query, resultsContainer);
-                    }
+                    e.preventDefault();
+                    hksSaveRecent(query);
+                    openSearch(query);
                 }
             }
         });
     }
 });
-
-
 // ===================================
 // Hero Slider
 // ===================================
@@ -890,36 +971,36 @@ function getSiteSearchSuggestions() {
     const lang = getCurrentLanguage();
     if (lang === 'en') {
         return [
-            { label: 'Blog & News', type: 'PAGES', url: getLocalizedUrl('blogg'), icon: 'article' },
-            { label: 'Podcast (Audio & Video)', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
-            { label: 'Upcoming Events', type: 'EVENT', url: getLocalizedUrl('arrangementer'), icon: 'event' },
-            { label: 'Give (Donations)', type: 'GIVING', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
-            { label: 'About His Kingdom Ministry', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
-            { label: 'Contact us', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
-            { label: 'Bible online', type: 'STUDY', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
-            { label: 'Reading Plans', type: 'STUDY', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
+            { label: 'Blog & News', hint: 'Articles and updates', type: 'PAGES', url: getLocalizedUrl('blogg'), icon: 'article' },
+            { label: 'Podcast (Audio & Video)', hint: 'Listen to Tro og Liv', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
+            { label: 'Upcoming Events', hint: 'Meetings, seminars and gatherings', type: 'EVENT', url: getLocalizedUrl('arrangementer'), icon: 'event' },
+            { label: 'Give (Donations)', hint: 'Support the work with Vipps or card', type: 'GIVING', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
+            { label: 'About His Kingdom Ministry', hint: 'Vision, values and who we are', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
+            { label: 'Contact us', hint: 'Email, phone and contact form', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
+            { label: 'Bible online', hint: 'Read and search the Bible', type: 'STUDY', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
+            { label: 'Reading Plans', hint: 'Read the Bible day by day', type: 'STUDY', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
         ];
     } else if (lang === 'es') {
         return [
-            { label: 'Blog y Noticias', type: 'PÁGINAS', url: getLocalizedUrl('blogg'), icon: 'article' },
-            { label: 'Podcast (Audio y Video)', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
-            { label: 'Próximos Eventos', type: 'EVENTO', url: getLocalizedUrl('arrangementer'), icon: 'event' },
-            { label: 'Dar Ofrenda (Donaciones)', type: 'DONACIONES', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
-            { label: 'Sobre His Kingdom Ministry', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
-            { label: 'Contáctenos', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
-            { label: 'Biblia en línea', type: 'ESTUDIO', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
-            { label: 'Planes de Lectura', type: 'ESTUDIO', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
+            { label: 'Blog y Noticias', hint: 'Artículos y novedades', type: 'PÁGINAS', url: getLocalizedUrl('blogg'), icon: 'article' },
+            { label: 'Podcast (Audio y Video)', hint: 'Escucha Tro og Liv', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
+            { label: 'Próximos Eventos', hint: 'Reuniones, seminarios y encuentros', type: 'EVENTO', url: getLocalizedUrl('arrangementer'), icon: 'event' },
+            { label: 'Dar Ofrenda (Donaciones)', hint: 'Apoya la obra con tarjeta o Vipps', type: 'DONACIONES', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
+            { label: 'Sobre His Kingdom Ministry', hint: 'Visión, valores y quiénes somos', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
+            { label: 'Contáctenos', hint: 'Correo, teléfono y formulario', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
+            { label: 'Biblia en línea', hint: 'Lee y busca en la Biblia', type: 'ESTUDIO', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
+            { label: 'Planes de Lectura', hint: 'Lee la Biblia día a día', type: 'ESTUDIO', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
         ];
     } else {
         return [
-            { label: 'Blogg & Nyheter', type: 'SIDER', url: getLocalizedUrl('blogg'), icon: 'article' },
-            { label: 'Podcast (Lyd & Video)', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
-            { label: 'Kommende Arrangementer', type: 'EVENT', url: getLocalizedUrl('arrangementer'), icon: 'event' },
-            { label: 'Gi Gave (Donasjoner)', type: 'GIVING', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
-            { label: 'Om His Kingdom Ministry', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
-            { label: 'Kontakt oss', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
-            { label: 'Nettbibel', type: 'STUDIE', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
-            { label: 'Leseplaner', type: 'STUDIE', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
+            { label: 'Blogg & Nyheter', hint: 'Artikler og oppdateringer', type: 'SIDER', url: getLocalizedUrl('blogg'), icon: 'article' },
+            { label: 'Podcast (Lyd & Video)', hint: 'Lytt til Tro og Liv', type: 'MEDIA', url: getLocalizedUrl('podcast'), icon: 'podcasts' },
+            { label: 'Kommende Arrangementer', hint: 'Møter, seminarer og samlinger', type: 'EVENT', url: getLocalizedUrl('arrangementer'), icon: 'event' },
+            { label: 'Gi Gave (Donasjoner)', hint: 'Støtt arbeidet med Vipps eller kort', type: 'GIVING', url: getLocalizedUrl('donasjoner'), icon: 'volunteer_activism' },
+            { label: 'Om His Kingdom Ministry', hint: 'Visjon, verdier og hvem vi er', type: 'INFO', url: getLocalizedUrl('om-oss'), icon: 'info' },
+            { label: 'Kontakt oss', hint: 'E-post, telefon og kontaktskjema', type: 'INFO', url: getLocalizedUrl('kontakt'), icon: 'mail' },
+            { label: 'Nettbibel', hint: 'Les og søk i Bibelen', type: 'STUDIE', url: getLocalizedUrl('bibel'), icon: 'menu_book' },
+            { label: 'Leseplaner', hint: 'Les Bibelen dag for dag', type: 'STUDIE', url: getLocalizedUrl('leseplaner'), icon: 'calendar_today' }
         ];
     }
 }
@@ -933,38 +1014,21 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
 
     const q = (query || '').trim();
     if (!q) {
-        resultsEl.innerHTML = ("<p class=\"site-search-helper\">" + hkmTx("Skriv inn et søkeord og trykk Enter.", "Type a search term and press Enter.", "Escribe un término de búsqueda y pulsa Intro.") + "</p>");
+        resultsEl.innerHTML = hksMessage(hkmTx("Skriv inn et søkeord og trykk Enter.", "Type a search term and press Enter.", "Escribe un término de búsqueda y pulsa Intro."), 'search');
         return;
     }
 
-    const searchIcon = document.querySelector('#site-search-modal .search-input-group span.material-symbols-outlined');
-    if (searchIcon) {
-        searchIcon.textContent = 'sync';
-        searchIcon.classList.add('animate-spin');
-    }
+    hksSetSpinner(true);
     window._activeSiteSearchCount = (window._activeSiteSearchCount || 0) + 1;
 
     const restoreIcon = () => {
         window._activeSiteSearchCount = Math.max(0, (window._activeSiteSearchCount || 0) - 1);
-        if (window._activeSiteSearchCount === 0 && searchIcon) {
-            searchIcon.textContent = 'search';
-            searchIcon.classList.remove('animate-spin');
-        }
+        if (window._activeSiteSearchCount === 0) hksSetSpinner(false);
     };
 
-    if (isLive) {
-        // Only show full loading spinner if we don't have cached data to display instantly
-        const hasCachedData = !!(window._siteSearchContentDocs && window._siteSearchReadingPlans && window._siteSearchCourses);
-        if (!hasCachedData) {
-            resultsEl.innerHTML = `
-                <div style="padding: 40px 20px; display: flex; align-items: center; justify-content: center; gap: 12px;">
-                    <div class="spinner" style="width: 24px; height: 24px; border: 3.5px solid rgba(27,73,101,0.15); border-top-color: #1B4965; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
-                    <span style="font-size: 14.5px; color: #64748b; font-weight: 600;">${hkmTx("Søker...", "Searching...", "Buscando...")}</span>
-                </div>
-            `;
-        }
-    } else {
-        resultsEl.innerHTML = ("<p class=\"site-search-helper\">" + hkmTx("Søker i innhold...", "Searching content...", "Buscando en el contenido...") + "</p>");
+    const hasCachedData = !!(window._siteSearchContentDocs && window._siteSearchReadingPlans && window._siteSearchCourses);
+    if (!hasCachedData || !isLive) {
+        resultsEl.innerHTML = hksSkeleton();
     }
     resultsEl.classList.remove('hidden');
 
@@ -973,7 +1037,7 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
         (typeof window.firebaseService.canReadPublicContent === 'function' && window.firebaseService.canReadPublicContent())
     );
     if (!isServiceReady) {
-        resultsEl.innerHTML = ("<p class=\"site-search-helper\">" + hkmTx("Innhold kan ikke søkes akkurat nå.", "Content cannot be searched right now.", "No se puede buscar contenido en este momento.") + "</p>");
+        resultsEl.innerHTML = hksMessage(hkmTx("Innhold kan ikke søkes akkurat nå.", "Content cannot be searched right now.", "No se puede buscar contenido en este momento."), 'cloud_off');
         restoreIcon();
         return;
     }
@@ -1064,7 +1128,7 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
         if (activeQuery !== qLower) return;
 
         if (!results.length) {
-            resultsEl.innerHTML = `<p class="site-search-helper">${lang === 'en' ? 'No results found.' : (lang === 'es' ? 'No se encontraron resultados.' : 'Ingen treff for dette søket.')}</p>`;
+            resultsEl.innerHTML = hksMessage(lang === 'en' ? `No results for “${q}”. Try another word or a Bible reference.` : (lang === 'es' ? `Sin resultados para «${q}». Prueba otra palabra o una cita bíblica.` : `Ingen treff for «${q}». Prøv et annet ord eller et bibelvers.`));
             return;
         }
 
@@ -1074,25 +1138,28 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
             groups[r.type].push(r);
         });
 
-        let html = '';
+        const total = results.length;
+        let html = `<div class="hks-count">${lang === 'en' ? `${total} ${total === 1 ? 'result' : 'results'}` : (lang === 'es' ? `${total} ${total === 1 ? 'resultado' : 'resultados'}` : `${total} treff`)}</div>`;
+        const PER_GROUP = 5;
         for (const [type, items] of Object.entries(groups)) {
+            const icon = hksIconForType(type);
             html += `
-                <div class="search-result-group">
-                    <div class="search-result-group-title">${escapeHtml(type)}</div>
-                    <div class="search-result-group-items">
-                        ${items.map(r => `
-                            <div class="site-search-result-item" onclick="if(!event.target.closest('a')) window.location.href='${r.url}'">
-                                <div class="search-result-item-content">
-                                    <div class="search-result-item-title">${escapeHtml(r.title)}</div>
-                                    ${r.snippet ? `<div class="search-result-item-snippet" ${r.type.includes('Bibel') || r.type.includes('Bible') || r.type.includes('Biblia') ? 'style="white-space: normal !important;"' : ''}>${escapeHtml(r.snippet)}</div>` : ''}
-                                    ${r.versesHtml ? `<div class="search-result-verses" style="margin-top: 8px;">${r.versesHtml}</div>` : ''}
-                                </div>
-                                ${r.meta ? `<span class="search-result-item-meta">${escapeHtml(r.meta)}</span>` : ''}
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
+                <div class="hks-group">
+                    <div class="hks-label hks-label-row"><span>${escapeHtml(type)}</span><span class="hks-label-count">${items.length}</span></div>
+                    ${items.map((r, i) => {
+                        const markup = hksItemMarkup({
+                            url: r.url,
+                            icon,
+                            title: r.title,
+                            sub: r.snippet,
+                            meta: r.meta,
+                            query: q,
+                            extra: r.versesHtml ? `<span class="hks-verses">${r.versesHtml}</span>` : ''
+                        });
+                        return i >= PER_GROUP ? markup.replace('class="hks-item"', 'class="hks-item hks-more" hidden') : markup;
+                    }).join('')}
+                    ${items.length > PER_GROUP ? `<button type="button" class="hks-show-more" data-hks-more>${lang === 'en' ? `Show ${items.length - PER_GROUP} more` : (lang === 'es' ? `Mostrar ${items.length - PER_GROUP} más` : `Vis ${items.length - PER_GROUP} til`)}</button>` : ''}
+                </div>`;
         }
         resultsEl.innerHTML = html;
     };
@@ -1185,7 +1252,7 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
                     results.push({
                         type: lang === 'en' ? 'Page' : (lang === 'es' ? 'Página' : 'Side'),
                         title: labelText,
-                        meta: hit.path,
+                        meta: '',
                         url: getLocalizedUrl(page.url),
                         snippet: makeSnippet(hit.text, q)
                     });
@@ -1478,7 +1545,7 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
                         const bibleUrlBase = getLocalizedUrl('bibel.html');
                         versesHtml = dictData.crossReferences.map(refObj => {
                             const cleanRef = refObj.ref.trim();
-                            return `<a href="${bibleUrlBase}?ref=${encodeURIComponent(cleanRef)}" class="search-tag-btn" style="display: inline-block !important; font-size: 11px !important; margin: 4px 4px 0 0 !important; text-decoration: none !important;">${cleanRef}</a>`;
+                            return `<a href="${bibleUrlBase}?ref=${encodeURIComponent(cleanRef)}" class="hks-chip hks-chip-sm">${escapeHtml(cleanRef)}</a>`;
                         }).join('');
                     }
                     
@@ -1622,7 +1689,7 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
 
     } catch (err) {
         console.error('Feil ved søk:', err);
-        resultsEl.innerHTML = ("<p class=\"site-search-helper\">" + hkmTx("Det oppstod en feil ved søk. Prøv igjen senere.", "An error occurred while searching. Please try again later.", "Se produjo un error en la búsqueda. Inténtalo de nuevo más tarde.") + "</p>");
+        resultsEl.innerHTML = hksMessage(hkmTx("Det oppstod en feil ved søk. Prøv igjen senere.", "An error occurred while searching. Please try again later.", "Se produjo un error en la búsqueda. Inténtalo de nuevo más tarde."), 'error');
         restoreIcon();
     }
 }
