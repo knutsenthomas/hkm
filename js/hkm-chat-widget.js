@@ -37,7 +37,7 @@ const T = {
     team: 'Teamet i HKM',
     hello: 'Hei 👋',
     homeTitle: 'Hvordan kan vi hjelpe deg?',
-    homeIntro: 'Still et spørsmål, del et bønnebehov eller finn fram på nettsiden.',
+    homeIntro: 'Still et spørsmål eller finn fram på nettsiden. Vi hjelper deg gjerne.',
     sendUs: 'Send oss en melding',
     continueConv: 'Fortsett samtalen',
     you: 'Du',
@@ -99,7 +99,6 @@ const T = {
     error: 'Noe gikk galt. Prøv igjen om litt.',
     transcriptTitle: 'Samtale med His Kingdom Ministry',
     topics: [
-      { id: 'prayer', icon: 'heart', label: 'Be om forbønn', q: 'Jeg ønsker forbønn' },
       { id: 'bible', icon: 'book', label: 'Bibelstudier og leseplaner', q: 'Hvor finner jeg bibelstudiene?' },
       { id: 'events', icon: 'calendar', label: 'Kommende arrangementer', q: 'Hvilke arrangementer kommer?' },
       { id: 'podcast', icon: 'mic', label: 'Podkast og undervisning', q: 'Hvor kan jeg lytte til podkasten?' },
@@ -107,7 +106,6 @@ const T = {
       { id: 'contact', icon: 'mail', label: 'Kontakt oss', q: 'Hvordan kontakter jeg dere?' }
     ],
     answers: {
-      prayer: 'Så fint at du vil dele det med oss. 🙏 Skriv det du ønsker forbønn for i feltet under. Det du skriver går bare til teamet vårt.',
       bible: 'Du finner bibelstudier, undervisning og leseplaner under [Bibelstudier]({studies}). Bibelen kan du lese rett på nettsiden under [Bibelen]({bible}). Leter du etter noe bestemt? Skriv det her, så hjelper vi deg.',
       events: 'Alle møter, seminarer og kurs ligger under [Arrangementer]({events}). Der kan du også melde deg på.',
       podcast: 'Du kan lytte til podkasten og se undervisning under [Podkast]({podcast}).',
@@ -124,7 +122,7 @@ const T = {
     team: 'The HKM team',
     hello: 'Hi there 👋',
     homeTitle: 'How can we help you?',
-    homeIntro: 'Ask a question, share a prayer need or find your way around the site.',
+    homeIntro: 'Ask a question or find your way around the site. We are happy to help.',
     sendUs: 'Send us a message',
     continueConv: 'Continue the conversation',
     you: 'You',
@@ -186,7 +184,6 @@ const T = {
     error: 'Something went wrong. Please try again shortly.',
     transcriptTitle: 'Conversation with His Kingdom Ministry',
     topics: [
-      { id: 'prayer', icon: 'heart', label: 'Ask for prayer', q: 'I would like prayer' },
       { id: 'bible', icon: 'book', label: 'Bible studies and reading plans', q: 'Where can I find Bible studies?' },
       { id: 'events', icon: 'calendar', label: 'Upcoming events', q: 'What events are coming up?' },
       { id: 'podcast', icon: 'mic', label: 'Podcast and teaching', q: 'Where can I listen to the podcast?' },
@@ -194,7 +191,6 @@ const T = {
       { id: 'contact', icon: 'mail', label: 'Contact us', q: 'How do I contact you?' }
     ],
     answers: {
-      prayer: 'We are glad you want to share it with us. 🙏 Write what you would like prayer for in the field below. It only goes to our team.',
       bible: 'You will find Bible studies, teaching and reading plans under [Bible studies]({studies}). You can read the Bible right on the site under [Bible]({bible}). Looking for something specific? Write it here and we will help.',
       events: 'All meetings, seminars and courses are listed under [Events]({events}), where you can also sign up.',
       podcast: 'You can listen to the podcast and watch teaching under [Podcast]({podcast}).',
@@ -211,7 +207,7 @@ const T = {
     team: 'El equipo de HKM',
     hello: '¡Hola! 👋',
     homeTitle: '¿Cómo podemos ayudarte?',
-    homeIntro: 'Haz una pregunta, comparte una petición de oración o encuentra lo que buscas.',
+    homeIntro: 'Haz una pregunta o encuentra lo que buscas. Te ayudamos con gusto.',
     sendUs: 'Envíanos un mensaje',
     continueConv: 'Continuar la conversación',
     you: 'Tú',
@@ -273,7 +269,6 @@ const T = {
     error: 'Algo salió mal. Inténtalo de nuevo en un momento.',
     transcriptTitle: 'Conversación con His Kingdom Ministry',
     topics: [
-      { id: 'prayer', icon: 'heart', label: 'Pedir oración', q: 'Me gustaría pedir oración' },
       { id: 'bible', icon: 'book', label: 'Estudios bíblicos y planes', q: '¿Dónde encuentro estudios bíblicos?' },
       { id: 'events', icon: 'calendar', label: 'Próximos eventos', q: '¿Qué eventos vienen?' },
       { id: 'podcast', icon: 'mic', label: 'Pódcast y enseñanza', q: '¿Dónde puedo escuchar el pódcast?' },
@@ -281,7 +276,6 @@ const T = {
       { id: 'contact', icon: 'mail', label: 'Contacto', q: '¿Cómo puedo contactarlos?' }
     ],
     answers: {
-      prayer: 'Nos alegra que quieras compartirlo con nosotros. 🙏 Escribe abajo por qué quieres que oremos. Solo lo verá nuestro equipo.',
       bible: 'Encontrarás estudios bíblicos, enseñanza y planes de lectura en [Estudios bíblicos]({studies}). Puedes leer la Biblia en la web en [Biblia]({bible}). ¿Buscas algo concreto? Escríbelo aquí y te ayudamos.',
       events: 'Todas las reuniones, seminarios y cursos están en [Eventos]({events}), donde también puedes inscribirte.',
       podcast: 'Puedes escuchar el pódcast y ver enseñanzas en [Pódcast]({podcast}).',
@@ -1377,7 +1371,7 @@ export function initHkmChatWidget() {
       state.agentTypingAt = null;
       state.local.push({ id: uuid(), from: 'bot', name: brand, text: fillPaths(t.answers[id], lang), at: new Date() });
       renderThread(true);
-      if (id === 'prayer' || id === 'contact') input.focus();
+      if (id === 'contact') input.focus();
     }, 650);
   }
 
