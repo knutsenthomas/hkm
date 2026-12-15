@@ -1,13 +1,19 @@
 /* Duralux-style dropdowns in the admin top bar (2026-12-10).
  * #todo-shortcut-btn -> list of open tasks (data from todo-drawer.js: window.hkmTodoActive / 'hkm:todos').
- * #messages-bell     -> list of new contact messages (contactMessages where status == 'ny').
+ * #messages-bell     -> the admin inbox's unread items: contactMessages with status 'ny' and
+ *                       visitorChats whose last message is from the visitor and not read by an agent.
+ * 2026-12-15: this file is the ONLY place that sets the bell count and the Innboks badge
+ * (window.hkmInboxBellOwned). The count and the list come from the same snapshot, so they always match.
+ * Members' own Min side notifications (user_notifications) are not admin inbox items and are not counted.
  * Real data only. Footer links go to the full pages. */
 (function () {
     'use strict';
     if (window.__dxTopDrops) return;
     window.__dxTopDrops = true;
 
-    var drop = null, openFor = null, msgs = null, msgUnsub = null;
+    var drop = null, openFor = null, msgs = null;
+    var mail = null, chats = null, unsubs = [];
+    window.hkmInboxBellOwned = true;
 
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function onIndex() { return /\/admin(\/(index(\.html)?)?)?$/.test(location.pathname); }
@@ -62,6 +68,10 @@
                 if (typeof window.hkmToggleTodoDrawer === 'function') window.hkmToggleTodoDrawer(true);
             } else if (act === 'inbox') {
                 window.location.href = '/admin/admin-meldinger.html';
+            } else if (act === 'open') {
+                openItem(a.getAttribute('data-id'), a.getAttribute('data-type'));
+            } else if (act === 'readall') {
+                markAllRead();
             }
         });
         return drop;
@@ -95,48 +105,164 @@
             '<div class="dx-td-foot"><a href="#" data-dx-act="tasks">Alle oppgaver</a></div>';
     }
 
+    function millis(v) { var d = toDate(v); return d ? d.getTime() : 0; }
+    function chatUnread(c) {
+        if (!c || !c.lastMessage || c.lastMessage.sender !== 'visitor') return false;
+        var readAt = millis(c.agentLastReadAt);
+        var visitorAt = millis(c.lastVisitorMessageAt) || millis(c.lastMessage.at) || millis(c.updatedAt);
+        return !readAt || readAt < visitorAt;
+    }
+
+    function rebuild() {
+        if (!mail && !chats) { msgs = null; }
+        else {
+            var arr = [];
+            (mail || []).forEach(function (m) {
+                arr.push({ id: m.id, type: 'email', name: m.name || m.email || 'Ukjent avsender', line: m.subject || m.message || '', at: m.createdAt || m.timestamp });
+            });
+            (chats || []).forEach(function (c) {
+                arr.push({ id: c.id, type: 'chat', name: c.visitorName || c.name || c.visitorEmail || 'Besøkende på nettsiden', line: (c.lastMessage && c.lastMessage.text) || '', at: c.lastVisitorMessageAt || (c.lastMessage && c.lastMessage.at) || c.updatedAt });
+            });
+            arr.sort(function (a, b) { return millis(b.at) - millis(a.at); });
+            msgs = arr;
+        }
+        paintCount();
+        if (openFor === 'msgs') paintMsgs();
+    }
+
+    function paintCount() {
+        var n = msgs ? msgs.length : 0;
+        var txt = n > 99 ? '99+' : String(n);
+        var bell = document.getElementById('messages-bell');
+        var dot = document.getElementById('notification-dot');
+        var badge = document.getElementById('messages-badge');
+        var icon = document.getElementById('notification-icon');
+        var label = n ? (n === 1 ? '1 ulest i innboksen' : txt + ' uleste i innboksen') : 'Ingen uleste i innboksen';
+        if (bell) { bell.classList.toggle('has-unread', n > 0); bell.setAttribute('aria-label', label); bell.title = label; }
+        if (icon) icon.classList.toggle('has-unread', n > 0);
+        if (dot) { dot.style.display = n ? 'flex' : 'none'; dot.textContent = n ? txt : ''; }
+        if (badge) { badge.style.display = n ? 'flex' : 'none'; badge.textContent = txt; }
+        var today = document.getElementById('pg-today-msgs');
+        if (today) {
+            today.classList.toggle('is-on', n > 0);
+            var v = today.querySelector('.pg-today-value'), h = today.querySelector('.pg-today-hint');
+            if (v) v.textContent = String(n);
+            if (h) h.textContent = n ? 'Svar i innboksen' : 'Alt er lest';
+        }
+        document.dispatchEvent(new CustomEvent('hkm:inbox-unread', { detail: { count: n } }));
+    }
+
     function paintMsgs() {
         var body;
         if (!msgs) body = '<div class="dx-td-empty">Laster meldinger …</div>';
-        else if (!msgs.length) body = '<div class="dx-td-empty"><span class="material-symbols-outlined">mark_email_read</span><p>Ingen nye meldinger</p></div>';
-        else body = msgs.slice(0, 6).map(function (m) {
-            var name = m.name || m.email || 'Ukjent avsender';
-            var line = m.subject || m.message || '';
-            return '<a href="#" class="dx-td-item" data-dx-act="inbox">' +
-                '<span class="dx-td-av">' + esc(initials(name)) + '</span>' +
-                '<span class="dx-td-main"><span class="dx-td-title">' + esc(name) + '</span>' +
-                '<span class="dx-td-text">' + esc(String(line).slice(0, 90)) + '</span>' +
-                '<span class="dx-td-time">' + esc(ago(toDate(m.createdAt || m.timestamp))) + '</span></span></a>';
+        else if (!msgs.length) body = '<div class="dx-td-empty"><span class="material-symbols-outlined">mark_email_read</span><p>Ingen uleste meldinger</p></div>';
+        else body = msgs.slice(0, 8).map(function (m) {
+            var kind = m.type === 'chat' ? 'Chat' : 'E-post';
+            return '<a href="#" class="dx-td-item" data-dx-act="open" data-id="' + esc(m.id) + '" data-type="' + m.type + '">' +
+                '<span class="dx-td-av">' + esc(initials(m.name)) + '</span>' +
+                '<span class="dx-td-main"><span class="dx-td-title">' + esc(m.name) + '</span>' +
+                '<span class="dx-td-text">' + esc(String(m.line).slice(0, 90)) + '</span>' +
+                '<span class="dx-td-time">' + kind + ' · ' + esc(ago(toDate(m.at))) + '</span></span></a>';
         }).join('');
+        var n = msgs ? msgs.length : 0;
         drop.innerHTML =
-            '<div class="dx-td-head"><h6>Nye meldinger</h6>' +
-            (msgs ? '<span class="dx-td-sub">' + msgs.length + ' uleste</span>' : '') + '</div>' +
+            '<div class="dx-td-head"><h6>Uleste meldinger</h6>' +
+            (msgs ? '<span class="dx-td-sub">' + n + ' uleste</span>' : '') +
+            (n ? '<a href="#" class="dx-td-link" data-dx-act="readall"><span class="material-symbols-outlined">done_all</span>Merk alle som lest</a>' : '') + '</div>' +
             '<div class="dx-td-body">' + body + '</div>' +
-            '<div class="dx-td-foot"><a href="#" data-dx-act="inbox">Åpne innboksen</a></div>';
+            '<div class="dx-td-foot"><a href="#" data-dx-act="inbox">' + (n > 8 ? 'Se alle ' + n + ' i innboksen' : 'Åpne innboksen') + '</a></div>';
+    }
+
+    function db() {
+        try {
+            if (!window.firebase || !firebase.apps || !firebase.apps.length || typeof firebase.firestore !== 'function') return null;
+            if (typeof firebase.auth === 'function' && !firebase.auth().currentUser) return null;
+            return firebase.firestore();
+        } catch (e) { return null; }
     }
 
     function watchMsgs() {
-        if (msgUnsub) return;
+        if (unsubs.length) return true;
+        var store = db();
+        if (!store) return false;
         try {
-            if (!window.firebase || !firebase.apps || !firebase.apps.length || typeof firebase.firestore !== 'function') return;
-            msgUnsub = firebase.firestore().collection('contactMessages').where('status', '==', 'ny').onSnapshot(function (snap) {
+            unsubs.push(store.collection('contactMessages').where('status', '==', 'ny').onSnapshot(function (snap) {
                 var arr = [];
                 snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; arr.push(x); });
-                arr.sort(function (a, b) {
-                    var da = toDate(a.createdAt || a.timestamp), db = toDate(b.createdAt || b.timestamp);
-                    return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
-                });
-                msgs = arr;
-                if (openFor === 'msgs') paintMsgs();
-            }, function () { msgs = msgs || []; if (openFor === 'msgs') paintMsgs(); });
-        } catch (e) { msgUnsub = null; }
+                mail = arr; rebuild();
+            }, function () { mail = mail || []; rebuild(); }));
+            unsubs.push(store.collection('visitorChats').orderBy('updatedAt', 'desc').limit(100).onSnapshot(function (snap) {
+                var arr = [];
+                snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; if (chatUnread(x)) arr.push(x); });
+                chats = arr; rebuild();
+            }, function () { chats = chats || []; rebuild(); }));
+        } catch (e) { return false; }
+        return true;
     }
+
+    // Start as soon as Firebase and the signed-in admin are ready, so the badge is right before anyone clicks.
+    (function startWhenReady(tries) {
+        if (watchMsgs() || tries > 120) return;
+        setTimeout(function () { startWhenReady(tries + 1); }, 500);
+    })(0);
+
+    function markAllRead() {
+        var store = db();
+        if (!store || !msgs || !msgs.length) return;
+        var batch = store.batch();
+        var ts = firebase.firestore.FieldValue.serverTimestamp();
+        msgs.forEach(function (m) {
+            if (m.type === 'email') batch.update(store.collection('contactMessages').doc(m.id), { status: 'lest', readAt: ts });
+            else batch.set(store.collection('visitorChats').doc(m.id), { agentLastReadAt: ts }, { merge: true });
+        });
+        batch.commit().catch(function (e) { console.error('[dx-topdrops] Kunne ikke merke som lest:', e); });
+    }
+
+    function onInbox() { return /\/admin\/admin-meldinger(\.html)?$/.test(location.pathname); }
+
+    // Opens exactly the message that was clicked, on the inbox page.
+    function openItem(id, type) {
+        if (!id) return;
+        type = type === 'chat' ? 'chat' : 'email';
+        if (!onInbox() || !window.messagesManager) {
+            window.location.href = '/admin/admin-meldinger.html?' + (type === 'chat' ? 'vis=chat&' : '') + 'open=' + encodeURIComponent(id) + '&type=' + type;
+            return;
+        }
+        // Only open a thread the inbox has actually loaded, and pass its own id (never the raw input).
+        var thread = (window.messagesManager.unifiedThreads || []).find(function (t) { return t && t.id === id && t.type === type; });
+        if (!thread) return;
+        id = thread.id;
+        var folder = document.querySelector('.folder-item[data-filter="' + (type === 'chat' ? 'chat' : 'all') + '"]');
+        var go = function () { Promise.resolve(window.messagesManager.selectThread(id, type)).catch(function () {}); };
+        if (folder && !folder.classList.contains('active')) { folder.click(); setTimeout(go, 300); } else go();
+    }
+
+    // ?open=<id>&type=email|chat on the inbox page: wait until the inbox has loaded, then open that thread.
+    (function openFromUrl() {
+        if (!onInbox()) return;
+        var q = new URLSearchParams(location.search);
+        var id = q.get('open');
+        if (!id) return;
+        var type = q.get('type') === 'chat' ? 'chat' : 'email';
+        var tries = 0;
+        (function wait() {
+            var mm = window.messagesManager;
+            var ready = mm && Array.isArray(mm.unifiedThreads) && mm.unifiedThreads.length && document.getElementById('inbox-thread-view');
+            if (!ready) { if (++tries < 60) setTimeout(wait, 250); return; }
+            setTimeout(function () {
+                openItem(id, type);
+                q.delete('open'); q.delete('type');
+                var rest = q.toString();
+                history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+            }, 150);
+        })();
+    })();
 
     function open(kind, btn) {
         ensureDrop();
         openFor = kind;
         drop.setAttribute('data-kind', kind);
-        drop.setAttribute('aria-label', kind === 'tasks' ? 'Oppgaver' : 'Nye meldinger');
+        drop.setAttribute('aria-label', kind === 'tasks' ? 'Oppgaver' : 'Uleste meldinger');
         if (kind === 'tasks') paintTasks(); else { watchMsgs(); paintMsgs(); }
         place(btn);
         drop.hidden = false;
