@@ -12,7 +12,7 @@
 //   window.HKM_CHAT_BACKEND = 'firestore' | 'wix' | 'demo'  (før lasting)
 // =========================================================================
 
-const DEFAULT_BACKEND = 'wix';
+const DEFAULT_BACKEND = 'firestore';
 const RETENTION_DAYS = 7;
 const MAX_LENGTH = 4000;
 const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/10.7.1/';

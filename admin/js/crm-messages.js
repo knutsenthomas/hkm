@@ -220,18 +220,15 @@ class MessagesManager {
                 console.warn('Optional unread query notice:', e);
             }
 
-            // Fetch Visitor Chats (up to 100)
+            // Fetch Visitor Chats (up to 100), and keep them live so new chats show up at once
             const chatsSnapshot = await window.firebaseService.db
                 .collection('visitorChats')
                 .orderBy('updatedAt', 'desc')
                 .limit(100)
                 .get();
 
-            this.visitorChats = chatsSnapshot.docs.map(doc => ({
-                id: doc.id,
-                type: 'chat',
-                ...doc.data()
-            }));
+            this.visitorChats = await this._hydrateChats(chatsSnapshot.docs);
+            this._watchVisitorChats();
 
             // Fetch Push Notifications (Campaign logs)
             const pushSnapshot = await window.firebaseService.db
@@ -255,6 +252,52 @@ class MessagesManager {
             console.error("Error loading unified inbox:", error);
             listEl.innerHTML = '<p class="inbox-empty" style="color:red; padding: 20px;">Kunne ikke laste innboks.</p>';
         }
+    }
+
+    // Nettsidechatten skriver ikke lastMessage selv (reglene tillater det ikke), så vi henter
+    // siste melding for samtaler som mangler den.
+    async _hydrateChats(docs) {
+        const chats = docs.map(doc => ({ id: doc.id, type: 'chat', ...doc.data() }));
+        await Promise.all(chats.map(async (chat) => {
+            const visitorAt = chat.lastVisitorMessageAt?.toMillis?.() || 0;
+            const agentAt = chat.lastAgentMessageAt?.toMillis?.() || 0;
+            const knownAt = chat.lastMessage?.at?.toMillis?.() || 0;
+            if (chat.lastMessage && knownAt >= Math.max(visitorAt, agentAt)) return;
+            try {
+                const snap = await window.firebaseService.db.collection('visitorChats').doc(chat.id)
+                    .collection('messages').orderBy('createdAt', 'desc').limit(1).get();
+                const last = snap.docs[0]?.data();
+                if (last) chat.lastMessage = { sender: last.sender, text: last.text || '', at: last.createdAt || null };
+            } catch (e) { /* ikke kritisk */ }
+        }));
+        return chats;
+    }
+
+    _chatUnread(chat) {
+        if (!chat || !chat.lastMessage || chat.lastMessage.sender !== 'visitor') return false;
+        const readAt = chat.agentLastReadAt?.toMillis?.() || 0;
+        const visitorAt = chat.lastVisitorMessageAt?.toMillis?.() || chat.lastMessage.at?.toMillis?.() || 0;
+        return !readAt || readAt < visitorAt;
+    }
+
+    _watchVisitorChats() {
+        if (this._chatsUnsub) return;
+        let first = true;
+        this._chatsUnsub = window.firebaseService.db
+            .collection('visitorChats')
+            .orderBy('updatedAt', 'desc')
+            .limit(100)
+            .onSnapshot(async (snap) => {
+                if (first) { first = false; return; }
+                this.visitorChats = await this._hydrateChats(snap.docs);
+                this.buildUnifiedThreads();
+                const listEl = document.getElementById('inbox-threads-list');
+                const scroll = listEl ? listEl.scrollTop : 0;
+                this.renderThreadList();
+                if (listEl) listEl.scrollTop = scroll;
+                this.updateBadges();
+                if (this.activeThreadType === 'chat') this._renderChatPresence();
+            }, (error) => console.warn('Live chat list error:', error));
     }
 
     stopAdminBellListeners() {
@@ -355,7 +398,7 @@ class MessagesManager {
         if (this.activeFilter === 'unread') {
             filtered = threads.filter(t => t.status !== 'lest' && t.type === 'email'); // Simple unread for email
             // For chat, we could check if last message is from visitor
-            const unreadChats = threads.filter(t => t.type === 'chat' && t.lastMessage && t.lastMessage.sender === 'visitor');
+            const unreadChats = threads.filter(t => t.type === 'chat' && this._chatUnread(t));
             filtered = [...filtered, ...unreadChats];
             // Sort again after filter merge
             filtered.sort((a, b) => {
@@ -436,7 +479,7 @@ class MessagesManager {
             preview = t.body || t.title || '';
         }
 
-        const isUnread = isEmail ? t.status !== 'lest' : (isChat && t.lastMessage && t.lastMessage.sender === 'visitor');
+        const isUnread = isEmail ? t.status !== 'lest' : (isChat && this._chatUnread(t));
         const isActive = this.activeThreadId === t.id;
         const isSelected = this.selectedThreads.has(t.id);
 
@@ -770,7 +813,7 @@ class MessagesManager {
                 <span class="dxc-av dxc-av-lg" style="background:${this._dxcColor(chatData.visitorName || 'Anonym')}">${this.escapeHtml(this._dxcInitials(chatData.visitorName) || '?')}</span>
                 <div class="dxc-head-txt">
                     <div class="dxc-head-name view-name">${this.escapeHtml(chatData.visitorName || 'Anonym besøkende')}</div>
-                    <div class="dxc-head-sub dxc-head-tag">Nettsidechat</div>
+                    <div class="dxc-head-sub dxc-head-tag"><span id="dxc-presence">${this.escapeHtml(this._chatSubline(chatData))}</span></div>
                 </div>
                 <div class="view-actions dxc-head-actions">
                     <button type="button" class="dx-icon-btn" onclick="window.messagesManager.copyChatId('${chatId}')" title="Kopier ID" aria-label="Kopier samtale-ID"><span class="material-symbols-outlined">content_copy</span></button>
@@ -851,7 +894,70 @@ class MessagesManager {
             .onSnapshot((snap) => {
                 const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 this.renderChatMessages(msgs);
+                this._markChatRead(chatId);
             });
+
+        // Vis besøkende at vi skriver (feltet leses av chatten på nettsiden).
+        if (replyArea) {
+            replyArea.addEventListener('input', () => {
+                const now = Date.now();
+                if (this._lastTypingWrite && now - this._lastTypingWrite < 4000) return;
+                this._lastTypingWrite = now;
+                window.firebaseService.db.collection('visitorChats').doc(chatId)
+                    .set({ agentTypingAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+                    .catch(() => {});
+            });
+        }
+        clearInterval(this._presenceTimer);
+        this._presenceTimer = setInterval(() => this._renderChatPresence(), 5000);
+    }
+
+    // Fornavnet til den som svarer vises i chatten på nettsiden (Thomas eller Hilde Karin får bilde).
+    _agentName() {
+        const user = window.firebaseService?.auth?.currentUser;
+        const display = (user?.displayName || '').trim();
+        if (display) {
+            const parts = display.split(/\s+/);
+            return parts[0] === 'Hilde' && parts[1] === 'Karin' ? 'Hilde Karin' : parts[0];
+        }
+        const email = String(user?.email || '').toLowerCase();
+        if (email.startsWith('thomas') || email.startsWith('knutsenthomas')) return 'Thomas';
+        if (email.includes('hilde')) return 'Hilde Karin';
+        return 'His Kingdom Ministry';
+    }
+
+    _chatSubline(chat) {
+        const parts = ['Nettsidechat'];
+        if (chat.visitorEmail) parts.push(chat.visitorEmail);
+        const page = chat.lastPagePath || chat.sourcePage;
+        if (page) parts.push(page);
+        const lang = { no: 'norsk', en: 'engelsk', es: 'spansk' }[chat.language];
+        if (lang) parts.push(lang);
+        return parts.join(' · ');
+    }
+
+    _renderChatPresence() {
+        if (this.activeThreadType !== 'chat') { clearInterval(this._presenceTimer); return; }
+        const el = document.getElementById('dxc-presence');
+        if (!el) { clearInterval(this._presenceTimer); return; }
+        const chat = this.visitorChats.find(c => c.id === this.activeThreadId) || {};
+        const typingAt = chat.visitorTypingAt?.toMillis?.() || 0;
+        el.textContent = typingAt && Date.now() - typingAt < 8000 ? 'Skriver …' : this._chatSubline(chat);
+    }
+
+    _markChatRead(chatId) {
+        if (document.hidden || this.activeThreadId !== chatId) return;
+        const now = Date.now();
+        if (this._lastReadWrite && this._lastReadWrite.id === chatId && now - this._lastReadWrite.at < 3000) return;
+        this._lastReadWrite = { id: chatId, at: now };
+        window.firebaseService.db.collection('visitorChats').doc(chatId)
+            .set({ agentLastReadAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+            .catch(() => {});
+        const chat = this.visitorChats.find(c => c.id === chatId);
+        if (chat) {
+            chat.agentLastReadAt = { toMillis: () => now };
+            this.updateBadges();
+        }
     }
 
     renderChatMessages(messages) {
@@ -1324,6 +1430,7 @@ class MessagesManager {
                         text,
                         html,
                         attachments,
+                        agentName: this._agentName(),
                         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
                         adminOrigin: 'admin_dashboard'
                     });
@@ -1334,6 +1441,9 @@ class MessagesManager {
                     .set({
                         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
                         lastAgentMessageAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        agentLastReadAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        agentTypingAt: null,
+                        lastMessage: { sender: 'agent', text: String(text || '').slice(0, 300), at: firebase.firestore.FieldValue.serverTimestamp() },
                         lastTargetMode: 'google_chat',
                         requestHuman: true
                     }, { merge: true });
@@ -1547,7 +1657,7 @@ class MessagesManager {
     getCurrentFilteredThreads() {
         let threads = this.unifiedThreads;
         if (this.activeFilter === 'unread') {
-            threads = threads.filter(t => (t.type === 'email' && t.status !== 'lest') || (t.type === 'chat' && t.lastMessage?.sender === 'visitor'));
+            threads = threads.filter(t => (t.type === 'email' && t.status !== 'lest') || (t.type === 'chat' && this._chatUnread(t)));
         } else if (this.activeFilter && this.activeFilter !== 'all') {
             threads = threads.filter(t => t.type === this.activeFilter);
         }
@@ -1810,7 +1920,7 @@ class MessagesManager {
 
     updateBadges() {
         const unreadEmails = this.messages.filter(m => m.status !== 'lest').length;
-        const unreadChats = this.visitorChats.filter(c => c.lastMessage && c.lastMessage.sender === 'visitor').length;
+        const unreadChats = this.visitorChats.filter(c => this._chatUnread(c)).length;
         const totalUnread = unreadEmails + unreadChats;
 
         const badgeAll = document.getElementById('badge-all');

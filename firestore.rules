@@ -456,8 +456,14 @@ service cloud.firestore {
           'lastTargetMode',
           'requestHuman',
           'privacyConsent',
-          'privacyConsentAt'
+          'privacyConsentAt',
+          'visitorTypingAt',
+          'visitorLastReadAt',
+          'visitorRating',
+          'visitorRatedAt'
         ]) &&
+        (!hasKey(request.resource.data, 'visitorRating') ||
+          request.resource.data.visitorRating in ['good', 'bad']) &&
         (!hasKey(request.resource.data, 'visitorName') ||
           (request.resource.data.visitorName is string && request.resource.data.visitorName.size() <= 120)) &&
         (!hasKey(request.resource.data, 'visitorEmail') ||
