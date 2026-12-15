@@ -6740,7 +6740,7 @@ async function sendAdminChatPush({chatId, visitorName}) {
   const name = (visitorName || "").split(/\s+/)[0];
   const title = "Ny melding i nettsidechatten";
   const body = name ? `${name} har skrevet en melding.` : "En besøkende har skrevet en melding.";
-  const url = `/?tab=nettsidechat&chat=${encodeURIComponent(chatId)}`;
+  const url = "/#nettsidechat";
   const response = await admin.messaging().sendEachForMulticast({
     tokens,
     notification: {title, body},
