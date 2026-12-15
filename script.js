@@ -596,7 +596,11 @@ onDOMReady(() => {
         const hrefItem = e.target.closest('[data-hks-href]');
         if (hrefItem && !e.target.closest('a')) {
             hksSaveRecent(searchInput.value);
-            window.location.href = hrefItem.getAttribute('data-hks-href');
+            let target = null;
+            try { target = new URL(hrefItem.getAttribute('data-hks-href') || '', window.location.origin); } catch (err) { target = null; }
+            if (target && (target.protocol === 'https:' || target.protocol === 'http:')) {
+                window.location.assign(target.href);
+            }
             return;
         }
         const link = e.target.closest('a.hks-item, a.hks-chip');
