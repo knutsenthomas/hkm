@@ -163,6 +163,12 @@ class FirebaseService {
             const loadNext = () => {
                 if (index >= scripts.length) {
                     console.log('[FirebaseService] Firebase SDK compat libraries loaded successfully.');
+                    window.firebaseSDKReady = true;
+                    // The SDK can finish loading long after the retry timers in tryAutoInit
+                    // have run (it waits for the first scroll/touch), so initialise here too.
+                    this.tryAutoInit();
+                    this._attachLateServices();
+                    try { window.dispatchEvent(new Event('hkm:firebase-ready')); } catch (e) { }
                     return;
                 }
                 const s = document.createElement('script');
@@ -173,6 +179,8 @@ class FirebaseService {
             };
             loadNext();
         };
+
+        this._loadSdkNow = loadFirebaseWithInteraction;
 
         // If not lazy (e.g. cached logged-in user), trigger load immediately
         if (!this.isLazy) {
@@ -193,6 +201,13 @@ class FirebaseService {
         const bundledConfig = this._isValidFirebaseConfig(window.firebaseConfig) ? this._normalizeFirebaseConfig(window.firebaseConfig) : null;
         if (bundledConfig && !this._isValidFirebaseConfig(this._activeConfig)) {
             this._activeConfig = { ...bundledConfig };
+        }
+
+        // While the lazy loader is still adding the compat scripts one by one,
+        // `firebase` exists but Firestore/Auth do not yet. Wait for all of them;
+        // the loader calls tryAutoInit again when it is done.
+        if (typeof window !== 'undefined' && window.firebaseSDKLoading && !window.firebaseSDKReady) {
+            return false;
         }
 
         // Check if firebase is available globally (from script tag)
@@ -334,6 +349,39 @@ class FirebaseService {
             console.error("❌ Firebase initialization failed:", error);
         }
     }
+    // Fill in Firestore/Auth if init() ran before their compat scripts had loaded.
+    _attachLateServices() {
+        if (!this.isInitialized || typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+        try {
+            if (!this.db && typeof firebase.firestore === 'function') this.db = firebase.firestore();
+            if (!this.auth && typeof firebase.auth === 'function') this.auth = firebase.auth();
+        } catch (e) {
+            console.warn('[FirebaseService] Could not attach late Firebase services:', e);
+        }
+    }
+
+    // True when the compat SDK is loaded, the default app exists and `service`
+    // ('auth', 'firestore') can be called without throwing.
+    isServiceReady(service) {
+        return this.isInitialized
+            && typeof firebase !== 'undefined'
+            && !!firebase.apps && firebase.apps.length > 0
+            && (!service || typeof firebase[service] === 'function');
+    }
+
+    // Resolve once `service` is usable (loads the lazy SDK right away if needed).
+    async whenReady(service, timeoutMs = 10000) {
+        if (this.isServiceReady(service)) return true;
+        if (typeof this._loadSdkNow === 'function' && typeof firebase === 'undefined') this._loadSdkNow();
+        const start = Date.now();
+        while (!this.isServiceReady(service) && Date.now() - start < timeoutMs) {
+            if (!this.isInitialized && typeof firebase !== 'undefined') this.tryAutoInit();
+            await new Promise(r => setTimeout(r, 100));
+        }
+        this._attachLateServices();
+        return this.isServiceReady(service);
+    }
+
     async waitForInitialization(timeoutMs = 5000) {
         if (this.isInitialized) return true;
         
