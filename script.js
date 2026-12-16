@@ -8,6 +8,22 @@ import { mountSiteShell } from './js/site-shell.js';
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 mountSiteShell();
 
+// Firebase compat scripts are loaded lazily, one by one. `firebase` can exist
+// before Firestore/Auth are loaded or before the default app is created, and
+// calling firebase.firestore()/auth() then throws. Check before calling.
+function hkmFirebaseReady(service) {
+    const svc = window.firebaseService;
+    if (svc && typeof svc.isServiceReady === 'function') return svc.isServiceReady(service);
+    return typeof firebase !== 'undefined' && !!firebase.apps && firebase.apps.length > 0
+        && typeof firebase[service] === 'function';
+}
+
+async function hkmWhenFirebaseReady(service, timeoutMs = 10000) {
+    const svc = window.firebaseService;
+    if (svc && typeof svc.whenReady === 'function') return svc.whenReady(service, timeoutMs);
+    return hkmFirebaseReady(service);
+}
+
 function onDOMReady(callback) {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', callback, { once: true });
@@ -1237,11 +1253,14 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
 
     try {
         // Fetch core Firestore search data in parallel if not cached
-        const contentPromise = window._siteSearchContentDocs ? Promise.resolve(window._siteSearchContentDocs) : firebase.firestore().collection('content').get().then(snap => {
-            const docs = {};
-            snap.forEach(doc => { docs[doc.id] = doc.data(); });
-            window._siteSearchContentDocs = docs;
-            return docs;
+        const contentPromise = window._siteSearchContentDocs ? Promise.resolve(window._siteSearchContentDocs) : hkmWhenFirebaseReady('firestore').then(ready => {
+            if (!ready) return {};
+            return firebase.firestore().collection('content').get().then(snap => {
+                const docs = {};
+                snap.forEach(doc => { docs[doc.id] = doc.data(); });
+                window._siteSearchContentDocs = docs;
+                return docs;
+            });
         });
 
         const readingPlansPromise = window._siteSearchReadingPlans ? Promise.resolve(window._siteSearchReadingPlans) : firebaseService.getCollection('reading_plans').then(plans => {
@@ -1796,7 +1815,7 @@ function preFetchSearchData() {
     window._siteSearchPreFetchStarted = true;
 
     // 1) Forhåndshent Firestore content-samling
-    if (!window._siteSearchContentDocs && window.firebase) {
+    if (!window._siteSearchContentDocs && hkmFirebaseReady('firestore')) {
         firebase.firestore().collection('content').get()
             .then(snap => {
                 const docs = {};
@@ -2943,7 +2962,7 @@ window.addEventListener('load', () => {
         }
 
         const handleProfileClick = (e) => {
-            const user = (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') ? firebase.auth().currentUser : null;
+            const user = hkmFirebaseReady('auth') ? firebase.auth().currentUser : null;
             if (!user || user.isAnonymous) {
                 // Not logged in -> go to login page!
                 window.location.href = '/minside/login.html';
@@ -3146,13 +3165,13 @@ window.addEventListener('load', () => {
         }
 
         let count = 0;
-        // Wait for firebaseService and firebase auth to load
-        while ((typeof firebase === 'undefined' || typeof firebase.auth !== 'function') && count < 60) {
+        // Wait for firebaseService, the default app and firebase auth to load
+        while (!hkmFirebaseReady('auth') && count < 60) {
             await new Promise(r => setTimeout(r, 50));
             count++;
         }
 
-        if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        if (hkmFirebaseReady('auth')) {
             firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || user.isAnonymous) {
                 hideProfileDOM();
