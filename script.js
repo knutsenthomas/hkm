@@ -2024,6 +2024,16 @@ function escapeHtml(str) {
 // ===================================
 // Counter Animation (Fun Facts)
 // ===================================
+// Tall med tusenskille etter sidens språk (65 851 / 65,851 / 65.851).
+function hkmFormatCount(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return String(value);
+    const lang = (document.documentElement.lang || 'no').slice(0, 2);
+    const locale = { en: 'en-US', es: 'es-ES' }[lang] || 'nb-NO';
+    return n.toLocaleString(locale, { useGrouping: 'always' });
+}
+window.hkmFormatCount = hkmFormatCount;
+
 class CounterAnimation {
     constructor() {
         this.counters = document.querySelectorAll('.funfact-number');
@@ -2065,10 +2075,10 @@ class CounterAnimation {
             const updateCounter = () => {
                 current += increment;
                 if (current < target) {
-                    counter.textContent = Math.floor(current);
+                    counter.textContent = hkmFormatCount(Math.floor(current));
                     requestAnimationFrame(updateCounter);
                 } else {
-                    counter.textContent = target;
+                    counter.textContent = hkmFormatCount(target);
                     counter.dataset.animated = 'true';
                 }
             };
@@ -2090,8 +2100,8 @@ function initYouTubeStats() {
     if (!videoEl && !viewEl) return;
 
     // Defensive fallbacks in case the API call fails and Firestore stats are empty
-    const fallbackVideos = 455;
-    const fallbackViews = 58925;
+    const fallbackVideos = 551;
+    const fallbackViews = 65851;
 
     const getInitialValue = (el, fallback) => {
         if (!el) return fallback;
@@ -2108,7 +2118,7 @@ function initYouTubeStats() {
         if (!el) return;
         el.setAttribute('data-target', String(value));
         if (el.dataset.animated === 'true' || el.textContent === 'NaN' || el.textContent === '0' || el.textContent === '') {
-            el.textContent = value;
+            el.textContent = hkmFormatCount(value);
         }
     };
 
@@ -2201,7 +2211,7 @@ function initPodcastStats() {
             
             // If already animated or showing 0/NaN, update text immediately
             if (podcastEl.dataset.animated === 'true' || podcastEl.textContent === 'NaN' || podcastEl.textContent === '0') {
-                podcastEl.textContent = count;
+                podcastEl.textContent = hkmFormatCount(count);
             }
         })
         .catch((err) => {
