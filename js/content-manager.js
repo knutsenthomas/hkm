@@ -3874,7 +3874,7 @@ class ContentManager {
                     el.setAttribute('data-target', String(parsedNum));
                     // If animation already happened, update text too
                     if (el.getAttribute('data-animated') === 'true' || currentText === '0' || currentText === 'NaN') {
-                        el.textContent = parsedNum;
+                        el.textContent = window.hkmFormatCount ? window.hkmFormatCount(parsedNum) : parsedNum;
                     }
                 }
                 return;
