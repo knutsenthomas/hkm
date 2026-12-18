@@ -1237,6 +1237,7 @@ export function initHkmChatWidget() {
     }).join('');
   }
 
+  let lastThreadHtml = '';
   function renderThread(forceBottom = false) {
     const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     const items = allItems();
@@ -1289,7 +1290,31 @@ export function initHkmChatWidget() {
       parts.push(`<div class="hc-group"><span class="hc-group-av logo"><img src="/img/logo-hkm.png" alt=""></span><div class="hc-group-body"><div class="hc-typing" aria-label="${escapeHtml(t.typing(t.team))}"><i></i><i></i><i></i></div></div></div>`);
     }
 
-    thread.innerHTML = parts.join('');
+    // Tråden tegnes på nytt ved hver oppdatering (presence/polling). Ikke rør
+    // DOM-en når ingenting er endret, og ta vare på tekst og markør i
+    // skjemafeltene, så den besøkende ikke mister det de skriver.
+    const html = parts.join('');
+    if (html === lastThreadHtml) {
+      if (forceBottom) thread.scrollTop = thread.scrollHeight;
+      renderStatus();
+      return;
+    }
+    const drafts = {};
+    thread.querySelectorAll('input.hc-field').forEach((el) => { if (el.id) drafts[el.id] = el.value; });
+    const active = document.activeElement;
+    const focusId = active && thread.contains(active) && active.id ? active.id : null;
+    let sel = null;
+    try { if (focusId) sel = [active.selectionStart, active.selectionEnd]; } catch (_) { sel = null; }
+    thread.innerHTML = html;
+    lastThreadHtml = html;
+    Object.keys(drafts).forEach((id) => { const el = $(id); if (el) el.value = drafts[id]; });
+    if (focusId) {
+      const el = $(focusId);
+      if (el) {
+        el.focus({ preventScroll: true });
+        try { if (sel && sel[0] != null) el.setSelectionRange(sel[0], sel[1]); } catch (_) { /* e-postfelt støtter ikke markør */ }
+      }
+    }
     if (forceBottom || nearBottom) thread.scrollTop = thread.scrollHeight;
     renderStatus();
   }
