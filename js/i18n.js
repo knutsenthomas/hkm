@@ -137,6 +137,16 @@ const i18nManager = {
      * The fallback for all other locations is English ('en').
      * @returns {string} 'en', 'es', or 'no'
      */
+    isBot() {
+        try {
+            if (navigator.webdriver) return true;
+            const ua = String(navigator.userAgent || '');
+            return /bot|crawl|spider|slurp|google|bing|yandex|baidu|duckduck|facebookexternalhit|embedly|preview|lighthouse|headless/i.test(ua);
+        } catch (e) {
+            return false;
+        }
+    },
+
     getBrowserOrGeoLanguage() {
         // 1. Detect via browser language preference list
         const languages = navigator.languages || [navigator.language || navigator.userLanguage];
@@ -224,7 +234,10 @@ const i18nManager = {
             const savedPref = localStorage.getItem(this.storageKey);
             if (!savedPref) {
                 const isHomepage = path === '/' || path === '/index.html' || path === '/index';
-                if (isHomepage) {
+                // Never auto-redirect search engines and other bots: Googlebot runs with an
+                // English browser and a US timezone, so it was sent to /en/ and Google showed
+                // the English title and description for the Norwegian front page.
+                if (isHomepage && !this.isBot()) {
                     const autoLang = this.getBrowserOrGeoLanguage();
                     if (autoLang && autoLang !== 'no') {
                         currentLang = autoLang;
