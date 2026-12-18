@@ -892,7 +892,8 @@ html.dark #hkm-chat-widget-root .hc-links a .hc-i,body.dark #hkm-chat-widget-roo
 #hkm-chat-widget-root .hc-group-body{display:flex;flex-direction:column;gap:3px;min-width:0}
 #hkm-chat-widget-root .hc-group.me .hc-group-body{align-items:flex-end}
 #hkm-chat-widget-root .hc-group-name{font-size:12px;font-weight:600;color:var(--hc-muted);padding:0 4px 2px}
-#hkm-chat-widget-root .hc-bubble{padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;background:var(--hc-bubble-agent);border:1px solid var(--hc-border);color:var(--hc-text);animation:hcMsg .28s cubic-bezier(.16,1,.3,1)}
+#hkm-chat-widget-root .hc-bubble{padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;background:var(--hc-bubble-agent);border:1px solid var(--hc-border);color:var(--hc-text)}
+#hkm-chat-widget-root .hc-bubble.hc-anim{animation:hcMsg .28s cubic-bezier(.16,1,.3,1)}
 #hkm-chat-widget-root .hc-group:not(.me) .hc-bubble{border-bottom-left-radius:6px}
 #hkm-chat-widget-root .hc-group:not(.me) .hc-bubble+.hc-bubble{border-top-left-radius:6px}
 #hkm-chat-widget-root .hc-group.me .hc-bubble{background:var(--hc-bubble-visitor);color:#fff;border-color:transparent;border-bottom-right-radius:6px}
@@ -917,7 +918,9 @@ html.dark #hkm-chat-widget-root .hc-meta .hc-read,body.dark #hkm-chat-widget-roo
 #hkm-chat-widget-root .hc-chip{padding:7px 12px;border-radius:999px;border:1px solid var(--hc-border);background:var(--hc-surface);font-size:13px;font-weight:600;color:var(--hc-text);transition:border-color .15s ease,background .15s ease}
 #hkm-chat-widget-root .hc-chip:hover{border-color:var(--hc-accent);background:var(--hc-accent-tint)}
 
-#hkm-chat-widget-root .hc-form-card{align-self:stretch;margin:4px 0 12px 36px;padding:14px;background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:16px;animation:hcMsg .28s ease}
+#hkm-chat-widget-root .hc-form-card{align-self:stretch;margin:4px 0 12px 36px;padding:14px;background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:16px}
+#hkm-chat-widget-root .hc-form-card.hc-anim{animation:hcMsg .28s ease}
+#hkm-chat-widget-root .hc-typing-row{padding-left:38px}
 #hkm-chat-widget-root .hc-form-card h4{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--hc-text)}
 #hkm-chat-widget-root .hc-form-card p{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--hc-muted)}
 #hkm-chat-widget-root .hc-field{width:100%;display:block;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--hc-border);background:var(--hc-bg);color:var(--hc-text);font:inherit;font-size:14px;outline:none;box-shadow:none;height:auto}
@@ -1238,6 +1241,9 @@ export function initHkmChatWidget() {
   }
 
   let lastThreadHtml = '';
+  // Bare nye meldinger og kort får inn-animasjon, så tråden ikke blinker når den tegnes på nytt.
+  const animatedIds = new Set();
+  const animOnce = (key) => { if (animatedIds.has(key)) return ''; animatedIds.add(key); return ' hc-anim'; };
   function renderThread(forceBottom = false) {
     const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     const items = allItems();
@@ -1283,11 +1289,11 @@ export function initHkmChatWidget() {
     });
 
     if (state.contactCard === 'ask') parts.push(contactCardHtml());
-    if (state.rating === 'ask') parts.push(`<div class="hc-form-card"><h4>${escapeHtml(t.rateTitle)}</h4><div class="hc-rate"><button type="button" data-rate="good">${icon('thumbUp', 18)}${escapeHtml(t.rateGood)}</button><button type="button" data-rate="bad">${icon('thumbDown', 18)}${escapeHtml(t.rateBad)}</button></div></div>`);
+    if (state.rating === 'ask') parts.push(`<div class="hc-form-card${animOnce('card:rating')}"><h4>${escapeHtml(t.rateTitle)}</h4><div class="hc-rate"><button type="button" data-rate="good">${icon('thumbUp', 18)}${escapeHtml(t.rateGood)}</button><button type="button" data-rate="bad">${icon('thumbDown', 18)}${escapeHtml(t.rateBad)}</button></div></div>`);
 
     const typingFresh = state.agentTypingAt && Date.now() - state.agentTypingAt.getTime() < 8000;
     if (typingFresh) {
-      parts.push(`<div class="hc-group"><span class="hc-group-av logo"><img src="/img/logo-hkm.png" alt=""></span><div class="hc-group-body"><div class="hc-typing" aria-label="${escapeHtml(t.typing(t.team))}"><i></i><i></i><i></i></div></div></div>`);
+      parts.push(`<div class="hc-group hc-typing-row"><div class="hc-group-body"><div class="hc-typing" aria-label="${escapeHtml(t.typing(t.team))}"><i></i><i></i><i></i></div></div></div>`);
     }
 
     // Tråden tegnes på nytt ved hver oppdatering (presence/polling). Ikke rør
@@ -1331,7 +1337,9 @@ export function initHkmChatWidget() {
     const name = me ? '' : (g.from === 'agent' ? (member?.name || g.name || t.team) : (g.name || brand));
     const bubbles = g.list.map((m) => {
       const failed = state.failed.has(m.id);
-      const cls = `hc-bubble${m.pending ? ' pending' : ''}${failed ? ' failed' : ''}`;
+      const fresh = !animatedIds.has(m.id);
+      if (fresh) animatedIds.add(m.id);
+      const cls = `hc-bubble${fresh ? ' hc-anim' : ''}${m.pending ? ' pending' : ''}${failed ? ' failed' : ''}`;
       return `<div class="${cls}"${failed ? ` data-retry="${escapeHtml(m.id)}" role="button" tabindex="0"` : ''}>${formatText(m.text)}${attachmentsHtml(m.attachments)}</div>`;
     }).join('');
     const lastMsg = g.list[g.list.length - 1];
@@ -1349,7 +1357,7 @@ export function initHkmChatWidget() {
 
   function contactCardHtml() {
     const required = transport.requiresEmail;
-    return `<div class="hc-form-card" id="hc-contact">
+    return `<div class="hc-form-card${animOnce('card:contact')}" id="hc-contact">
       <h4>${escapeHtml(t.contactTitle)}</h4>
       <p>${escapeHtml(required ? t.contactRequired : t.contactOptional)}</p>
       <input class="hc-field" id="hc-name" type="text" autocomplete="name" placeholder="${escapeHtml(t.namePh)}" value="${escapeHtml(state.contact.name)}" maxlength="120">
