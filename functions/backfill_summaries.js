@@ -65,7 +65,7 @@ async function generateSummary(title, text) {
     try {
       const openai = new OpenAI({ apiKey: openaiKey });
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: "gpt-6-luna",
         messages: [
           { role: "system", content: "Du er en norsk redaktør for kristent innhold." },
           { role: "user", content: promptString }
