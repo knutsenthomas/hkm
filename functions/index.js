@@ -60,6 +60,10 @@ const { parseStringPromise } = require('xml2js');
 const OpenAI = require('openai');
 // Cost-efficient GPT-6 model from OpenAI (replaces gpt-4o-mini, which is retired on 14 January 2027).
 const OPENAI_TEXT_MODEL = 'gpt-6-luna';
+// OpenAI image model (DALL-E 3 was shut down in May 2026).
+const OPENAI_IMAGE_MODEL = 'gpt-image-2.6-flare';
+// Current Gemini text models, tried in order (gemini-1.5 and 2.0 are shut down).
+const GEMINI_TEXT_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 const textToSpeech = require('@google-cloud/text-to-speech');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
@@ -234,7 +238,7 @@ async function fetchPodcastEpisodesFromRss(limit = 10) {
  * so it never has to be stored in Firestore or sent to a browser.
  */
 const ADMIN_TRANSLATE_LANGS = { no: "Norwegian Bokmal", en: "English", es: "Spanish" };
-const ADMIN_TRANSLATE_DEFAULT_MODEL = "gemini-2.5-flash";
+const ADMIN_TRANSLATE_DEFAULT_MODEL = GEMINI_TEXT_MODELS[0];
 
 async function requireAdminCall(request) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Logg inn for å fortsette.");
@@ -373,7 +377,7 @@ exports.aiProcess = onCall({ timeoutSeconds: 180, secrets: [geminiApiKeyParam, o
         if (geminiKey) {
           try {
             const genAI = new GoogleGenerativeAI(geminiKey.trim());
-            const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+            const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODELS[0] });
             const result = await model.generateContent(structurePrompt);
             textResult = (await result.response).text();
           } catch (geminiErr) {
@@ -456,7 +460,7 @@ exports.aiProcess = onCall({ timeoutSeconds: 180, secrets: [geminiApiKeyParam, o
         if (geminiKey) {
           try {
             const genAI = new GoogleGenerativeAI(geminiKey.trim());
-            const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+            const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODELS[0] });
             const result = await model.generateContent(draftPrompt);
             textResult = (await result.response).text();
           } catch (geminiErr) {
@@ -502,17 +506,29 @@ exports.aiProcess = onCall({ timeoutSeconds: 180, secrets: [geminiApiKeyParam, o
     if (task === 'generate_image') {
       if (!openaiKey) throw new HttpsError('unavailable', 'OpenAI-nøkkel mangler for bildegenerering.');
       
-      console.log("Genererer bilde med DALL-E 3...");
+      console.log(`Genererer bilde med ${OPENAI_IMAGE_MODEL}...`);
       const openai = new OpenAI({ apiKey: openaiKey });
       const response = await openai.images.generate({
-        model: "dall-e-3",
+        model: OPENAI_IMAGE_MODEL,
         prompt: prompt,
         n: 1,
         size: "1024x1024",
-        quality: "hd"
+        quality: "high"
       });
 
-      return { imageUrl: response.data[0].url };
+      // GPT image models return base64, not a URL. Store the image so newsletters get a lasting public link.
+      const b64 = response.data?.[0]?.b64_json;
+      if (!b64) throw new HttpsError('internal', 'Ingen bilde returnert fra OpenAI.');
+      const bucket = (typeof admin.storage === 'function' ? admin.storage() : getStorage()).bucket();
+      const token = crypto.randomUUID();
+      const imagePath = `ai-images/${Date.now()}-${token.slice(0, 8)}.png`;
+      await bucket.file(imagePath).save(Buffer.from(b64, 'base64'), {
+        contentType: 'image/png',
+        resumable: false,
+        metadata: { metadata: { firebaseStorageDownloadTokens: token } }
+      });
+      const imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(imagePath)}?alt=media&token=${token}`;
+      return { imageUrl };
     }
 
     // --- CASE 2: Tekstgenerering (Nyhetsbrev, Blogg, Chat) ---
@@ -522,7 +538,7 @@ exports.aiProcess = onCall({ timeoutSeconds: 180, secrets: [geminiApiKeyParam, o
     // Prøv Gemini først (billigst/raskest)
     if (geminiKey) {
       const genAI = new GoogleGenerativeAI(geminiKey.trim());
-      const models = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+      const models = GEMINI_TEXT_MODELS;
       for (const m of models) {
         try {
           const model = genAI.getGenerativeModel({ model: m });
@@ -581,7 +597,7 @@ exports.seoSuggest = onCall({ secrets: [geminiApiKeyParam, openaiApiKeyParam] },
     // 1. Prøv Google Gemini (2.0/3.0/3.5 Flash og Lite)
     if (geminiKey) {
       const genAI = new GoogleGenerativeAI(geminiKey.trim());
-      const modelsToTry = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+      const modelsToTry = GEMINI_TEXT_MODELS;
       
       for (const modelName of modelsToTry) {
         try {
@@ -687,11 +703,7 @@ async function transcribePodcastEpisode({ audioUrl, episodeId, episodeTitle, ini
 
     console.log(`Genererer transkripsjon...`);
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const transcriptionModelCandidates = [
-      "gemini-2.0-flash",
-      "gemini-1.5-flash",
-      "gemini-1.5-pro",
-    ];
+    const transcriptionModelCandidates = GEMINI_TEXT_MODELS;
     const transcriptionPrompt = [
       {
         fileData: {
@@ -7676,7 +7688,7 @@ exports.onVisitorChatMessageAI = onDocumentCreated({
     // 1. Prøv Gemini (Primary & Fallback models)
     try {
       const genAI = new GoogleGenerativeAI(cleanKey);
-      const modelsToTry = ["gemini-2.0-flash", "gemini-1.5-flash", "gemini-1.5-pro"];
+      const modelsToTry = GEMINI_TEXT_MODELS;
       
       for (const modelName of modelsToTry) {
         try {
@@ -7954,7 +7966,7 @@ async function generatePodcastSummaryWithGemini({ episodeTitle = '', transcriptT
 
   try {
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const modelCandidates = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+    const modelCandidates = GEMINI_TEXT_MODELS;
     for (const modelName of modelCandidates) {
       const model = genAI.getGenerativeModel({ model: modelName });
       try {
@@ -8624,7 +8636,7 @@ exports.scheduledAiSuggestions = onSchedule({
     ].join("\n");
 
     const genAI = new GoogleGenerativeAI(geminiKey.trim());
-    const model = genAI.getGenerativeModel({model: "gemini-2.0-flash"});
+    const model = genAI.getGenerativeModel({model: GEMINI_TEXT_MODELS[0]});
     const result = await model.generateContent(prompt);
     const textResult = (await result.response).text().trim();
 
