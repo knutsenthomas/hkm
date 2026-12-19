@@ -9080,6 +9080,28 @@ exports.syncGoogleTasks = onRequest({ cors: true }, async (req, res) => {
   }
 });
 
+// Google TTS avviser setninger som er for lange (f.eks. slektsregisteret i Matteus 1).
+// Del lange setninger ved komma, semikolon eller « og » slik at hver del er kort nok.
+function splitLongSentences(text, max = 180) {
+  const shorten = (sentence) => {
+    if (sentence.length <= max) return sentence;
+    const parts = sentence.split(/(?<=[,;:])\s+|\s+(?=og\s)/);
+    const pieces = [];
+    let piece = '';
+    for (const part of parts) {
+      if (piece && piece.length + 1 + part.length > max) {
+        pieces.push(piece.replace(/[,;:]$/, '') + '.');
+        piece = part.charAt(0).toUpperCase() + part.slice(1);
+      } else {
+        piece = piece ? `${piece} ${part}` : part;
+      }
+    }
+    if (piece) pieces.push(piece);
+    return pieces.join(' ');
+  };
+  return String(text).split('\n').map((line) => line.split(/(?<=[.!?])\s+/).map(shorten).join(' ')).join('\n');
+}
+
 exports.getBibleChapterAudio = onCall({
   cors: true,
   secrets: [openaiApiKeyParam],
@@ -9133,7 +9155,7 @@ exports.getBibleChapterAudio = onCall({
   // Del opp teksten i deler på maks 1500 tegn (Google TTS tillater 5000 byte per forespørsel, og æ/ø/å er 2 byte)
   const MAX_CHUNK = 1500;
   const chunks = [];
-  let currentText = cleanText;
+  let currentText = splitLongSentences(cleanText);
 
   while (currentText.length > 0) {
     if (currentText.length <= MAX_CHUNK) {
@@ -9161,6 +9183,7 @@ exports.getBibleChapterAudio = onCall({
   let buffers = [];
   let success = false;
   let googleError = null;
+  let usedVoice = '';
 
   // 1. Google Cloud Text-to-Speech: Chirp 3 HD (naturlig norsk), deretter WaveNet
   try {
@@ -9194,6 +9217,7 @@ exports.getBibleChapterAudio = onCall({
         }
         buffers = parts;
         success = true;
+        usedVoice = voiceConfig.name;
         console.log(`Lydfil generert med Google Cloud TTS (${voiceConfig.name}).`);
         break;
       } catch (voiceError) {
@@ -9240,6 +9264,11 @@ exports.getBibleChapterAudio = onCall({
 
   // Sett sammen MP3-bufferne til én fil
   const combinedBuffer = Buffer.concat(buffers);
+
+  // Bare Chirp-lyd lagres under Chirp-navnet. WaveNet-reserven sendes direkte, så kapittelet prøves med Chirp igjen neste gang.
+  if (!usedVoice.includes('Chirp3') && combinedBuffer.length <= 7 * 1024 * 1024) {
+    return { success: true, cached: false, audioBase64: combinedBuffer.toString('base64'), mimeType: 'audio/mpeg' };
+  }
 
     // Lagre til Firebase Storage. Feiler lagringen, sendes lyden direkte tilbake så opplesningen likevel virker.
     try {
