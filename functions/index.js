@@ -9105,35 +9105,23 @@ exports.getBibleChapterAudio = onCall({
     throw new HttpsError("invalid-argument", "Teksten er for kort til å generere lyd.");
   }
 
+  // Nettsiden har to valg: kvinne (nova/shimmer) og mann (alle andre). Google Chirp 3 HD-stemmene
+  // snakker norsk som morsmål; OpenAI tts-1 leste norsk med utenlandsk aksent og brukes bare som siste utvei.
+  const isFemale = cleanVoice === 'nova' || cleanVoice === 'shimmer';
+  const chirpVoice = isFemale ? 'Aoede' : 'Charon';
+
   const bucket = (typeof admin.storage === 'function' ? admin.storage() : getStorage()).bucket();
-  const filePath = `bible_audio/${cleanLang}/${cleanBookId}_${cleanChapterNum}_${cleanVoice}.mp3`;
+  // Nytt filnavn, så lyd som ble laget med den gamle stemmen ikke spilles av igjen.
+  const filePath = `bible_audio/${cleanLang}/${cleanBookId}_${cleanChapterNum}_chirp3-${chirpVoice.toLowerCase()}.mp3`;
   const file = bucket.file(filePath);
 
   try {
-    // 1. Sjekk om filen allerede er cachet i Storage
+    // Sjekk om filen allerede er cachet i Storage
     const [exists] = await file.exists();
     if (exists) {
       console.log(`Lydfil allerede cachet i Storage: ${filePath}`);
       const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
       return { success: true, audioUrl: publicUrl };
-    }
-
-    // 2. Bakoverkompatibilitet: Sjekk om gammel fil uten suffix finnes (kun for default 'onyx' stemme)
-    if (cleanVoice === 'onyx') {
-      const oldFilePath = `bible_audio/${cleanLang}/${cleanBookId}_${cleanChapterNum}.mp3`;
-      const oldFile = bucket.file(oldFilePath);
-      const [oldExists] = await oldFile.exists();
-      if (oldExists) {
-        console.log(`Gammel lydfil uten suffix finnes for onyx. Kopierer til ny sti: ${filePath}`);
-        await oldFile.copy(file);
-        try {
-          await file.makePublic();
-        } catch (copyMakePublicError) {
-          console.warn("Kunne ikke gjøre kopiert fil offentlig:", copyMakePublicError);
-        }
-        const publicUrl = `https://storage.googleapis.com/${bucket.name}/${filePath}`;
-        return { success: true, audioUrl: publicUrl };
-      }
     }
   } catch (storageError) {
     console.error("Feil ved sjekk av storage-eksistens, fortsetter med generering:", storageError);
@@ -9142,23 +9130,24 @@ exports.getBibleChapterAudio = onCall({
   try {
     console.log(`Genererer lyd for ${cleanBookId} kapittel ${cleanChapterNum} (${cleanText.length} tegn) med stemme ${cleanVoice}...`);
 
-  // Del opp teksten i deler på maks 3800 tegn (både OpenAI og GCTS har grenser)
+  // Del opp teksten i deler på maks 1500 tegn (Google TTS tillater 5000 byte per forespørsel, og æ/ø/å er 2 byte)
+  const MAX_CHUNK = 1500;
   const chunks = [];
   let currentText = cleanText;
 
   while (currentText.length > 0) {
-    if (currentText.length <= 3800) {
+    if (currentText.length <= MAX_CHUNK) {
       chunks.push(currentText);
       break;
     }
 
-    // Finn siste avsnitts- eller setningsgrense innenfor de første 3800 tegnene
-    let splitIndex = currentText.lastIndexOf('\n', 3800);
-    if (splitIndex === -1 || splitIndex < 1000) {
-      splitIndex = currentText.lastIndexOf('. ', 3800);
+    // Finn siste avsnitts- eller setningsgrense innenfor de første MAX_CHUNK tegnene
+    let splitIndex = currentText.lastIndexOf('\n', MAX_CHUNK);
+    if (splitIndex === -1 || splitIndex < 400) {
+      splitIndex = currentText.lastIndexOf('. ', MAX_CHUNK);
     }
-    if (splitIndex === -1 || splitIndex < 1000) {
-      splitIndex = 3800; // Hard deling hvis ingen god grense finnes
+    if (splitIndex === -1 || splitIndex < 400) {
+      splitIndex = MAX_CHUNK; // Hard deling hvis ingen god grense finnes
     } else {
       splitIndex += 1; // Inkluder punktum eller linjeskift
     }
@@ -9171,112 +9160,81 @@ exports.getBibleChapterAudio = onCall({
 
   let buffers = [];
   let success = false;
+  let googleError = null;
 
-  // 1. Forsøk OpenAI TTS først for naturlig og levende opplesning (Onyx/Nova stemmene)
+  // 1. Google Cloud Text-to-Speech: Chirp 3 HD (naturlig norsk), deretter WaveNet
   try {
-    const openaiKey = openaiApiKeyParam.value();
-    if (!openaiKey) {
-      throw new Error("OpenAI API-nøkkel mangler, hopper til Google Cloud TTS.");
+    const languageCode = cleanLang.startsWith('en') ? 'en-US' : (cleanLang.startsWith('es') ? 'es-ES' : 'nb-NO');
+    const wavenet = {
+      'en-US': isFemale ? 'en-US-Wavenet-F' : 'en-US-Wavenet-D',
+      'es-ES': isFemale ? 'es-ES-Wavenet-C' : 'es-ES-Wavenet-B',
+      'nb-NO': isFemale ? 'nb-NO-Wavenet-A' : 'nb-NO-Wavenet-B',
+    }[languageCode];
+    const voiceConfigs = [
+      { languageCode, name: `${languageCode}-Chirp3-HD-${chirpVoice}` },
+      { languageCode, name: wavenet },
+    ];
+
+    const ttsClient = new textToSpeech.TextToSpeechClient();
+    let lastError = null;
+    for (const voiceConfig of voiceConfigs) {
+      try {
+        console.log(`Prøver Google Cloud TTS (${voiceConfig.name})...`);
+        const parts = [];
+        for (let i = 0; i < chunks.length; i++) {
+          const [response] = await ttsClient.synthesizeSpeech({
+            input: { text: chunks[i] },
+            voice: voiceConfig,
+            audioConfig: { audioEncoding: 'MP3' },
+          });
+          if (!response || !response.audioContent) {
+            throw new Error("Mottok ikke lydinnhold fra Google Cloud TTS.");
+          }
+          parts.push(Buffer.from(response.audioContent, 'base64'));
+        }
+        buffers = parts;
+        success = true;
+        console.log(`Lydfil generert med Google Cloud TTS (${voiceConfig.name}).`);
+        break;
+      } catch (voiceError) {
+        lastError = voiceError;
+        console.warn(`Google Cloud TTS feilet med ${voiceConfig.name}:`, voiceError.message || voiceError);
+      }
     }
-
-    console.log(`Forsøker OpenAI TTS med stemme ${cleanVoice} (naturlig stemme)...`);
-    const openai = new OpenAI({ apiKey: openaiKey });
-
-    for (let i = 0; i < chunks.length; i++) {
-      console.log(`Genererer OpenAI del ${i + 1}/${chunks.length}...`);
-      const response = await openai.audio.speech.create({
-        model: "tts-1",
-        voice: cleanVoice,
-        input: chunks[i],
-      });
-
-      const buffer = Buffer.from(await response.arrayBuffer());
-      buffers.push(buffer);
-    }
-    success = true;
-    console.log("Lydfil vellykket generert med OpenAI TTS!");
-  } catch (openaiError) {
-    console.warn("OpenAI TTS feilet, faller tilbake til Google Cloud TTS:", openaiError.message || openaiError);
-    buffers = []; // Nullstill bufferne for fallback
+    if (!success) throw lastError || new Error("Google Cloud TTS ga ingen lyd.");
+  } catch (gctsError) {
+    googleError = gctsError;
+    console.warn("Google Cloud TTS feilet, prøver OpenAI som siste utvei:", gctsError.message || gctsError);
+    buffers = [];
   }
 
-  // 2. Fallback til Google Cloud Text-to-Speech (GCTS)
+  // 2. Siste utvei: OpenAI TTS (leser norsk med aksent, så bare hvis Google ikke virker)
   if (!success) {
     try {
-      const isFemale = cleanVoice === 'nova';
-      let primaryConfig;
-      let fallbackConfig;
-
-      if (cleanLang.startsWith('en')) {
-        primaryConfig = {
-          languageCode: 'en-US',
-          name: isFemale ? 'en-US-Neural2-F' : 'en-US-Neural2-J',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
-        fallbackConfig = {
-          languageCode: 'en-US',
-          name: isFemale ? 'en-US-Wavenet-F' : 'en-US-Wavenet-D',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
-      } else if (cleanLang.startsWith('es')) {
-        primaryConfig = {
-          languageCode: 'es-ES',
-          name: isFemale ? 'es-ES-Neural2-F' : 'es-ES-Neural2-B',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
-        fallbackConfig = {
-          languageCode: 'es-ES',
-          name: isFemale ? 'es-ES-Wavenet-C' : 'es-ES-Wavenet-B',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
-      } else {
-        // Standard: Norsk (no)
-        primaryConfig = {
-          languageCode: 'nb-NO',
-          name: isFemale ? 'nb-NO-Neural2-F' : 'nb-NO-Neural2-B',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
-        fallbackConfig = {
-          languageCode: 'nb-NO',
-          name: isFemale ? 'nb-NO-Wavenet-A' : 'nb-NO-Wavenet-B',
-          ssmlGender: isFemale ? 'FEMALE' : 'MALE'
-        };
+      const openaiKey = openaiApiKeyParam.value();
+      if (!openaiKey) {
+        throw new Error("OpenAI API-nøkkel mangler.");
       }
-
-      console.log(`Prøver Google Cloud TTS fallback (Neural2: ${primaryConfig.name})...`);
-      const ttsClient = new textToSpeech.TextToSpeechClient();
-
+      const openai = new OpenAI({ apiKey: openaiKey });
       for (let i = 0; i < chunks.length; i++) {
-        console.log(`Genererer GCTS fallback del ${i + 1}/${chunks.length}...`);
-        let response;
-        try {
-          [response] = await ttsClient.synthesizeSpeech({
-            input: { text: chunks[i] },
-            voice: primaryConfig,
-            audioConfig: { audioEncoding: 'MP3' },
-          });
-        } catch (neuralError) {
-          console.warn(`GCTS Neural2 fallback feilet, prøver WaveNet fallback (${fallbackConfig.name}):`, neuralError);
-          [response] = await ttsClient.synthesizeSpeech({
-            input: { text: chunks[i] },
-            voice: fallbackConfig,
-            audioConfig: { audioEncoding: 'MP3' },
-          });
-        }
-
-        if (!response || !response.audioContent) {
-          throw new Error("Mottok ikke lydinnhold fra Google Cloud TTS.");
-        }
-
-        const buffer = Buffer.from(response.audioContent, 'base64');
-        buffers.push(buffer);
+        const response = await openai.audio.speech.create({
+          model: "tts-1",
+          voice: isFemale ? 'nova' : 'onyx',
+          input: chunks[i],
+        });
+        buffers.push(Buffer.from(await response.arrayBuffer()));
       }
-
       success = true;
-      console.log("Lydfil vellykket generert med Google Cloud TTS fallback!");
-    } catch (gctsError) {
-      console.error("Google Cloud TTS fallback feilet også:", gctsError);
-      throw new HttpsError("internal", "Kunne ikke generere lyd med noen av TTS-motorene: " + gctsError.message);
+      console.log("Lydfil generert med OpenAI TTS (reserve).");
+    } catch (openaiError) {
+      console.error("OpenAI TTS feilet også:", openaiError);
+      const reason = (googleError && googleError.message) || openaiError.message;
+      throw new HttpsError("internal", "Kunne ikke generere lyd med noen av TTS-motorene: " + reason);
+    }
+    // Reservelyden lagres ikke, så kapittelet får Google-stemmen neste gang.
+    const fallbackBuffer = Buffer.concat(buffers);
+    if (fallbackBuffer.length <= 7 * 1024 * 1024) {
+      return { success: true, cached: false, audioBase64: fallbackBuffer.toString('base64'), mimeType: 'audio/mpeg' };
     }
   }
 
