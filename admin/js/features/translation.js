@@ -125,8 +125,8 @@ export function createTranslationMethods({ firebaseService, adminUtils, showErro
         provider,
         geminiEnabled: provider === "gemini",
         geminiModel:
-          String(translation.geminiModel || "gemini-1.5-flash").trim() ||
-          "gemini-1.5-flash",
+          String(translation.geminiModel || "gemini-3.8-flash").trim() ||
+          "gemini-3.8-flash",
       };
       this._translationSettingsCacheLoadedAt = now;
 

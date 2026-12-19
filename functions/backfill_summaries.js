@@ -53,7 +53,7 @@ async function generateSummary(title, text) {
   // Try Gemini
   try {
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' });
     const result = await model.generateContent(promptString);
     resultText = result.response.text();
   } catch (err) {
