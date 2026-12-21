@@ -2,8 +2,16 @@
 // Firebase Service Wrapper (Compat Version)
 // ===================================
 
+// Firebase App Check (reCAPTCHA Enterprise / Fraud Defense). The site key is public by design.
+// App Check only monitors until enforcement is turned on in the Firebase console.
+const HKM_APP_CHECK_SITE_KEY = '6Lec-UwuAAAAAGMvUbH2JBZLYNhIH2bnGeAfN4iF';
+const HKM_APP_CHECK_SDK_URL = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check-compat.js';
+
 class FirebaseService {
     constructor() {
+        this._appCheckToken = null;
+        this._appCheckActivated = false;
+        this._appCheckLoading = false;
         this.app = null;
         this.db = null;
         this.auth = null;
@@ -155,6 +163,7 @@ class FirebaseService {
             console.log('[FirebaseService] Lazy loading Firebase SDK compat libraries on interaction...');
             const scripts = [
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js',
+                HKM_APP_CHECK_SDK_URL,
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js',
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js'
             ];
@@ -281,6 +290,7 @@ class FirebaseService {
             if (this._isValidFirebaseConfig(config)) {
                 this._activeConfig = { ...config };
             }
+            this._activateAppCheck();
 
             if (typeof firebase.firestore === 'function') {
                 this.db = firebase.firestore();
@@ -349,6 +359,49 @@ class FirebaseService {
             console.error("❌ Firebase initialization failed:", error);
         }
     }
+    _appCheckAllowedHost() {
+        const host = String(window?.location?.hostname || '').toLowerCase();
+        return host === 'hiskingdomministry.no' || host.endsWith('.hiskingdomministry.no');
+    }
+
+    // Turn on App Check for the HKM site. Loads the App Check SDK when a page
+    // only included the app/firestore/auth compat scripts.
+    _activateAppCheck() {
+        if (this._appCheckActivated || typeof window === 'undefined' || typeof firebase === 'undefined') return;
+        if (!this._appCheckAllowedHost()) return; // the reCAPTCHA key only works on our own domain
+        const activeProjectId = this._activeConfig && this._activeConfig.projectId;
+        if (activeProjectId && activeProjectId !== 'his-kingdom-ministry') return;
+
+        if (typeof firebase.appCheck !== 'function') {
+            if (this._appCheckLoading) return;
+            this._appCheckLoading = true;
+            const s = document.createElement('script');
+            s.src = HKM_APP_CHECK_SDK_URL;
+            s.async = true;
+            s.onload = () => { this._appCheckLoading = false; this._activateAppCheck(); };
+            s.onerror = () => { this._appCheckLoading = false; };
+            document.head.appendChild(s);
+            return;
+        }
+
+        try {
+            const appCheck = firebase.appCheck();
+            appCheck.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(HKM_APP_CHECK_SITE_KEY), true);
+            appCheck.onTokenChanged((result) => {
+                this._appCheckToken = result && result.token ? result.token : null;
+            }, () => { });
+            this._appCheckActivated = true;
+        } catch (e) {
+            console.warn('[FirebaseService] App Check could not be activated:', e);
+        }
+    }
+
+    _restHeaders() {
+        const headers = { 'Accept': 'application/json' };
+        if (this._appCheckToken) headers['X-Firebase-AppCheck'] = this._appCheckToken;
+        return headers;
+    }
+
     // Fill in Firestore/Auth if init() ran before their compat scripts had loaded.
     _attachLateServices() {
         if (!this.isInitialized || typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
@@ -451,7 +504,7 @@ class FirebaseService {
 
         const responseRes = await this._withTimeout(fetch(url, {
             method: 'GET',
-            headers: { 'Accept': 'application/json' },
+            headers: this._restHeaders(),
             cache: 'no-store'
         }), this._retryReadTimeoutMs);
 
@@ -506,7 +559,7 @@ class FirebaseService {
 
         const responseRes = await this._withTimeout(fetch(url, {
             method: 'GET',
-            headers: { 'Accept': 'application/json' },
+            headers: this._restHeaders(),
             cache: 'no-store'
         }), this._retryReadTimeoutMs);
 
