@@ -385,7 +385,7 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
                             </div>
                             <div class="form-group">
                                 <label for="gemini-model">Modell</label>
-                                <input type="text" id="gemini-model" class="form-control" placeholder="gemini-2.5-flash">
+                                <input type="text" id="gemini-model" class="form-control" placeholder="gemini-3.8-flash">
                             </div>
                         </div>
                         <div class="ix-card">
@@ -1393,7 +1393,7 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
 
         const geminiModelEl = document.getElementById("gemini-model");
         if (geminiModelEl)
-          geminiModelEl.value = translation.geminiModel || "gemini-2.5-flash";
+          geminiModelEl.value = translation.geminiModel || "gemini-3.8-flash";
 
         // Google Calendar Settings
         const gcal = settings.googleCalendar || {};
@@ -1454,7 +1454,7 @@ export function createIntegrationsMethods({ firebaseService, adminUtils, showErr
           document.getElementById("translation-provider")?.value || "google";
         const geminiModel =
           document.getElementById("gemini-model")?.value.trim() ||
-          "gemini-2.5-flash";
+          "gemini-3.8-flash";
         const gaPropertyId =
           document.getElementById("ga-property-id")?.value.trim() || "";
 

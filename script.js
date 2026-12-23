@@ -8,6 +8,22 @@ import { mountSiteShell } from './js/site-shell.js';
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 mountSiteShell();
 
+// Firebase compat scripts are loaded lazily, one by one. `firebase` can exist
+// before Firestore/Auth are loaded or before the default app is created, and
+// calling firebase.firestore()/auth() then throws. Check before calling.
+function hkmFirebaseReady(service) {
+    const svc = window.firebaseService;
+    if (svc && typeof svc.isServiceReady === 'function') return svc.isServiceReady(service);
+    return typeof firebase !== 'undefined' && !!firebase.apps && firebase.apps.length > 0
+        && typeof firebase[service] === 'function';
+}
+
+async function hkmWhenFirebaseReady(service, timeoutMs = 10000) {
+    const svc = window.firebaseService;
+    if (svc && typeof svc.whenReady === 'function') return svc.whenReady(service, timeoutMs);
+    return hkmFirebaseReady(service);
+}
+
 function onDOMReady(callback) {
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', callback, { once: true });
@@ -1237,11 +1253,14 @@ async function performSiteSearch(query, resultsEl, isLive = false) {
 
     try {
         // Fetch core Firestore search data in parallel if not cached
-        const contentPromise = window._siteSearchContentDocs ? Promise.resolve(window._siteSearchContentDocs) : firebase.firestore().collection('content').get().then(snap => {
-            const docs = {};
-            snap.forEach(doc => { docs[doc.id] = doc.data(); });
-            window._siteSearchContentDocs = docs;
-            return docs;
+        const contentPromise = window._siteSearchContentDocs ? Promise.resolve(window._siteSearchContentDocs) : hkmWhenFirebaseReady('firestore').then(ready => {
+            if (!ready) return {};
+            return firebase.firestore().collection('content').get().then(snap => {
+                const docs = {};
+                snap.forEach(doc => { docs[doc.id] = doc.data(); });
+                window._siteSearchContentDocs = docs;
+                return docs;
+            });
         });
 
         const readingPlansPromise = window._siteSearchReadingPlans ? Promise.resolve(window._siteSearchReadingPlans) : firebaseService.getCollection('reading_plans').then(plans => {
@@ -1796,7 +1815,7 @@ function preFetchSearchData() {
     window._siteSearchPreFetchStarted = true;
 
     // 1) Forhåndshent Firestore content-samling
-    if (!window._siteSearchContentDocs && window.firebase) {
+    if (!window._siteSearchContentDocs && hkmFirebaseReady('firestore')) {
         firebase.firestore().collection('content').get()
             .then(snap => {
                 const docs = {};
@@ -2005,6 +2024,16 @@ function escapeHtml(str) {
 // ===================================
 // Counter Animation (Fun Facts)
 // ===================================
+// Tall med tusenskille etter sidens språk (65 851 / 65,851 / 65.851).
+function hkmFormatCount(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return String(value);
+    const lang = (document.documentElement.lang || 'no').slice(0, 2);
+    const locale = { en: 'en-US', es: 'es-ES' }[lang] || 'nb-NO';
+    return n.toLocaleString(locale, { useGrouping: 'always' });
+}
+window.hkmFormatCount = hkmFormatCount;
+
 class CounterAnimation {
     constructor() {
         this.counters = document.querySelectorAll('.funfact-number');
@@ -2046,10 +2075,10 @@ class CounterAnimation {
             const updateCounter = () => {
                 current += increment;
                 if (current < target) {
-                    counter.textContent = Math.floor(current);
+                    counter.textContent = hkmFormatCount(Math.floor(current));
                     requestAnimationFrame(updateCounter);
                 } else {
-                    counter.textContent = target;
+                    counter.textContent = hkmFormatCount(target);
                     counter.dataset.animated = 'true';
                 }
             };
@@ -2071,8 +2100,8 @@ function initYouTubeStats() {
     if (!videoEl && !viewEl) return;
 
     // Defensive fallbacks in case the API call fails and Firestore stats are empty
-    const fallbackVideos = 455;
-    const fallbackViews = 58925;
+    const fallbackVideos = 551;
+    const fallbackViews = 65851;
 
     const getInitialValue = (el, fallback) => {
         if (!el) return fallback;
@@ -2089,7 +2118,7 @@ function initYouTubeStats() {
         if (!el) return;
         el.setAttribute('data-target', String(value));
         if (el.dataset.animated === 'true' || el.textContent === 'NaN' || el.textContent === '0' || el.textContent === '') {
-            el.textContent = value;
+            el.textContent = hkmFormatCount(value);
         }
     };
 
@@ -2182,7 +2211,7 @@ function initPodcastStats() {
             
             // If already animated or showing 0/NaN, update text immediately
             if (podcastEl.dataset.animated === 'true' || podcastEl.textContent === 'NaN' || podcastEl.textContent === '0') {
-                podcastEl.textContent = count;
+                podcastEl.textContent = hkmFormatCount(count);
             }
         })
         .catch((err) => {
@@ -2943,7 +2972,7 @@ window.addEventListener('load', () => {
         }
 
         const handleProfileClick = (e) => {
-            const user = (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') ? firebase.auth().currentUser : null;
+            const user = hkmFirebaseReady('auth') ? firebase.auth().currentUser : null;
             if (!user || user.isAnonymous) {
                 // Not logged in -> go to login page!
                 window.location.href = '/minside/login.html';
@@ -3146,13 +3175,13 @@ window.addEventListener('load', () => {
         }
 
         let count = 0;
-        // Wait for firebaseService and firebase auth to load
-        while ((typeof firebase === 'undefined' || typeof firebase.auth !== 'function') && count < 60) {
+        // Wait for firebaseService, the default app and firebase auth to load
+        while (!hkmFirebaseReady('auth') && count < 60) {
             await new Promise(r => setTimeout(r, 50));
             count++;
         }
 
-        if (typeof firebase !== 'undefined' && typeof firebase.auth === 'function') {
+        if (hkmFirebaseReady('auth')) {
             firebase.auth().onAuthStateChanged(async (user) => {
             if (!user || user.isAnonymous) {
                 hideProfileDOM();

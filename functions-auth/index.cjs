@@ -3,9 +3,10 @@
 // Firebase keeps passwords and email links under one provider, so the provider
 // stays enabled and these blocking functions refuse the password method itself.
 const { beforeUserCreated, beforeUserSignedIn, HttpsError } = require('firebase-functions/v2/identity');
-const { onCall } = require('firebase-functions/v2/https');
+const { onCall, onRequest } = require('firebase-functions/v2/https');
+const { createHandler: createAppSsoHandler, firestoreDeps: appSsoDeps } = require('./app-sso.cjs');
 
-const PASSWORD_MESSAGE = 'Innlogging med passord er slått av. Bruk innloggingslenke på e-post, Google eller Apple.';
+const PASSWORD_MESSAGE = 'Innlogging med passord er slått av. Bruk kode på e-post, Google eller Apple.';
 
 /** True when Firebase reports the email/password method (not an email link). */
 function usesPassword(event) {
@@ -20,8 +21,17 @@ function usesPassword(event) {
   return !(Array.isArray(factors) && factors.length > 0);
 }
 
+/** True when the account has a second factor, so this event completes a sign-in that already passed its first step. */
+function completesSecondFactor(event) {
+  return (event?.data?.multiFactor?.enrolledFactors || []).length > 0;
+}
+
+// Firebase checks the first step (link, Google, Apple or password) before it asks for the
+// code, and checks again when the code is accepted. The second check reports the email
+// provider as "password" even after an email link, so it must not be refused: a real
+// password sign-in was already stopped at the first step.
 function rejectPassword(event) {
-  if (usesPassword(event)) throw new HttpsError('permission-denied', PASSWORD_MESSAGE);
+  if (usesPassword(event) && !completesSecondFactor(event)) throw new HttpsError('permission-denied', PASSWORD_MESSAGE);
 }
 
 const blockPasswordSignUp = beforeUserCreated({ region: 'us-central1', maxInstances: 10 }, rejectPassword);
@@ -50,15 +60,23 @@ async function resetSecondFactorHandler({ auth, data }, deps) {
   return { ok: true };
 }
 
-let adminApp;
-function adminDeps() {
-  const admin = require('firebase-admin');
-  adminApp ||= admin.apps.length ? admin.app() : admin.initializeApp();
+// firebase-admin 14 har ikke lenger admin.apps/admin.auth(); bruk de modulære inngangene.
+function adminServices() {
+  const { getApps, initializeApp } = require('firebase-admin/app');
+  const app = getApps()[0] || initializeApp();
   return {
-    roleOf: async uid => (await admin.firestore().collection('users').doc(uid).get()).get('role') || null,
+    auth: require('firebase-admin/auth').getAuth(app),
+    db: require('firebase-admin/firestore').getFirestore(app),
+  };
+}
+
+function adminDeps() {
+  const { auth, db } = adminServices();
+  return {
+    roleOf: async uid => (await db.collection('users').doc(uid).get()).get('role') || null,
     clearFactors: async uid => {
-      await admin.auth().updateUser(uid, { multiFactor: { enrolledFactors: null } });
-      await admin.auth().revokeRefreshTokens(uid);
+      await auth.updateUser(uid, { multiFactor: { enrolledFactors: null } });
+      await auth.revokeRefreshTokens(uid);
     },
     log: entry => console.log(JSON.stringify(entry)),
   };
@@ -66,7 +84,19 @@ function adminDeps() {
 
 const resetSecondFactor = onCall({ region: 'us-central1', maxInstances: 5 }, request => resetSecondFactorHandler(request, adminDeps()));
 
+// Innlogging i HKM-appen via Min side (se app-sso.cjs).
+let appSsoHandler;
+const appSso = onRequest({ region: 'us-central1', maxInstances: 3, concurrency: 20, timeoutSeconds: 20, invoker: 'public' }, (req, res) => {
+  if (!appSsoHandler) {
+    appSsoHandler = createAppSsoHandler(appSsoDeps(adminServices()));
+  }
+  return appSsoHandler(req, res);
+});
+
+// E-postkoden ligger i communitySso (hkp-community-app/functions-sso), felles for alle HKM-apper.
+
 module.exports = {
-  usesPassword, rejectPassword, blockPasswordSignUp, blockPasswordSignIn, PASSWORD_MESSAGE,
+  appSso,
+  usesPassword, completesSecondFactor, rejectPassword, blockPasswordSignUp, blockPasswordSignIn, PASSWORD_MESSAGE,
   resetSecondFactorHandler, resetSecondFactor,
 };

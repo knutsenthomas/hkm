@@ -794,7 +794,7 @@ html.dark #hkm-chat-widget-root,body.dark #hkm-chat-widget-root,#hkm-chat-widget
 #hkm-chat-widget-root .hkm-chat-launcher .hc-ico-close{opacity:0;transform:rotate(-90deg) scale(.6)}
 #hkm-chat-widget-root.hc-open .hkm-chat-launcher .hc-ico-chat{opacity:0;transform:rotate(90deg) scale(.6)}
 #hkm-chat-widget-root.hc-open .hkm-chat-launcher .hc-ico-close{opacity:1;transform:none}
-#hkm-chat-widget-root .hc-badge{position:absolute;top:-2px;right:-2px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#c93636;color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center;border:2px solid #fff;font-variant-numeric:tabular-nums;animation:hcPop .35s cubic-bezier(.34,1.56,.64,1)}
+#hkm-chat-widget-root .hc-badge{position:absolute;top:-2px;right:-2px;min-width:14px;height:22px;padding:0 4px;border-radius:11px;background:#c93636;color:#fff;font-size:12px;font-weight:700;box-sizing:content-box;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:2px solid #fff;font-variant-numeric:tabular-nums;animation:hcPop .35s cubic-bezier(.34,1.56,.64,1)}
 #hkm-chat-widget-root .hc-badge[hidden]{display:none}
 @keyframes hcPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 
@@ -892,7 +892,8 @@ html.dark #hkm-chat-widget-root .hc-links a .hc-i,body.dark #hkm-chat-widget-roo
 #hkm-chat-widget-root .hc-group-body{display:flex;flex-direction:column;gap:3px;min-width:0}
 #hkm-chat-widget-root .hc-group.me .hc-group-body{align-items:flex-end}
 #hkm-chat-widget-root .hc-group-name{font-size:12px;font-weight:600;color:var(--hc-muted);padding:0 4px 2px}
-#hkm-chat-widget-root .hc-bubble{padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;background:var(--hc-bubble-agent);border:1px solid var(--hc-border);color:var(--hc-text);animation:hcMsg .28s cubic-bezier(.16,1,.3,1)}
+#hkm-chat-widget-root .hc-bubble{padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;word-wrap:break-word;overflow-wrap:anywhere;background:var(--hc-bubble-agent);border:1px solid var(--hc-border);color:var(--hc-text)}
+#hkm-chat-widget-root .hc-bubble.hc-anim{animation:hcMsg .28s cubic-bezier(.16,1,.3,1)}
 #hkm-chat-widget-root .hc-group:not(.me) .hc-bubble{border-bottom-left-radius:6px}
 #hkm-chat-widget-root .hc-group:not(.me) .hc-bubble+.hc-bubble{border-top-left-radius:6px}
 #hkm-chat-widget-root .hc-group.me .hc-bubble{background:var(--hc-bubble-visitor);color:#fff;border-color:transparent;border-bottom-right-radius:6px}
@@ -917,7 +918,9 @@ html.dark #hkm-chat-widget-root .hc-meta .hc-read,body.dark #hkm-chat-widget-roo
 #hkm-chat-widget-root .hc-chip{padding:7px 12px;border-radius:999px;border:1px solid var(--hc-border);background:var(--hc-surface);font-size:13px;font-weight:600;color:var(--hc-text);transition:border-color .15s ease,background .15s ease}
 #hkm-chat-widget-root .hc-chip:hover{border-color:var(--hc-accent);background:var(--hc-accent-tint)}
 
-#hkm-chat-widget-root .hc-form-card{align-self:stretch;margin:4px 0 12px 36px;padding:14px;background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:16px;animation:hcMsg .28s ease}
+#hkm-chat-widget-root .hc-form-card{align-self:stretch;margin:4px 0 12px 36px;padding:14px;background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:16px}
+#hkm-chat-widget-root .hc-form-card.hc-anim{animation:hcMsg .28s ease}
+#hkm-chat-widget-root .hc-typing-row{padding-left:38px}
 #hkm-chat-widget-root .hc-form-card h4{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--hc-text)}
 #hkm-chat-widget-root .hc-form-card p{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--hc-muted)}
 #hkm-chat-widget-root .hc-field{width:100%;display:block;margin:0 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--hc-border);background:var(--hc-bg);color:var(--hc-text);font:inherit;font-size:14px;outline:none;box-shadow:none;height:auto}
@@ -1237,6 +1240,10 @@ export function initHkmChatWidget() {
     }).join('');
   }
 
+  let lastThreadHtml = '';
+  // Bare nye meldinger og kort får inn-animasjon, så tråden ikke blinker når den tegnes på nytt.
+  const animatedIds = new Set();
+  const animOnce = (key) => { if (animatedIds.has(key)) return ''; animatedIds.add(key); return ' hc-anim'; };
   function renderThread(forceBottom = false) {
     const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
     const items = allItems();
@@ -1282,14 +1289,38 @@ export function initHkmChatWidget() {
     });
 
     if (state.contactCard === 'ask') parts.push(contactCardHtml());
-    if (state.rating === 'ask') parts.push(`<div class="hc-form-card"><h4>${escapeHtml(t.rateTitle)}</h4><div class="hc-rate"><button type="button" data-rate="good">${icon('thumbUp', 18)}${escapeHtml(t.rateGood)}</button><button type="button" data-rate="bad">${icon('thumbDown', 18)}${escapeHtml(t.rateBad)}</button></div></div>`);
+    if (state.rating === 'ask') parts.push(`<div class="hc-form-card${animOnce('card:rating')}"><h4>${escapeHtml(t.rateTitle)}</h4><div class="hc-rate"><button type="button" data-rate="good">${icon('thumbUp', 18)}${escapeHtml(t.rateGood)}</button><button type="button" data-rate="bad">${icon('thumbDown', 18)}${escapeHtml(t.rateBad)}</button></div></div>`);
 
     const typingFresh = state.agentTypingAt && Date.now() - state.agentTypingAt.getTime() < 8000;
     if (typingFresh) {
-      parts.push(`<div class="hc-group"><span class="hc-group-av logo"><img src="/img/logo-hkm.png" alt=""></span><div class="hc-group-body"><div class="hc-typing" aria-label="${escapeHtml(t.typing(t.team))}"><i></i><i></i><i></i></div></div></div>`);
+      parts.push(`<div class="hc-group hc-typing-row"><div class="hc-group-body"><div class="hc-typing" aria-label="${escapeHtml(t.typing(t.team))}"><i></i><i></i><i></i></div></div></div>`);
     }
 
-    thread.innerHTML = parts.join('');
+    // Tråden tegnes på nytt ved hver oppdatering (presence/polling). Ikke rør
+    // DOM-en når ingenting er endret, og ta vare på tekst og markør i
+    // skjemafeltene, så den besøkende ikke mister det de skriver.
+    const html = parts.join('');
+    if (html === lastThreadHtml) {
+      if (forceBottom) thread.scrollTop = thread.scrollHeight;
+      renderStatus();
+      return;
+    }
+    const drafts = {};
+    thread.querySelectorAll('input.hc-field').forEach((el) => { if (el.id) drafts[el.id] = el.value; });
+    const active = document.activeElement;
+    const focusId = active && thread.contains(active) && active.id ? active.id : null;
+    let sel = null;
+    try { if (focusId) sel = [active.selectionStart, active.selectionEnd]; } catch (_) { sel = null; }
+    thread.innerHTML = html;
+    lastThreadHtml = html;
+    Object.keys(drafts).forEach((id) => { const el = $(id); if (el) el.value = drafts[id]; });
+    if (focusId) {
+      const el = $(focusId);
+      if (el) {
+        el.focus({ preventScroll: true });
+        try { if (sel && sel[0] != null) el.setSelectionRange(sel[0], sel[1]); } catch (_) { /* e-postfelt støtter ikke markør */ }
+      }
+    }
     if (forceBottom || nearBottom) thread.scrollTop = thread.scrollHeight;
     renderStatus();
   }
@@ -1306,7 +1337,9 @@ export function initHkmChatWidget() {
     const name = me ? '' : (g.from === 'agent' ? (member?.name || g.name || t.team) : (g.name || brand));
     const bubbles = g.list.map((m) => {
       const failed = state.failed.has(m.id);
-      const cls = `hc-bubble${m.pending ? ' pending' : ''}${failed ? ' failed' : ''}`;
+      const fresh = !animatedIds.has(m.id);
+      if (fresh) animatedIds.add(m.id);
+      const cls = `hc-bubble${fresh ? ' hc-anim' : ''}${m.pending ? ' pending' : ''}${failed ? ' failed' : ''}`;
       return `<div class="${cls}"${failed ? ` data-retry="${escapeHtml(m.id)}" role="button" tabindex="0"` : ''}>${formatText(m.text)}${attachmentsHtml(m.attachments)}</div>`;
     }).join('');
     const lastMsg = g.list[g.list.length - 1];
@@ -1324,7 +1357,7 @@ export function initHkmChatWidget() {
 
   function contactCardHtml() {
     const required = transport.requiresEmail;
-    return `<div class="hc-form-card" id="hc-contact">
+    return `<div class="hc-form-card${animOnce('card:contact')}" id="hc-contact">
       <h4>${escapeHtml(t.contactTitle)}</h4>
       <p>${escapeHtml(required ? t.contactRequired : t.contactOptional)}</p>
       <input class="hc-field" id="hc-name" type="text" autocomplete="name" placeholder="${escapeHtml(t.namePh)}" value="${escapeHtml(state.contact.name)}" maxlength="120">

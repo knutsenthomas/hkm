@@ -1,5 +1,5 @@
 import { flushDonationAnalytics } from './donation-analytics.js';
-// The build injects /privacy-consent.js before all optional scripts on public pages.
+// The build injects the shared cookie banner from Hub (hub.tk-design.no) before all optional scripts on public pages.
 window.showCookieBanner = () => window.SitePrivacy?.show();
 window.addEventListener('siteprivacychange', () => {
     if (window.SitePrivacy?.allows('analytics')) flushDonationAnalytics();

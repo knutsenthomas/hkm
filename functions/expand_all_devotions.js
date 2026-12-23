@@ -30,7 +30,7 @@ if (!geminiApiKey) {
 }
 
 async function generateRichDevotional(planTitle, dayNum, verses, currentPrayerFocus) {
-  const model = 'gemini-2.5-flash';
+  const model = 'gemini-3.8-flash';
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiApiKey}`;
 
   const prompt = `Du er en erfaren bibellærer, teolog og forfatter av kristne andakter. 

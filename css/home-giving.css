@@ -12,3 +12,83 @@
   .home-giving-copy p { font-size:16px; line-height:1.65; }
   .home-giving .donor-gift-card :is(input[type="number"],select) { font-size:16px; }
 }
+
+/* Forslag A: tekst og gaveskjema i ett samlet kort. Teksten står på en lys
+   terrakotta flate til venstre, skjemaet til høyre, og begge blir like høye. */
+.home-giving .container.home-giving-layout {
+  max-width: 1040px; margin-left: auto; margin-right: auto; padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; align-items: stretch;
+  background: #fff; border: 1px solid #eee5dc; border-radius: 24px; overflow: hidden;
+  box-shadow: 0 16px 40px rgba(44,62,80,.07);
+}
+.home-giving-copy { background: #f1f3f5; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.home-giving-copy .section-title { font-size: clamp(32px, 3.2vw, 40px); line-height: 1.12; margin-bottom: 20px; }
+.home-giving-copy p { font-size: 17px; line-height: 1.7; margin-bottom: 24px; }
+/* «Les mer» som tekstlenke med oransje pil */
+.home-giving-copy .feature-link { margin-top: 4px; padding: 6px 0; min-height: 0; border-radius: 0; background: transparent !important; border: 0; color: #2c3e50; font-size: 18px; gap: 10px; box-shadow: none !important; transform: none !important; }
+.home-giving-copy .feature-link i { color: var(--primary-orange); font-size: 16px; }
+.home-giving-copy .feature-link:hover,
+.home-giving-copy .feature-link:focus-visible { color: var(--primary-orange) !important; gap: 14px; }
+.home-giving-copy .feature-link:hover i,
+.home-giving-copy .feature-link:focus-visible i { color: var(--primary-orange) !important; }
+html[data-theme="dark"] .home-giving-copy .feature-link { color: #f8fafc; background: transparent !important; box-shadow: none !important; }
+html[data-theme="dark"] .home-giving-copy .feature-link:hover,
+html[data-theme="dark"] .home-giving-copy .feature-link:focus-visible { color: #f3b27a !important; }
+.home-giving .donor-gift-card { border: 0; border-radius: 0; box-shadow: none; padding: 40px 44px; }
+.home-giving .donor-gift-card h2 { font-size: 22px; margin: 0 0 4px; }
+.home-giving .donor-gift-card > p { font-size: 15px; line-height: 1.6; margin-bottom: 14px; }
+.home-giving .donor-gift-card .donor-frequency { gap: 18px; margin-top: 0; margin-bottom: 14px; }
+.home-giving .donor-gift-card .donor-frequency label { font-size: 15px; }
+.home-giving .donor-gift-card legend,
+.home-giving .donor-gift-card label { font-size: 15px; margin-bottom: 8px; }
+.home-giving .donor-gift-card fieldset { margin-bottom: 14px; }
+
+/* Stramt skjema: hjelpeteksten og overskriftene «Månedlig beløp» og «Velg betalingsmåte»
+   vises ikke på forsiden, men leses fortsatt opp av skjermlesere. */
+.home-giving .donor-gift-card > p { display: none; }
+.home-giving .donor-gift-card h2 { margin-bottom: 14px; }
+.home-giving .donor-gift-card #donor-amount-label,
+.home-giving .donor-gift-card .donor-payment-methods legend {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+.home-giving .donor-gift-card .donor-frequency { margin-bottom: 16px; }
+.home-giving .donor-gift-card .donor-payment-methods { margin-bottom: 0; }
+/* Eget beløp står som fjerde rute ved siden av 100, 250 og 500 kr */
+.home-giving .donor-amount-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.home-giving .donor-amount-presets button { padding: 10px 4px; border-radius: 10px; font-size: 15px; }
+.home-giving .donor-gift-card .donor-amount-presets input { min-width: 0; padding: 10px 6px; text-align: center; font-weight: 700; font-size: 15px; -moz-appearance: textfield; }
+.home-giving .donor-amount-presets input::-webkit-outer-spin-button,
+.home-giving .donor-amount-presets input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.home-giving .donor-gift-card select { padding: 10px 14px; border-radius: 10px; font-size: 16px; }
+.home-giving .donor-gift-card #donor-gift-fund { margin-bottom: 14px; }
+.home-giving .donor-payment-options { gap: 6px; }
+.home-giving .donor-payment-options span { min-height: 40px; border-radius: 10px; font-size: 14px; }
+.home-giving .donor-gift-card .donor-vipps-button { margin-top: 16px; padding-top: 13px; padding-bottom: 13px; font-size: 16px; }
+
+@media (max-width: 900px) {
+  .home-giving .container.home-giving-layout { grid-template-columns: 1fr; width: auto; margin-left: 16px; margin-right: 16px; padding: 0 !important; }
+  .home-giving-copy { padding: 36px 28px; }
+  .home-giving .donor-gift-card { padding: 28px; }
+}
+@media (max-width: 480px) {
+  .home-giving-copy { padding: 30px 22px; }
+  .home-giving .donor-gift-card { padding: 24px 20px; }
+}
+
+/* Når et av beløpene over er valgt, viser den fjerde ruten «Annet» i stedet for
+   det samme tallet en gang til. Klikk i ruten for å skrive inn eget beløp. */
+.home-giving .donor-amount-presets { position: relative; }
+.home-giving .donor-amount-presets.is-preset input:not(:focus) { color: transparent !important; -webkit-text-fill-color: transparent; }
+.home-giving .donor-amount-presets.is-preset::after {
+  content: attr(data-other-label); position: absolute; right: 0; top: 0; bottom: 0;
+  width: calc((100% - 24px) / 4); display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: var(--text-light); pointer-events: none;
+}
+.home-giving .donor-amount-presets.is-preset:focus-within::after { content: none; }
+
+/* Mørk modus */
+html[data-theme="dark"] .home-giving .container.home-giving-layout { background: #1e293b; border-color: #334155; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+html[data-theme="dark"] .home-giving-copy { background: #273449; }
+html[data-theme="dark"] .home-giving .donor-gift-card { background: transparent; border: 0; box-shadow: none; }
+html[data-theme="dark"] .donor-payment-options span { border-color: #475569; }
+html[data-theme="dark"] .donor-payment-options input:checked + span { background: rgba(197,103,40,.18); border-color: #e8a66f; color: #ffcfaa; }

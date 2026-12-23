@@ -159,3 +159,12 @@ html.hkr body .bible-nav-right .tab-btn{display:flex!important;flex-direction:co
 html.hkr body .bible-nav-right .tab-btn .material-symbols-outlined{display:block!important;font-size:22px!important;line-height:1!important}
 html.hkr body .bible-nav-right .tab-btn .hkr-tab{font:600 12px/1.1 Inter,system-ui,sans-serif!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html.hkr body .bible-nav-right .tab-btn.active .material-symbols-outlined{color:var(--hkr-t)!important}
+/* Opplesning: rolig markering (ingen strek per linje) og kompakt spiller (des. 2026) */
+html.hkr body .audio-playing-highlight{background-color:rgba(204,113,43,.14)!important;border-left:0!important;padding-left:0!important;border-radius:4px!important;-webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:0 0 0 2px rgba(204,113,43,.14)!important}
+html.hkr body .hkm-audio-player-bar{width:auto!important;max-width:calc(100% - 24px)!important;justify-content:flex-start!important;flex-wrap:nowrap!important}
+@media (max-width:768px){
+html.hkr body .hkm-audio-player-bar{border-radius:999px!important;padding:6px!important;gap:6px!important}
+html.hkr body .hkm-audio-player-bar .audio-btn{width:36px!important;height:36px!important;min-width:36px!important}
+html.hkr body .hkm-audio-player-bar #audio-stop-btn,html.hkr body .hkm-audio-player-bar .audio-info-display{display:none!important}
+html.hkr body .hkm-audio-player-bar select{height:36px!important;padding:0 28px 0 12px!important;background-position:right 9px center!important;font-size:13px!important}
+}

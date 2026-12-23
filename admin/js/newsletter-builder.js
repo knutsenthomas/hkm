@@ -5127,8 +5127,7 @@ class NewsletterBuilder {
                     const callable = firebase.functions().httpsCallable('aiProcess');
                     const result = await callable({
                         task: 'generate_text',
-                        prompt: `Du er en dyktig tekstforfatter for His Kingdom Ministry. ${promptVal}. Svar med selve teksten, ingen kommentarer rundt.`,
-                        options: { model: "gpt-4o-mini" }
+                        prompt: `Du er en dyktig tekstforfatter for His Kingdom Ministry. ${promptVal}. Svar med selve teksten, ingen kommentarer rundt.`
                     });
 
                     if (result.data && result.data.text) {

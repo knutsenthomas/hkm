@@ -575,3 +575,42 @@ html:has(#plan-view),html:has(#plan-view) body{overflow-x:clip!important;overflo
 #plan-view .asave{margin:8px 0 0;color:var(--sec)}
 #plan-view .asave.on svg{color:var(--t)}
 #plan-view .asave a{color:var(--t)}
+/* ---- roligere dagvelger og dagoversikt (som i HKM-appen) ---- */
+#plan-view .achip,#plan-view .dchip{position:relative;border:0;background:#f3f4f5;box-shadow:none;gap:5px}
+#plan-view .achip b,#plan-view .dchip b{display:block;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+#plan-view .achip span,#plan-view .dchip span{font-size:11px;font-weight:500;letter-spacing:0;color:var(--sec);white-space:nowrap;margin:0}
+#plan-view .achip.done,#plan-view .dchip.done{background:#f3f4f5}
+#plan-view .achip.today:not([aria-current=true]),#plan-view .dchip.today:not([aria-current=true]){box-shadow:none}
+#plan-view .achip.today span,#plan-view .dchip.today span{color:var(--td);font-weight:700}
+#plan-view .achip[aria-current=true],#plan-view .dchip[aria-current=true]{border:0;background:#fdf1e7;box-shadow:inset 0 0 0 1.5px rgba(204,113,43,.55);color:inherit}
+#plan-view .achip[aria-current=true] b,#plan-view .dchip[aria-current=true] b{color:var(--td)}
+#plan-view .dchip[aria-current=true] span{color:var(--sec)}
+#plan-view .acheck{position:absolute;top:5px;right:5px;width:15px;height:15px;border-radius:50%;background:#2f9e5f;color:#fff;display:grid;place-items:center}
+#plan-view .acheck svg{width:9px;height:9px}
+#plan-view .ahead{align-items:center}
+#plan-view .ahead .ameta{font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink);background:none;padding:0}
+#plan-view .ahead .adonepill{flex:none;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#237a49;background:rgba(47,158,95,.1);border:1px solid rgba(47,158,95,.25);border-radius:999px;padding:3px 9px}
+@media (max-width:600px){
+ #plan-view .achip{width:62px;height:62px;border-radius:16px}
+ #plan-view .achip b{font-size:17px}
+ #plan-view .achip span{font-size:11px}
+ #plan-view .ahead{margin-top:20px}
+ #plan-view .ahead .ameta{font-size:16px;color:var(--ink);font-weight:800}
+ #plan-view h2.atitle{margin-top:6px}
+ #plan-view .asave{font-size:13px;margin:12px 0 0}
+ #plan-view .asave.on{display:none}
+}
+#plan-view .hstart[hidden]{display:none}
+/* leseplanen er alltid lys: mørkt tema på resten av siden skal ikke gjøre overskriftene hvite */
+html[data-theme=dark] #plan-view :is(h1,h2,h3,h4){color:var(--ink)!important}
+/* «Dag N av M · Fullført ✓» som en liten, dempet linje over dagens overskrift */
+#plan-view .ahead{justify-content:flex-start;gap:6px}
+#plan-view .ahead .ameta{font-size:13px;font-weight:600;letter-spacing:0;color:var(--sec)}
+#plan-view .ahead .adonepill{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#237a49;background:none;border:0;padding:0;border-radius:0}
+#plan-view .ahead .adonepill span{color:var(--sec);background:none;padding:0;font-size:inherit;font-weight:inherit}
+#plan-view h2.atitle{margin-top:4px}
+@media (max-width:600px){#plan-view .ahead .ameta{font-size:13px;font-weight:600;color:var(--sec)} #plan-view h2.atitle{margin-top:4px}}
+/* litt høyere planbilde på mobil */
+@media (max-width:600px){#plan-view .acard{min-height:150px}}
+/* litt mer luft i tittellinjen og over planbildet på mobil */
+@media (max-width:600px){#plan-view .abar{padding:16px 0}#plan-view .acard{margin-top:20px}}

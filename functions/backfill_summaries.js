@@ -53,7 +53,7 @@ async function generateSummary(title, text) {
   // Try Gemini
   try {
     const genAI = new GoogleGenerativeAI(geminiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' });
     const result = await model.generateContent(promptString);
     resultText = result.response.text();
   } catch (err) {
@@ -65,7 +65,7 @@ async function generateSummary(title, text) {
     try {
       const openai = new OpenAI({ apiKey: openaiKey });
       const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
+        model: "gpt-6-luna",
         messages: [
           { role: "system", content: "Du er en norsk redaktør for kristent innhold." },
           { role: "user", content: promptString }

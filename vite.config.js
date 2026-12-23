@@ -24,17 +24,29 @@ const focusInteractionPlugin = {
     }
 };
 
+// Sentry feilovervåking: lasteren henter SDK-en først ved en feil (kun feil, ingen replay/sporing).
+const sentryLoaderPlugin = {
+    name: 'hkm-sentry-loader',
+    transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+            if (html.includes('sentry-cdn.com')) return html;
+            return [{ tag: 'script', attrs: { src: 'https://js-de.sentry-cdn.com/979758a0679408076a7dbbb384e79b83.min.js', crossorigin: 'anonymous' }, injectTo: 'head-prepend' }];
+        }
+    }
+};
+
 const sharedSiteShellPlugin = {
     name: 'hkm-shared-site-shell',
     transformIndexHtml: {
         order: 'pre',
         handler(html, context) {
             if (!shouldUseSharedSiteShell(context.path, html)) {
-                if (/\/minside\//.test(context.path)) return [{ tag: 'script', attrs: { src: '/privacy-consent.js?v=20261023-media2', 'data-key': 'hkm-privacy-v1', 'data-media': 'true', 'data-privacy': '/personvern.html' }, injectTo: 'head-prepend' }];
+                if (/\/minside\//.test(context.path)) return [{ tag: 'script', attrs: { src: 'https://hub.tk-design.no/api/consent/hiskingdomministry-no.js', 'data-private': 'true' }, injectTo: 'head-prepend' }];
                 return html;
             }
 
-            const tags = [{ tag: 'script', attrs: { src: '/privacy-consent.js?v=20261023-media2', 'data-key': 'hkm-privacy-v1', 'data-ga': 'G-5CH82CHQ0B', 'data-media': 'true', 'data-privacy': '/personvern.html' }, injectTo: 'head-prepend' }, {
+            const tags = [{ tag: 'script', attrs: { src: 'https://hub.tk-design.no/api/consent/hiskingdomministry-no.js' }, injectTo: 'head-prepend' }, {
                 tag: 'script',
                 attrs: {
                     type: 'module',
@@ -112,7 +124,7 @@ function getHtmlEntries(dir, entries = {}) {
 }
 
 export default defineConfig({
-    plugins: [focusInteractionPlugin, sharedSiteShellPlugin, react()],
+    plugins: [sentryLoaderPlugin, focusInteractionPlugin, sharedSiteShellPlugin, react()],
     resolve: {
         alias: {
             '@': resolve(__dirname, 'admin/js')

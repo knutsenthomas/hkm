@@ -14,6 +14,35 @@ export default async function handler(req, res) {
 
   const { action, playlistId, channelId, pageToken } = req.query;
 
+  // Kanalens offentlige RSS-feed (siste 15 opplastinger). Trenger ingen API-nøkkel, og nye videoer
+  // dukker opp med en gang de er offentlige. Brukes av julekalenderen.
+  if (action === 'rss' && channelId) {
+    if (!/^UC[\w-]{22}$/.test(channelId)) {
+      res.status(200).json({ error: { message: 'Invalid channelId.' }, success: false });
+      return;
+    }
+    try {
+      const r = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`);
+      if (!r.ok) throw new Error(`RSS ${r.status}`);
+      const xml = await r.text();
+      const pick = (s, re) => { const m = s.match(re); return m ? m[1] : ''; };
+      const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+      const items = (xml.match(/<entry>[\s\S]*?<\/entry>/g) || []).map((e) => ({
+        id: { videoId: pick(e, /<yt:videoId>([^<]+)<\/yt:videoId>/) },
+        snippet: {
+          title: unesc(pick(e, /<title>([^<]*)<\/title>/)),
+          publishedAt: pick(e, /<published>([^<]+)<\/published>/)
+        }
+      })).filter((it) => it.id.videoId);
+      res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=300');
+      res.status(200).json({ items });
+    } catch (error) {
+      console.error('[YouTube RSS] Error:', error);
+      res.status(200).json({ error: { message: 'Could not read the channel feed.' }, success: false });
+    }
+    return;
+  }
+
   // Retrieve API Key from query params or env variables
   const apiKey = req.query.key || process.env.YOUTUBE_API_KEY;
 

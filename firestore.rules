@@ -103,6 +103,17 @@ service cloud.firestore {
         (isBootstrapAdminEmail() || role == 'admin' || role == 'superadmin');
     }
 
+    // Staff who work in the admin panel (newsletter, version history).
+    function isStaff() {
+      return isAdmin() || (signedIn() && currentUserRole() == 'editor');
+    }
+
+    // A real (non-anonymous) account. The website chat signs visitors in anonymously,
+    // so signedIn() alone is NOT enough to protect member or staff data.
+    function realUser() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function isSelf(uid) {
       return signedIn() && request.auth.uid == uid;
     }
@@ -629,7 +640,7 @@ service cloud.firestore {
     }
 
     match /newsletter_drafts/{docId} {
-      allow read, write: if signedIn();
+      allow read, write: if isStaff();
     }
 
     match /newsletter_templates/{docId} {
@@ -637,27 +648,27 @@ service cloud.firestore {
         return data.get('contentType', '') == 'html';
       }
 
-      allow read: if signedIn();
-      allow create: if signedIn() && (!isHtmlNewsletter(request.resource.data) || isAdmin());
-      allow update: if signedIn() &&
+      allow read: if isStaff();
+      allow create: if isStaff() && (!isHtmlNewsletter(request.resource.data) || isAdmin());
+      allow update: if isStaff() &&
         ((!isHtmlNewsletter(resource.data) && !isHtmlNewsletter(request.resource.data)) || isAdmin());
-      allow delete: if signedIn() && (!isHtmlNewsletter(resource.data) || isAdmin());
+      allow delete: if isStaff() && (!isHtmlNewsletter(resource.data) || isAdmin());
     }
 
     match /newsletter_campaigns/{docId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.get('contentType', '') != 'html';
-      allow update: if signedIn() && resource.data.get('contentType', '') != 'html'
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.get('contentType', '') != 'html';
+      allow update: if isStaff() && resource.data.get('contentType', '') != 'html'
         && request.resource.data.get('contentType', '') != 'html';
-      allow delete: if signedIn() && (resource.data.get('contentType', '') != 'html' || isAdmin());
+      allow delete: if isStaff() && (resource.data.get('contentType', '') != 'html' || isAdmin());
     }
 
     // Admin-only snapshots used by the website and newsletter version history.
     match /version_history/{resourceId} {
-      allow read, write: if signedIn();
+      allow read, write: if isStaff();
 
       match /versions/{versionId} {
-        allow read, write: if signedIn();
+        allow read, write: if isStaff();
       }
     }
 
@@ -682,14 +693,32 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Interactions (Likes & Comments)
+    // Interactions (Likes & Comments). Public, but only a like toggle (+1/-1) and short comments.
     match /interactions/{postId} {
       allow read: if true;
-      allow create, update: if true; 
-      
+      allow create: if request.resource.data.keys().hasOnly(['likes_count', 'liked_by']) &&
+        request.resource.data.likes_count == 1 &&
+        request.resource.data.liked_by is list && request.resource.data.liked_by.size() == 1 &&
+        request.resource.data.liked_by[0] is string && request.resource.data.liked_by[0].size() <= 128;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes_count', 'liked_by']) &&
+        request.resource.data.likes_count is int &&
+        request.resource.data.likes_count >= 0 &&
+        request.resource.data.likes_count - resource.data.get('likes_count', 0) <= 1 &&
+        request.resource.data.likes_count - resource.data.get('likes_count', 0) >= -1 &&
+        request.resource.data.liked_by is list &&
+        request.resource.data.liked_by.size() <= 20000 &&
+        request.resource.data.liked_by.size() - resource.data.get('liked_by', []).size() <= 1 &&
+        request.resource.data.liked_by.size() - resource.data.get('liked_by', []).size() >= -1;
+      allow delete: if isAdmin();
+
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if true;
+        allow create: if request.resource.data.keys().hasOnly(['author_name', 'text', 'user_id', 'timestamp', 'status']) &&
+          request.resource.data.author_name is string && request.resource.data.author_name.size() <= 80 &&
+          request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000 &&
+          request.resource.data.user_id is string && request.resource.data.user_id.size() <= 128 &&
+          request.resource.data.timestamp == request.time &&
+          request.resource.data.status == 'approved';
         allow update, delete: if isAdmin();
       }
     }
@@ -697,7 +726,11 @@ service cloud.firestore {
     // Public blog statistics (Views)
     match /blog_stats/{postId} {
       allow read: if true;
-      allow create, update: if true;
+      // Only +1 view at a time, nothing else.
+      allow create: if request.resource.data.keys().hasOnly(['views']) && request.resource.data.views == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views']) &&
+        request.resource.data.views == resource.data.get('views', 0) + 1;
+      allow delete: if isAdmin();
     }
 
     // Podcast transcripts are public content on the website.
@@ -708,15 +741,19 @@ service cloud.firestore {
 
     // Felles Bønnevegg (Community Prayer Wall)
     match /prayers/{prayerId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if realUser();
+      allow create: if realUser() && request.resource.data.userId == request.auth.uid;
       allow delete: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-      allow update: if signedIn() && (isAdmin() || request.resource.data.diff(resource.data).changedKeys().hasOnly(['prayedUserIds', 'prayedCount']));
+      allow update: if realUser() && (isAdmin() || request.resource.data.diff(resource.data).changedKeys().hasOnly(['prayedUserIds', 'prayedCount']));
     }
 
     // Bible Dictionary Cache
+    // Written by /api/bible. Entries can be added once but never overwritten or listed,
+    // so nobody can replace an existing explanation with their own text.
     match /bible_dictionary_cache/{docId} {
-      allow read, write: if true;
+      allow get: if true;
+      allow list, update, delete: if false;
+      allow create: if docId.size() <= 300;
     }
 
     // Admission leads / reminder registrations for school admission portal (hkpc.no)

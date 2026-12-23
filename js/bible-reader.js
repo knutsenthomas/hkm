@@ -3014,7 +3014,8 @@ class BibleReader {
             : (window.getBibleBookIntroduction ? window.getBibleBookIntroduction(bookId) : null);
         
         const currentBook = this.books ? this.books.find(b => b.id === bookId) : null;
-        const bookName = currentBook ? currentBook.name : (intro ? intro.title : bookId);
+        const bookName = String(currentBook ? currentBook.name : (intro ? intro.title : bookId) || '')
+            .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
         const lang = document.documentElement.lang || 'no';
         const labelIntro = lang === 'en' ? 'Book Introduction' : (lang === 'es' ? 'Introducción al libro' : 'Bokintroduksjon');
@@ -10830,7 +10831,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         
         const infoDisplay = document.getElementById('audio-info-display');
         if (infoDisplay) {
-            infoDisplay.textContent = 'Genererer ChatGPT AI-stemme...';
+            infoDisplay.textContent = (document.documentElement.lang === 'en' ? 'Preparing audio...' : (document.documentElement.lang === 'es' ? 'Preparando audio...' : 'Gjør klar opplesning...'));
         }
 
         const lang = document.documentElement.lang || 'no';
@@ -10935,7 +10936,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                         return;
                     }
                     if (infoDisplay) {
-                        infoDisplay.textContent = 'Spiller av ChatGPT AI-stemme...';
+                        infoDisplay.textContent = (this.t('playing_verse') || 'Spiller av') + '...';
                     }
                     this.updateAudioPlayerUI();
                 }).catch(playErr => {
@@ -11095,12 +11096,8 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                     ${this.t('playing_verse')}...
                 </div>
                 <select class="audio-voice-select" id="audio-voice-select" title="${labelVoice}">
-                    <option value="onyx">Onyx (Mann)</option>
-                    <option value="nova">Nova (Kvinne)</option>
-                    <option value="echo">Echo (Mann)</option>
-                    <option value="alloy">Alloy (Nøytral)</option>
-                    <option value="fable">Fable (Forteller)</option>
-                    <option value="shimmer">Shimmer (Kvinne)</option>
+                    <option value="nova">${activeLang === 'en' ? 'Female' : (activeLang === 'es' ? 'Mujer' : 'Kvinne')}</option>
+                    <option value="onyx">${activeLang === 'en' ? 'Male' : (activeLang === 'es' ? 'Hombre' : 'Mann')}</option>
                 </select>
                 <select class="audio-speed-select" id="audio-speed-select" title="Hastighet">
                     <option value="0.8">0.8x</option>
@@ -11140,10 +11137,9 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const speedSelect = document.getElementById('audio-speed-select');
         if (speedSelect) speedSelect.value = String(this.audioSpeed || 1.0);
 
-        const validVoices = ['onyx', 'nova', 'echo', 'alloy', 'fable', 'shimmer'];
-        if (!validVoices.includes(this.audioVoice)) {
-            this.audioVoice = 'onyx';
-        }
+        // To stemmer: kvinne (nova) og mann (onyx). Gamle valg fra før tolkes som nærmeste.
+        if (this.audioVoice === 'shimmer') this.audioVoice = 'nova';
+        if (this.audioVoice !== 'nova') this.audioVoice = 'onyx';
 
         const voiceSelect = document.getElementById('audio-voice-select');
         if (voiceSelect) voiceSelect.value = this.audioVoice;

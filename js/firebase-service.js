@@ -2,8 +2,16 @@
 // Firebase Service Wrapper (Compat Version)
 // ===================================
 
+// Firebase App Check (reCAPTCHA Enterprise / Fraud Defense). The site key is public by design.
+// App Check only monitors until enforcement is turned on in the Firebase console.
+const HKM_APP_CHECK_SITE_KEY = '6Lec-UwuAAAAAGMvUbH2JBZLYNhIH2bnGeAfN4iF';
+const HKM_APP_CHECK_SDK_URL = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check-compat.js';
+
 class FirebaseService {
     constructor() {
+        this._appCheckToken = null;
+        this._appCheckActivated = false;
+        this._appCheckLoading = false;
         this.app = null;
         this.db = null;
         this.auth = null;
@@ -155,6 +163,7 @@ class FirebaseService {
             console.log('[FirebaseService] Lazy loading Firebase SDK compat libraries on interaction...');
             const scripts = [
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js',
+                HKM_APP_CHECK_SDK_URL,
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js',
                 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js'
             ];
@@ -163,6 +172,12 @@ class FirebaseService {
             const loadNext = () => {
                 if (index >= scripts.length) {
                     console.log('[FirebaseService] Firebase SDK compat libraries loaded successfully.');
+                    window.firebaseSDKReady = true;
+                    // The SDK can finish loading long after the retry timers in tryAutoInit
+                    // have run (it waits for the first scroll/touch), so initialise here too.
+                    this.tryAutoInit();
+                    this._attachLateServices();
+                    try { window.dispatchEvent(new Event('hkm:firebase-ready')); } catch (e) { }
                     return;
                 }
                 const s = document.createElement('script');
@@ -173,6 +188,8 @@ class FirebaseService {
             };
             loadNext();
         };
+
+        this._loadSdkNow = loadFirebaseWithInteraction;
 
         // If not lazy (e.g. cached logged-in user), trigger load immediately
         if (!this.isLazy) {
@@ -193,6 +210,13 @@ class FirebaseService {
         const bundledConfig = this._isValidFirebaseConfig(window.firebaseConfig) ? this._normalizeFirebaseConfig(window.firebaseConfig) : null;
         if (bundledConfig && !this._isValidFirebaseConfig(this._activeConfig)) {
             this._activeConfig = { ...bundledConfig };
+        }
+
+        // While the lazy loader is still adding the compat scripts one by one,
+        // `firebase` exists but Firestore/Auth do not yet. Wait for all of them;
+        // the loader calls tryAutoInit again when it is done.
+        if (typeof window !== 'undefined' && window.firebaseSDKLoading && !window.firebaseSDKReady) {
+            return false;
         }
 
         // Check if firebase is available globally (from script tag)
@@ -266,6 +290,7 @@ class FirebaseService {
             if (this._isValidFirebaseConfig(config)) {
                 this._activeConfig = { ...config };
             }
+            this._activateAppCheck();
 
             if (typeof firebase.firestore === 'function') {
                 this.db = firebase.firestore();
@@ -334,6 +359,82 @@ class FirebaseService {
             console.error("❌ Firebase initialization failed:", error);
         }
     }
+    _appCheckAllowedHost() {
+        const host = String(window?.location?.hostname || '').toLowerCase();
+        return host === 'hiskingdomministry.no' || host.endsWith('.hiskingdomministry.no');
+    }
+
+    // Turn on App Check for the HKM site. Loads the App Check SDK when a page
+    // only included the app/firestore/auth compat scripts.
+    _activateAppCheck() {
+        if (this._appCheckActivated || typeof window === 'undefined' || typeof firebase === 'undefined') return;
+        if (!this._appCheckAllowedHost()) return; // the reCAPTCHA key only works on our own domain
+        const activeProjectId = this._activeConfig && this._activeConfig.projectId;
+        if (activeProjectId && activeProjectId !== 'his-kingdom-ministry') return;
+
+        if (typeof firebase.appCheck !== 'function') {
+            if (this._appCheckLoading) return;
+            this._appCheckLoading = true;
+            const s = document.createElement('script');
+            s.src = HKM_APP_CHECK_SDK_URL;
+            s.async = true;
+            s.onload = () => { this._appCheckLoading = false; this._activateAppCheck(); };
+            s.onerror = () => { this._appCheckLoading = false; };
+            document.head.appendChild(s);
+            return;
+        }
+
+        try {
+            const appCheck = firebase.appCheck();
+            appCheck.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(HKM_APP_CHECK_SITE_KEY), true);
+            appCheck.onTokenChanged((result) => {
+                this._appCheckToken = result && result.token ? result.token : null;
+            }, () => { });
+            this._appCheckActivated = true;
+        } catch (e) {
+            console.warn('[FirebaseService] App Check could not be activated:', e);
+        }
+    }
+
+    _restHeaders() {
+        const headers = { 'Accept': 'application/json' };
+        if (this._appCheckToken) headers['X-Firebase-AppCheck'] = this._appCheckToken;
+        return headers;
+    }
+
+    // Fill in Firestore/Auth if init() ran before their compat scripts had loaded.
+    _attachLateServices() {
+        if (!this.isInitialized || typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+        try {
+            if (!this.db && typeof firebase.firestore === 'function') this.db = firebase.firestore();
+            if (!this.auth && typeof firebase.auth === 'function') this.auth = firebase.auth();
+        } catch (e) {
+            console.warn('[FirebaseService] Could not attach late Firebase services:', e);
+        }
+    }
+
+    // True when the compat SDK is loaded, the default app exists and `service`
+    // ('auth', 'firestore') can be called without throwing.
+    isServiceReady(service) {
+        return this.isInitialized
+            && typeof firebase !== 'undefined'
+            && !!firebase.apps && firebase.apps.length > 0
+            && (!service || typeof firebase[service] === 'function');
+    }
+
+    // Resolve once `service` is usable (loads the lazy SDK right away if needed).
+    async whenReady(service, timeoutMs = 10000) {
+        if (this.isServiceReady(service)) return true;
+        if (typeof this._loadSdkNow === 'function' && typeof firebase === 'undefined') this._loadSdkNow();
+        const start = Date.now();
+        while (!this.isServiceReady(service) && Date.now() - start < timeoutMs) {
+            if (!this.isInitialized && typeof firebase !== 'undefined') this.tryAutoInit();
+            await new Promise(r => setTimeout(r, 100));
+        }
+        this._attachLateServices();
+        return this.isServiceReady(service);
+    }
+
     async waitForInitialization(timeoutMs = 5000) {
         if (this.isInitialized) return true;
         
@@ -403,7 +504,7 @@ class FirebaseService {
 
         const responseRes = await this._withTimeout(fetch(url, {
             method: 'GET',
-            headers: { 'Accept': 'application/json' },
+            headers: this._restHeaders(),
             cache: 'no-store'
         }), this._retryReadTimeoutMs);
 
@@ -458,7 +559,7 @@ class FirebaseService {
 
         const responseRes = await this._withTimeout(fetch(url, {
             method: 'GET',
-            headers: { 'Accept': 'application/json' },
+            headers: this._restHeaders(),
             cache: 'no-store'
         }), this._retryReadTimeoutMs);
 
@@ -513,29 +614,24 @@ class FirebaseService {
         if (this._authPersistencePromise) return this._authPersistencePromise;
 
         const localPersistence = firebase?.auth?.Auth?.Persistence?.LOCAL;
-        const sessionPersistence = firebase?.auth?.Auth?.Persistence?.SESSION;
         if (!localPersistence) return false;
 
-        const persistencePromise = this.auth.setPersistence(localPersistence);
-        const timeoutPromise = new Promise((_, reject) => 
-            setTimeout(() => reject(new Error("Persistence timeout")), 800)
-        );
-
-        this._authPersistencePromise = Promise.race([persistencePromise, timeoutPromise])
+        // Innloggingen skal alltid huskes (LOCAL, som er standard i nettleseren).
+        // Tidligere byttet vi til SESSION hvis LOCAL brukte mer enn 800 ms. Det skjer
+        // lett ved første sidelasting (treg IndexedDB, Safari, mobil), og da ble
+        // innloggingen flyttet til sessionStorage og glemt når fanen ble lukket.
+        // Nå venter vi høyst 800 ms, men bytter aldri bort fra LOCAL.
+        const persistencePromise = this.auth.setPersistence(localPersistence)
             .then(() => true)
             .catch((err) => {
-                console.warn("[FirebaseService] LOCAL auth persistence failed or timed out, trying SESSION:", err);
-                if (sessionPersistence) {
-                    const sessionPromise = this.auth.setPersistence(sessionPersistence);
-                    const sessionTimeout = new Promise((_, reject) => 
-                        setTimeout(() => reject(new Error("Session persistence timeout")), 800)
-                    );
-                    return Promise.race([sessionPromise, sessionTimeout])
-                        .then(() => true)
-                        .catch(() => false);
-                }
+                console.warn("[FirebaseService] LOCAL auth persistence failed:", err);
                 return false;
             });
+        const timeoutPromise = new Promise((resolve) =>
+            setTimeout(() => resolve(false), 800)
+        );
+
+        this._authPersistencePromise = Promise.race([persistencePromise, timeoutPromise]);
 
         return this._authPersistencePromise;
     }
