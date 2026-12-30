@@ -1,0 +1,130 @@
+/* Oppsettet på fastesiden (/faste, /en/fasting, /es/ayuno). Legges oppå css/faste.css, som også brukes av julekalenderen. */
+.fst-page.fst-v2 { --fst-band: #fff; --fst-orange-text: #a9561b; }
+[data-theme="dark"] .fst-page.fst-v2 { --fst-band: #1a2029; --fst-orange-text: #e8a06a; }
+
+/* Seksjoner: lik luft overalt, annenhver flate */
+.fst-page.fst-v2 .fst-section,
+.fst-page.fst-v2 .fst-section + .fst-section { padding: 104px 0; }
+.fst-page.fst-v2 .fst-band { background: var(--fst-band); }
+.fst-page.fst-v2 .fst-section .fst-overline { color: var(--fst-orange-text); }
+.fst-page.fst-v2 .fst-section h2 { font-size: 40px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.fst-page.fst-v2 .fst-section p { text-wrap: pretty; }
+.fst-page.fst-v2 .fst-section :is(h2, h3, h4, p, li, summary, label, span) { -webkit-hyphens: manual; hyphens: manual; }
+.fst-page.fst-v2 .fst-section h2 + .fst-lead { margin-bottom: 0; }
+
+/* To kolonner: overskrift til venstre, innhold til høyre */
+.fst-page.fst-v2 .fst-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px 96px; align-items: start; }
+.fst-page.fst-v2 .fst-more { margin: 24px 0 0; }
+
+/* Toppen og knappene er uendret. Bare den mørke knappen i avslutningen får kant, så den synes på mørk flate. */
+.fst-page.fst-v2 .fst-cta .fst-btn-dark { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.38); }
+.fst-page.fst-v2 .fst-cta .fst-btn-dark:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+/* Bibelverset */
+.fst-page.fst-v2 .fst-verse { margin: 0; padding: 4px 0 4px 36px; background: none; border: 0; border-left: 3px solid var(--fst-terracotta); border-radius: 0; }
+.fst-page.fst-v2 .fst-verse p { font: 600 30px/1.36 Inter, sans-serif; letter-spacing: -.02em; }
+.fst-page.fst-v2 .fst-verse cite { margin-top: 20px; font-weight: 500; font-size: 14px; letter-spacing: 0; text-transform: none; }
+
+/* De tre ukene */
+.fst-page.fst-v2 .fst-weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 56px; }
+.fst-page.fst-v2 .fst-week { border-top: 3px solid var(--fst-terracotta); padding-top: 24px; }
+.fst-page.fst-v2 .fst-week-date { margin: 0 0 10px; font: 600 14px/1.3 Inter, sans-serif; color: var(--fst-orange-text); }
+.fst-page.fst-v2 .fst-week h3 { font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; }
+.fst-page.fst-v2 .fst-week > p:not(.fst-week-date) { margin: 0; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-week-days { list-style: none; margin: 24px 0 0; padding: 0; }
+.fst-page.fst-v2 .fst-week-days li {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; margin: 0; padding: 12px 0;
+  border-top: 1px solid var(--fst-line); font: 500 16px/1.4 Inter, sans-serif; color: var(--fst-text);
+}
+.fst-page.fst-v2 .fst-week-days li span { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-week-days li.is-today { font-weight: 700; color: var(--fst-orange-text); }
+.fst-page.fst-v2 .fst-week-days li.is-today span { color: inherit; }
+
+/* Slik ser en dag ut */
+.fst-page.fst-v2 .fst-day {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: 48px; overflow: hidden;
+  border-radius: 1.5rem; border: 1px solid var(--fst-line); background: var(--fst-card);
+}
+.fst-page.fst-v2 .fst-day-side { display: flex; flex-direction: column; padding: 48px; background: var(--fst-hero-bg); }
+.fst-page.fst-v2 .fst-day-side p { margin: 0; color: rgba(245,245,237,.78); }
+.fst-page.fst-v2 .fst-day-side .fst-day-no { font-weight: 600; color: #e8a26a; }
+.fst-page.fst-v2 .fst-day-side h3 { margin: 8px 0 28px; font-size: 32px; font-weight: 800; line-height: 1.15; letter-spacing: -.03em; color: #fff; }
+.fst-page.fst-v2 .fst-day-side ul { list-style: none; margin: 12px 0 40px; padding: 0; }
+.fst-page.fst-v2 .fst-day-side li { margin: 0; padding: 10px 0; border-top: 1px solid rgba(245,245,237,.16); font: 600 16px/1.4 Inter, sans-serif; color: #fff; }
+.fst-page.fst-v2 .fst-day-side .fst-btn { align-self: flex-start; margin-top: auto; }
+.fst-page.fst-v2 .fst-day-main { display: grid; gap: 28px; padding: 48px; }
+.fst-page.fst-v2 .fst-day-main h4 { margin: 0 0 6px; font: 700 16px/1.4 Inter, sans-serif; color: var(--fst-text); }
+.fst-page.fst-v2 .fst-day-main p { margin: 0; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-day-main ul { margin: 0; padding: 0 0 0 20px; list-style: disc; }
+.fst-page.fst-v2 .fst-day-main li { margin: 0 0 6px; font: 400 16px/1.55 Inter, sans-serif; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-day-main li::marker { color: var(--fst-terracotta); }
+
+/* Tre steg */
+.fst-page.fst-v2 .fst-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin: 48px 0 0; padding: 0; }
+.fst-page.fst-v2 .fst-steps li { position: relative; margin: 0; }
+.fst-page.fst-v2 .fst-steps li:not(:last-child)::before { content: ""; position: absolute; left: 60px; right: -36px; top: 22px; height: 1px; background: var(--fst-line); }
+.fst-page.fst-v2 .fst-step { width: 44px; height: 44px; margin-bottom: 24px; }
+.fst-page.fst-v2 .fst-steps p { margin: 0; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-steps p + p { margin-top: 14px; }
+
+/* Måter å faste på */
+.fst-page.fst-v2 .fst-types { border-bottom: 1px solid var(--fst-line); }
+.fst-page.fst-v2 .fst-type { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 24px; padding: 28px 0; border-top: 1px solid var(--fst-line); }
+.fst-page.fst-v2 .fst-type:first-child { border-top: 0; padding-top: 0; }
+.fst-page.fst-v2 .fst-type .fst-icon { margin: 0; }
+.fst-page.fst-v2 .fst-type p { margin: 0; color: var(--fst-text-2); }
+.fst-page.fst-v2 .fst-note { margin-top: 32px; }
+
+/* Påmelding og spørsmål */
+.fst-page.fst-v2 .fst-signup { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px 96px; padding: 0; background: none; border: 0; border-radius: 0; }
+.fst-page.fst-v2 .fst-faq { margin-top: 0; background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--fst-line); }
+.fst-page.fst-v2 .fst-faq summary { padding: 22px 0; font-size: 18px; }
+.fst-page.fst-v2 .fst-faq details:first-child summary { padding-top: 0; }
+.fst-page.fst-v2 .fst-faq details p { padding: 0 48px 24px 0; }
+
+/* Nettsidens mørke modus gir ellers blå felt her */
+[data-theme="dark"] .fst-page.fst-v2 .fst-field input { background: var(--fst-bg) !important; border-color: rgba(245,245,237,.22) !important; }
+
+/* Avslutning */
+.fst-page.fst-v2 .fst-section.fst-end { padding-top: 0; }
+.fst-page.fst-v2 .fst-band + .fst-section.fst-end { padding-top: 104px; }
+.fst-page.fst-v2 .fst-cta { padding: 72px 64px; }
+@media (min-width: 1100px) {
+  .fst-page.fst-v2 .fst-cta { flex-wrap: nowrap; gap: 48px; }
+  .fst-page.fst-v2 .fst-cta .fst-actions { flex: none; }
+}
+
+@media (max-width: 1023px) {
+  .fst-page.fst-v2 .fst-section,
+  .fst-page.fst-v2 .fst-section + .fst-section,
+  .fst-page.fst-v2 .fst-band + .fst-section.fst-end { padding: 80px 0; }
+  .fst-page.fst-v2 .fst-section.fst-end { padding-top: 0; }
+  .fst-page.fst-v2 .fst-split, .fst-page.fst-v2 .fst-signup { grid-template-columns: 1fr; gap: 36px; }
+  .fst-page.fst-v2 .fst-weeks, .fst-page.fst-v2 .fst-steps { gap: 32px; }
+  .fst-page.fst-v2 .fst-steps li:not(:last-child)::before { right: -20px; }
+  .fst-page.fst-v2 .fst-day-side, .fst-page.fst-v2 .fst-day-main { padding: 36px; }
+}
+@media (max-width: 767px) {
+  .fst-page.fst-v2 .fst-section,
+  .fst-page.fst-v2 .fst-section + .fst-section,
+  .fst-page.fst-v2 .fst-band + .fst-section.fst-end { padding: 64px 0; }
+  .fst-page.fst-v2 .fst-section.fst-end { padding-top: 0; }
+  .fst-page.fst-v2 .fst-section h2 { font-size: 30px; }
+  .fst-page.fst-v2 .fst-verse { padding-left: 22px; }
+  .fst-page.fst-v2 .fst-verse p { font-size: 22px; }
+  .fst-page.fst-v2 .fst-weeks, .fst-page.fst-v2 .fst-steps { grid-template-columns: 1fr; gap: 44px; margin-top: 36px; }
+  .fst-page.fst-v2 .fst-steps { gap: 0; }
+  .fst-page.fst-v2 .fst-steps li { padding: 0 0 36px 64px; }
+  .fst-page.fst-v2 .fst-steps li:last-child { padding-bottom: 0; }
+  .fst-page.fst-v2 .fst-steps .fst-step { position: absolute; left: 0; top: 0; }
+  .fst-page.fst-v2 .fst-steps h3 { padding-top: 8px; }
+  .fst-page.fst-v2 .fst-steps li:not(:last-child)::before { left: 22px; right: auto; top: 52px; bottom: 8px; width: 1px; height: auto; }
+  .fst-page.fst-v2 .fst-day { grid-template-columns: 1fr; margin-top: 32px; border-radius: 1.25rem; }
+  .fst-page.fst-v2 .fst-day-side, .fst-page.fst-v2 .fst-day-main { padding: 28px 24px; }
+  .fst-page.fst-v2 .fst-day-side h3 { font-size: 28px; }
+  .fst-page.fst-v2 .fst-type { gap: 16px; }
+  .fst-page.fst-v2 .fst-form .fst-btn, .fst-page.fst-v2 .fst-cta .fst-btn { width: 100%; }
+  .fst-page.fst-v2 .fst-cta { padding: 40px 24px; }
+  .fst-page.fst-v2 .fst-cta .fst-actions { width: 100%; }
+  .fst-page.fst-v2 .fst-faq details p { padding-right: 0; }
+}
