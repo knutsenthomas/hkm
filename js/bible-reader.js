@@ -3,7 +3,7 @@ import { firebaseService } from './firebase-service.js';
 import { biblicalCharacters } from './bibelske-personer-data.js';
 import { getBibleBookIntroduction } from './bible-book-introductions.js';
 import { canSelectBibleVersion, prepareBibleVersion } from './bible-version-switch.js';
-import { initToolsPanel, renderActivePlan, renderPlanLibrary } from './bible-tools-panel.js';
+import { initToolsPanel, renderActivePlan, renderPlanLibrary, clickInsideToolsPanel } from './bible-tools-panel.js';
 
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 const BIBLE_PROJECT_VIDEOS = {
@@ -1055,7 +1055,7 @@ class BibleReader {
                 }
             }
             if (this.dom.navRight && this.dom.navRight.classList.contains('active')) {
-                if (!this.dom.navRight.contains(e.target) && e.target !== this.dom.mobileNavRightToggle && !e.target.closest('#mobile-nav-right-toggle')) {
+                if (!clickInsideToolsPanel(e, this.dom.navRight) && e.target !== this.dom.mobileNavRightToggle && !e.target.closest('#mobile-nav-right-toggle')) {
                     this.dom.navRight.classList.remove('active');
                 }
             }

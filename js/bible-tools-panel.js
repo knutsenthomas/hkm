@@ -168,3 +168,8 @@ export function initToolsPanel() {
  }};
  const obs=new MutationObserver(decorate);obs.observe(panel.querySelector('.tabs-content'),{childList:true,subtree:true});decorate();sync();
 }
+
+// The event path is stable even if a plan click replaces its own DOM before bubbling.
+export function clickInsideToolsPanel(event, panel) {
+ return Boolean(event.composedPath?.().includes(panel) || panel.contains(event.target));
+}

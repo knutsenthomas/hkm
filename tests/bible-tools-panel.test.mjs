@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {savedPlanKey,readSavedPlans,planState,filterPlans,renderPlanLibrary,renderActivePlan,initToolsPanel} from '../js/bible-tools-panel.js';
+import {savedPlanKey,readSavedPlans,planState,filterPlans,renderPlanLibrary,renderActivePlan,initToolsPanel,clickInsideToolsPanel} from '../js/bible-tools-panel.js';
 
 const plans=[{id:'a',title:'Wisdom',description:'Daily reflection',days:[{dayNumber:1,verses:'Proverbs 1'},{dayNumber:2,verses:'Proverbs 2'}]},{id:'b',title:'Faith',days:[{dayNumber:1,verses:'John 1'}]},{id:'c',title:'Hope',days:[{dayNumber:1,verses:'Romans 1'}]}];
 const started=new Set(['a','b']), progress=new Map([['a',{completedDaysCount:1}],['b',{completedDaysCount:1}]]);
@@ -44,4 +44,11 @@ test('Tool tabs expose correct roles, keyboard switch and restore open state',as
  const tab=panel.querySelector('.tab-btn');tab.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));await new Promise(r=>setTimeout(r,0));
  assert.equal(panel.querySelector('#tab-btn-history').getAttribute('aria-selected'),'true');
  panel.querySelector('.close-sidebar-btn').click();await new Promise(r=>setTimeout(r,0));assert.equal(panel.getAttribute('aria-hidden'),'true');
+});
+
+test('Click inside replaced plan view is not incorrectly treated as outside',()=>{
+ const {panel,container}=setup(); const control=document.createElement('button'); container.append(control);
+ let inside=false, outside=true;control.addEventListener('click',()=>container.replaceChildren());
+ document.addEventListener('click',e=>{if(e.target===control)inside=clickInsideToolsPanel(e,panel);else outside=clickInsideToolsPanel(e,panel);});
+ control.click();document.getElementById('hka-more').click();assert.equal(inside,true);assert.equal(outside,false);
 });
