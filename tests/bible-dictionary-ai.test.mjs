@@ -81,7 +81,7 @@ test('gamle lagrede feilsvar hentes på nytt fra AI', async () => {
 
 test('reservetekst fra Easton oversettes av Claude', async () => {
   reply = (body) => (body.output_config.format ? { status: 400 } : { text: 'Oversatt tekst' });
-  const { data } = await lookup({ word: 'aaron', lang: 'es' });
+  const { data } = await lookup({ word: 'abaddon', lang: 'es' });
   assert.equal(data.definition, 'Oversatt tekst');
   assert.equal(writes, 0);
 });
