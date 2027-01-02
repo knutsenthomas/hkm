@@ -36,7 +36,7 @@ test('Plan library renders live state, search, save and detail, no enrollment on
 test('Day selection changes view without mutating progress and uses existing actions',()=>{
  const {container}=setup('es');let calls=[];const userPlan={completedDays:[1]};const reader={dom:{readingPlanContent:container},showDayVerses:x=>calls.push(x),openDevotionalWizard:(...x)=>calls.push(x),syncToExpectedDay:(...x)=>calls.push(x),showAvailablePlans:()=>calls.push('browse')};
  renderActivePlan(reader,userPlan,plans[0],{currentDayNum:2,totalDays:2,expectedDay:2});assert.match(container.textContent,/Proverbs 2/);assert.match(container.textContent,/50%/);container.querySelectorAll('.hkt-day-chip')[0].click();assert.match(container.querySelector('.hkt-daily').textContent,/Proverbs 1/);assert.equal(calls.length,0);
- container.querySelector('.hkt-daily .hkt-secondary').click();assert.deepEqual(calls,[['a',1]]);assert.deepEqual(userPlan,{completedDays:[1]});
+ container.querySelector('.hkt-reading-row').click();assert.deepEqual(calls,[['a',1,1]]);assert.deepEqual(userPlan,{completedDays:[1]});
 });
 test('Tool tabs expose correct roles, keyboard switch and restore open state',async()=>{
  const {panel}=setup();initToolsPanel();assert.equal(panel.getAttribute('aria-hidden'),'true');
