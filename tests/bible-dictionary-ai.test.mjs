@@ -9,7 +9,7 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (chunk) => { body += chunk; });
   req.on('end', () => {
-    calls.push({ url: req.url, body: JSON.parse(body) });
+    calls.push({ url: req.url, auth: req.headers.authorization, key: req.headers['x-api-key'], body: JSON.parse(body) });
     const { status = 200, text = '', stop = 'end_turn' } = reply(JSON.parse(body));
     res.writeHead(status, { 'content-type': 'application/json' });
     res.end(JSON.stringify(status === 200
@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 process.env.ANTHROPIC_API_KEY = 'test-only';
-process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${server.address().port}`;
+process.env.AI_GATEWAY_BASE_URL = process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${server.address().port}`;
 
 // Firestore og andre nettkall holdes utenfor testen; lagring til hurtiglageret telles.
 const realFetch = globalThis.fetch;
@@ -36,11 +36,11 @@ globalThis.fetch = async (url, options) => {
 const { default: handler } = await import('../api/bible.js');
 test.after(() => server.close());
 
-async function lookup(query) {
+async function lookup(query, headers = {}) {
   calls.length = 0; writes = 0;
   const out = {};
   const res = { setHeader() {}, status(code) { out.status = code; return res; }, json(data) { out.data = data; return res; }, end() {} };
-  await handler({ method: 'GET', url: `/api/bible/dictionary?${new URLSearchParams(query)}`, headers: { host: 'x' } }, res);
+  await handler({ method: 'GET', url: `/api/bible/dictionary?${new URLSearchParams(query)}`, headers: { host: 'x', ...headers } }, res);
   return out;
 }
 const entry = { word: 'pakt', definition: 'En <b>pakt</b>', category: 'Begrep', contextualNote: 'n', extendedAnalysis: '', originalWords: [], crossReferences: [] };
@@ -84,4 +84,14 @@ test('reservetekst fra Easton oversettes av Claude', async () => {
   const { data } = await lookup({ word: 'abaddon', lang: 'es' });
   assert.equal(data.definition, 'Oversatt tekst');
   assert.equal(writes, 0);
+});
+
+test('uten nøkkel går kallet via Vercel AI Gateway', async () => {
+  delete process.env.ANTHROPIC_API_KEY;
+  reply = () => ({ text: JSON.stringify(entry) });
+  const { data } = await lookup({ word: 'paktsfolk', lang: 'no' }, { 'x-vercel-oidc-token': 'tok' });
+  assert.equal(data.category, 'Begrep');
+  assert.equal(calls[0].body.model, 'anthropic/claude-haiku-5.5');
+  assert.equal(calls[0].auth, 'Bearer tok');
+  assert.equal(calls[0].key, undefined);
 });
