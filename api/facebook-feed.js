@@ -42,7 +42,7 @@ function splitPostText(text) {
     const normalized = text.trim();
     const firstLine = normalized.split(/\n/)[0].trim();
     const sentence = firstLine.match(
-        /^.{8,88}?[.!?…]+(?:\s*[\p{Extended_Pictographic}\uFE0F\u200D]+)*(?=\s+["«“#\p{Lu}]|\s*$)/u
+        /^.{8,88}?[.!?…]+(?:\s*[\p{Extended_Pictographic}\uFE0F\u200D])*(?=\s+["«“#\p{Lu}]|\s*$)/u
     );
 
     let title = sentence ? sentence[0].trim() : firstLine;
