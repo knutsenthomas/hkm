@@ -3,6 +3,7 @@ import { firebaseService } from './firebase-service.js';
 import { biblicalCharacters } from './bibelske-personer-data.js';
 import { getBibleBookIntroduction } from './bible-book-introductions.js';
 import { canSelectBibleVersion, prepareBibleVersion } from './bible-version-switch.js';
+import { initToolsPanel, renderActivePlan, renderPlanLibrary } from './bible-tools-panel.js';
 
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 const BIBLE_PROJECT_VIDEOS = {
@@ -5811,6 +5812,7 @@ class BibleReader {
     }
 
     async loadReadingPlan(openSidebarOnMobile = false) {
+        const ownerAtLoad = this.currentUser?.uid || null;
         const container = this.dom.readingPlanContent;
         if (!container) return;
 
@@ -6084,7 +6086,8 @@ class BibleReader {
                         .get();
 
                     if (globalPlanSnap.exists) {
-                        const globalPlan = globalPlanSnap.data();
+                        if ((this.currentUser?.uid || null) !== ownerAtLoad) return;
+                        const globalPlan = { ...globalPlanSnap.data(), id: globalPlanSnap.id };
                         this.renderUserActivePlan(userPlan, globalPlan);
                         return;
                     }
@@ -6105,7 +6108,7 @@ class BibleReader {
                 snap.forEach(d => { if (d.data().published !== false) plans.push({ id: d.id, ...d.data() }); });
 
                 const startedData = await this.getStartedPlansData();
-                this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
+                if ((this.currentUser?.uid || null) === ownerAtLoad) this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
             } catch (err) {
                 console.error("Error fetching available plans:", err);
                 container.innerHTML = `
@@ -6201,77 +6204,8 @@ class BibleReader {
             return;
         }
 
-        // Default layout (if not in active workspace mode, e.g. normal Bible sidebar mode)
-        container.innerHTML = `
-            <div style="padding: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">${t_activePlan}</span>
-                    <button class="hkm-btn-secondary" style="height: 26px !important; padding: 2px 10px !important; font-size: 11px !important; border-radius: 6px !important;" onclick="window.bibleReader.showAvailablePlans()">${hkmTx("Bytt plan", "Change plan", "Cambiar plan")}</button>
-                </div>
-                <h3 class="hkm-rp-title">${globalPlan.title}</h3>
-                <p class="hkm-rp-subtitle">${globalPlan.description || ''}</p>
-
-                <!-- Progress -->
-                <div style="margin-bottom: 24px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #475569;">
-                        <span>${t_progress}</span>
-                        <span>${progressPct}% (${completedDaysCount}/${totalDays})</span>
-                    </div>
-                    <div class="hkm-rp-progress-bar">
-                        <div class="hkm-rp-progress-fill" style="width: ${progressPct}%;"></div>
-                    </div>
-                </div>
-
-                <!-- Current Day Panel -->
-                ${currentDayConfig ? `
-                <div class="hkm-rp-card" style="border-left: 4px solid #d17d39;">
-                    <div style="font-size: 12px; font-weight: 700; color: #d17d39; text-transform: uppercase; margin-bottom: 4px;">
-                        ${t_day} ${currentDayNum}
-                    </div>
-                    <div style="font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 12px;">
-                        ${currentDayConfig.verses}
-                    </div>
-                    
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <button class="hkm-btn-primary" onclick="window.bibleReader.showDayVerses('${currentDayConfig.verses.replace(/'/g, "\\'")}')">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">menu_book</span>
-                            ${t_showVerses}
-                        </button>
-                        <button class="hkm-btn-secondary" onclick="window.bibleReader.openDevotionalWizard('${globalPlan.id}', ${currentDayNum})">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">auto_stories</span>
-                            ${t_openDevotional}
-                        </button>
-                        ${currentDayNum < expectedDay ? `
-                        <button class="hkm-btn-secondary" style="border: 1px dashed #d17d39; color: #d17d39; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="window.bibleReader.syncToExpectedDay('${globalPlan.id}', ${expectedDay})">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">sync</span>
-                            ${t_syncDevotion} ${hkmTx("(Dag", "(Day", "(Día")} ${expectedDay})
-                        </button>
-                        ` : ''}
-                    </div>
-                </div>
-                ` : ''}
-
-                <!-- Days Outline List -->
-                <h4 style="font-size: 13px; font-weight: 700; color: #475569; margin: 24px 0 12px 0;">${t_daysOutline}</h4>
-                <div style="display: flex; flex-direction: column;">
-                    ${globalPlan.days.map(d => {
-                        const isCompleted = userPlan.completedDays && userPlan.completedDays.includes(d.dayNumber);
-                        const isActive = d.dayNumber === currentDayNum;
-                        return `
-                        <div class="hkm-rp-day-item ${isActive ? 'active' : ''}" onclick="window.bibleReader.showDayVerses('${d.verses.replace(/'/g, "\\'")}')">
-                            <div>
-                                <div style="font-size: 12px; font-weight: 700; color: #475569;">${t_day} ${d.dayNumber}</div>
-                                <div style="font-size: 13px; color: #0f172a; font-weight: 500;">${d.verses}</div>
-                            </div>
-                            <div class="hkm-rp-day-checkbox ${isCompleted ? 'completed' : ''}">
-                                ${isCompleted ? '<span class="material-symbols-outlined">check</span>' : ''}
-                            </div>
-                        </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
+        // App-style daily overview; existing reader actions still own saved progress.
+        renderActivePlan(this, userPlan, globalPlan, { currentDayNum, totalDays, expectedDay });
     }
 
     selectReadingPlanDay(dayNumber) {
@@ -6614,7 +6548,7 @@ class BibleReader {
                     const completedDays = data.completedDays || [];
                     startedPlanIds.add(doc.id);
                     planProgressData.set(doc.id, {
-                        completedDaysCount: completedDays.length
+                        completedDaysCount: completedDays.length, completed: data.completed === true
                     });
                 });
             } catch (err) {
@@ -6622,6 +6556,8 @@ class BibleReader {
             }
         }
         
+        if (this.currentUser) return { startedPlanIds, planProgressData };
+
         // Check localStorage for guest progress
         let localKeys = [];
         try {
@@ -6655,121 +6591,7 @@ class BibleReader {
     }
 
     renderAvailablePlansList(plans, startedPlanIds = new Set(), startedProgress = new Map()) {
-        const container = this.dom.readingPlanContent;
-        if (!container) return;
-
-        // Sort plans: started plans first
-        plans.sort((a, b) => {
-            const aStarted = startedPlanIds.has(a.id);
-            const bStarted = startedPlanIds.has(b.id);
-            if (aStarted && !bStarted) return -1;
-            if (!aStarted && bStarted) return 1;
-            return 0;
-        });
-
-        const t_browsePlans = this.getTranslation('all_plans', 'Leseplaner');
-        const t_startPlan = this.getTranslation('start_plan_btn', 'Start leseplan');
-        const t_logInToSave = this.getTranslation('log_in_to_save', 'Logg inn på Min Side for å lagre din fremgang.');
-        const t_loginBtn = this.getTranslation('login_btn', hkmTx("Logg inn", "Sign in", "Iniciar sesión"));
-
-        let loginNotice = '';
-         if (!this.currentUser) {
-             loginNotice = `
-                 <div style="background: var(--highlight-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.4;">
-                     <p style="margin-bottom: 8px;">${t_logInToSave}</p>
-                     <a href="/minside/login.html" class="hkm-btn-primary" style="height: 30px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;">${t_loginBtn}</a>
-                 </div>
-             `;
-         }
-
-        if (plans.length === 0) {
-            container.innerHTML = `
-                <div style="padding: 16px;">
-                    ${loginNotice}
-                    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
-                        <span class="material-symbols-outlined" style="font-size: 32px; margin-bottom: 8px;">auto_stories</span>
-                        <p style="font-size: 14px;">Ingen leseplaner er opprettet ennå.</p>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = `
-            <div style="padding: 16px;">
-                ${loginNotice}
-                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-base); margin-bottom: 16px;">${t_browsePlans}</h3>
-                
-                <div style="display: flex; flex-direction: column; gap: 16px;">
-                    ${plans.map(p => {
-                        const totalDays = p.durationDays || p.days.length;
-                        const isStarted = startedPlanIds.has(p.id);
-                        const progressInfo = startedProgress.get(p.id);
-                        const completedCount = progressInfo ? progressInfo.completedDaysCount : 0;
-                        const progressPct = isStarted ? Math.round((completedCount / totalDays) * 100) : 0;
-                        const t_startPlanText = isStarted 
-                            ? this.getTranslation('continue_plan_btn', 'Fortsett leseplan')
-                            : t_startPlan;
-                        
-                        return `
-                        <div class="hkm-rp-card" id="plan-card-${p.id}" style="${isStarted ? 'border: 2px solid #d17d39 !important; box-shadow: 0 4px 12px rgba(209, 125, 57, 0.08); position: relative;' : ''}">
-                            ${isStarted ? `
-                            <div style="position: absolute; top: -10px; right: 16px; background: linear-gradient(135deg, #d17d39 0%, #bd4f2a 100%); color: #ffffff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-                                Påbegynt
-                            </div>
-                            ` : ''}
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                                <h4 style="font-size: 14px; font-weight: 700; color: var(--text-base); margin: 0; flex-grow: 1;">${p.title}</h4>
-                                <span style="font-size: 11px; font-weight: 700; background: rgba(209, 125, 57, 0.1); color: #d17d39; padding: 4px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; margin-left: 8px;">${totalDays} ${this.getTranslation('days', 'dager')}</span>
-                            </div>
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">${p.description || ''}</p>
-                            
-                            ${isStarted ? `
-                            <div style="margin-bottom: 12px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px;">
-                                    <span>Fremgang</span>
-                                    <span>${progressPct}% (${completedCount}/${totalDays} dager)</span>
-                                </div>
-                                <div class="hkm-rp-progress-bar" style="margin: 4px 0 8px 0; height: 5px;">
-                                    <div class="hkm-rp-progress-fill" style="width: ${progressPct}%;"></div>
-                                </div>
-                            </div>
-                            ` : ''}
-
-                            <div style="display: flex; flex-direction: column; gap: 8px;">
-                                <button class="hkm-btn-secondary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.bibleReader.togglePlanPreview('${p.id}')">
-                                    Vis dager
-                                </button>
-                                ${isStarted ? `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.location.href = window.location.pathname + '?plan=${p.id}'">
-                                    ${t_startPlanText}
-                                </button>
-                                ` : (this.currentUser ? `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.bibleReader.enrollInPlan('${p.id}')">
-                                    ${t_startPlanText}
-                                </button>
-                                ` : `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.location.href = window.location.pathname + '?plan=${p.id}'">
-                                    ${t_startPlanText}
-                                </button>
-                                `)}
-                            </div>
-                            
-                            <!-- Plan Preview Days -->
-                            <div id="plan-preview-${p.id}" style="display: none; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px; max-height: 200px; overflow-y: auto;">
-                                ${p.days.map(d => `
-                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; cursor: pointer;" onclick="window.bibleReader.showDayVerses('${d.verses.replace(/'/g, "\\'")}')">
-                                    <span style="font-weight: 600; color: var(--text-base);">${hkmTx("Dag", "Day", "Día")} ${d.dayNumber}:</span>
-                                    <span style="color: #d17d39; text-decoration: underline;">${d.verses}</span>
-                                </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
+        renderPlanLibrary(this, plans, startedPlanIds, startedProgress);
     }
 
     togglePlanPreview(planId) {
@@ -6780,6 +6602,7 @@ class BibleReader {
     }
 
     async showAvailablePlans() {
+        const ownerAtLoad = this.currentUser?.uid || null;
         const container = this.dom.readingPlanContent;
         if (!container) return;
         
@@ -6810,9 +6633,18 @@ class BibleReader {
             snap.forEach(d => { if (d.data().published !== false) plans.push({ id: d.id, ...d.data() }); });
 
             const startedData = await this.getStartedPlansData();
-            this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
+            if ((this.currentUser?.uid || null) === ownerAtLoad) this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
         } catch (err) {
             console.error("Error loading plans:", err);
+            if ((this.currentUser?.uid || null) === ownerAtLoad) {
+                container.replaceChildren();
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'hkt-secondary';
+                retry.textContent = hkmTx("Kunne ikke laste. Prøv igjen", "Could not load. Try again", "No se pudo cargar. Reintentar");
+                retry.addEventListener('click', () => this.showAvailablePlans());
+                container.append(retry);
+            }
         }
     }
 
@@ -12136,6 +11968,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
 
 document.addEventListener('DOMContentLoaded', () => {
     window.bibleReader = new BibleReader();
+    initToolsPanel();
     
     // Wire up bookmarks/history rendering
     setTimeout(() => {
