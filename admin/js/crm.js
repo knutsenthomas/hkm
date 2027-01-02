@@ -3451,7 +3451,7 @@ class CRMManager {
                 try {
                     const syncRes = await fetch('/api/pco-people', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await firebase.auth().currentUser.getIdToken()}` },
                         body: JSON.stringify({ contacts: batch })
                     });
 
@@ -3470,9 +3470,12 @@ class CRMManager {
             }
 
             // 2. Fetch total count of people in Planning Center People
-            const getRes = await fetch('/api/pco-people', { method: 'GET' });
+            const getRes = await fetch('/api/pco-people', {
+                headers: { Authorization: `Bearer ${await firebase.auth().currentUser.getIdToken()}` }
+            });
             const getData = await getRes.json();
-            const pcoPeopleCount = getData.count || (getData.data ? getData.data.length : 0);
+            if (!getRes.ok) throw new Error(getData.error || 'Planning Center svarte med en feil.');
+            const pcoPeopleCount = getData.count || 0;
 
             alert(`✅ Synkronisering fullført!\n- ${totalSynced} av ${contactsToSync.length} HKM-kontakter ble overført/oppdatert i Planning Center People.\n- Det finnes totalt ${pcoPeopleCount} personer i din Planning Center-konto.`);
 

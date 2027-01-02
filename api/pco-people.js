@@ -1,17 +1,24 @@
+import { AccessError, requireAdmin, requireUser } from './_lib/firebase-session.js';
+
 export const maxDuration = 60; // Allow Vercel serverless function up to 60s
 
 export default async function handler(req, res) {
-  // CORS headers
-  res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,POST');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  // Bare nettsiden selv bruker dette API-et, så det er ikke åpent for andre domener.
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  const body = req.body || {};
+  const bulk = Array.isArray(body.contacts);
+  let user;
+  try {
+    user = await requireUser(req);
+    if (req.method === 'GET' || bulk) await requireAdmin(user);
+  } catch (err) {
+    if (err instanceof AccessError) return res.status(err.status).json({ error: err.message });
+    console.error('Access check failed:', err.message);
+    return res.status(503).json({ error: 'Tilgangen kunne ikke kontrolleres. Prøv igjen.' });
   }
 
   const appId = process.env.PLANNING_CENTER_APP_ID;
@@ -25,26 +32,20 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const pcoRes = await fetchPCO('https://api.planningcenteronline.com/people/v2/people?per_page=100&include=emails,phone_numbers', {
+      const pcoRes = await fetchPCO('https://api.planningcenteronline.com/people/v2/people?per_page=1', {
         headers: { Authorization: authHeader }
       });
       const data = await pcoRes.json();
       if (!pcoRes.ok) {
-        return res.status(pcoRes.status).json({ error: data.errors?.[0]?.detail || 'Planning Center API error', details: data });
+        return res.status(pcoRes.status).json({ error: data.errors?.[0]?.detail || 'Planning Center API error' });
       }
-      return res.status(200).json({
-        success: true,
-        count: data.meta?.total_count || data.data?.length || 0,
-        data: data.data || [],
-        included: data.included || []
-      });
+      // Bare antallet: admin trenger ikke personene selv.
+      return res.status(200).json({ success: true, count: data.meta?.total_count || 0 });
     }
 
     if (req.method === 'POST') {
-      const body = req.body || {};
-
       // Handle Bulk Sync Array
-      if (Array.isArray(body.contacts)) {
+      if (bulk) {
         let syncedCount = 0;
         const results = [];
 
@@ -60,9 +61,9 @@ export default async function handler(req, res) {
               createFollowupTask: false
             });
             if (syncRes && syncRes.success) syncedCount++;
-            results.push(syncRes);
+            results.push({ success: !!syncRes?.success });
           } catch (e) {
-            console.warn('Bulk sync item error:', c, e);
+            console.warn('Bulk sync item error:', e.message);
             results.push({ success: false, error: e.message });
           }
           // Small 150ms delay between items to respect Planning Center rate limits
@@ -73,13 +74,14 @@ export default async function handler(req, res) {
       }
 
       // Handle Single Contact Sync
-      const { firstName, lastName, email, phone, note, createFollowupTask } = body;
+      // Medlemmet kan bare melde inn seg selv, med e-posten kontoen er bekreftet med.
+      const { firstName, lastName, phone } = body;
       if (!firstName && !lastName) {
         return res.status(400).json({ error: 'firstName eller lastName er påkrevd.' });
       }
 
-      const syncRes = await createOrSyncPerson(authHeader, { firstName, lastName, email, phone, note, createFollowupTask });
-      return res.status(200).json(syncRes);
+      const syncRes = await createOrSyncPerson(authHeader, { firstName, lastName, email: user.email, phone });
+      return res.status(syncRes.success ? 200 : 502).json({ success: !!syncRes.success });
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
