@@ -2215,37 +2215,16 @@ class BibleReader {
 
         const toast = document.createElement('div');
         toast.id = 'bible-toast';
-        toast.style.cssText = `
-            position: fixed;
-            top: 110px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-20px);
-            background: linear-gradient(135deg, #d17d39, #bd4f2a);
-            color: #ffffff;
-            padding: 12px 24px;
-            border-radius: 30px;
-            font-size: 14px;
-            font-weight: 500;
-            box-shadow: 0 10px 25px rgba(209, 125, 57, 0.25), 0 4px 10px rgba(0, 0, 0, 0.12);
-            z-index: 10001;
-            opacity: 0;
-            transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28), opacity 0.3s ease;
-            pointer-events: none;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        `;
-        
+        toast.setAttribute('role', 'status');
         toast.innerHTML = `
-            <span class="material-symbols-outlined" style="font-size: 18px; color: #ffffff;">info</span>
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
             <span>${message}</span>
         `;
         
         document.body.appendChild(toast);
         
         toast.offsetHeight; // trigger reflow
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-        toast.style.opacity = '1';
+        toast.classList.add('show');
         
         if (duration > 0) {
             this.toastTimeout = setTimeout(() => {
@@ -2257,8 +2236,7 @@ class BibleReader {
     dismissToast() {
         const existing = document.getElementById('bible-toast');
         if (existing) {
-            existing.style.transform = 'translateX(-50%) translateY(-20px)';
-            existing.style.opacity = '0';
+            existing.classList.remove('show');
             setTimeout(() => existing.remove(), 300);
         }
         if (this.toastTimeout) {
@@ -3038,12 +3016,6 @@ class BibleReader {
 
             const rows = listEl.querySelectorAll('.verse-crossref-row-item');
             rows.forEach((row, idx) => {
-                row.addEventListener('mouseenter', () => {
-                    row.style.background = 'rgba(37, 99, 235, 0.04)';
-                });
-                row.addEventListener('mouseleave', () => {
-                    row.style.background = 'transparent';
-                });
                 row.addEventListener('click', () => {
                     const targetRef = crossRefs[idx].ref;
                     modal.classList.remove('active');
@@ -6081,81 +6053,47 @@ class BibleReader {
                 title: 'Henger du litt etter?',
                 desc: 'Tilpass start- og sluttdatoer. Siste fullførte dag blir satt til i går. Påbegynte dager vil fortsatt vise ufullførte oppgaver.',
                 shiftBtn: 'Forskyv datoer fremover',
-                cancelBtn: 'AVBRYT'
+                cancelBtn: 'Avbryt'
             },
             en: {
                 title: 'Falling a bit behind?',
                 desc: 'Shift start and end dates. Last fully completed day becomes yesterday. Partially completed days still reflect unfinished selections.',
-                shiftBtn: 'Shift Dates Forward',
-                cancelBtn: 'CANCEL'
+                shiftBtn: 'Shift dates forward',
+                cancelBtn: 'Cancel'
             },
             es: {
                 title: '¿Te has atrasado un poco?',
                 desc: 'Ajusta las fechas de inicio y fin. El último día completado pasa a ser ayer. Los días parcialmente completados seguirán mostrando las tareas pendientes.',
                 shiftBtn: 'Adelantar fechas',
-                cancelBtn: 'CANCELAR'
+                cancelBtn: 'Cancelar'
             }
         }[lang] || {
             title: 'Henger du litt etter?',
             desc: 'Tilpass start- og sluttdatoer. Siste fullførte dag blir satt til i går. Påbegynte dager vil fortsatt vise ufullførte oppgaver.',
             shiftBtn: 'Forskyv datoer fremover',
-            cancelBtn: 'AVBRYT'
+            cancelBtn: 'Avbryt'
         };
 
-        const modalOverlay = document.createElement('div');
-        modalOverlay.id = 'hkm-catch-me-up-modal';
-        modalOverlay.className = 'hkm-modal-overlay active';
-        modalOverlay.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; display: flex !important; align-items: center !important; justify-content: center !important; z-index: 3000000 !important; padding: 20px !important; box-sizing: border-box !important;';
-
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.body.classList.contains('dark') || document.body.classList.contains('bible-theme-dark');
-
-        modalOverlay.innerHTML = `
-            <div class="hkm-catch-me-up-card" style="background: ${isDark ? '#1e293b' : '#ffffff'}; color: ${isDark ? '#f8fafc' : '#0f172a'}; border-radius: 28px; max-width: 380px; width: 100%; padding: 32px 28px 24px 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid ${isDark ? '#334155' : 'rgba(0,0,0,0.06)'}; box-sizing: border-box; display: flex; flex-direction: column;">
-                <h2 style="margin: 0 0 16px 0; font-size: 23px; font-weight: 800; line-height: 1.25; color: ${isDark ? '#f8fafc' : '#0f172a'}; font-family: 'Inter', system-ui, sans-serif;">
-                    ${t.title}
-                </h2>
-                
-                <p style="margin: 0 0 32px 0; font-size: 15px; line-height: 1.5; color: ${isDark ? '#cbd5e1' : '#475569'}; font-family: 'Inter', system-ui, sans-serif;">
-                    ${t.desc}
-                </p>
-
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 14px; width: 100%; font-family: 'Inter', system-ui, sans-serif;">
-                    <button id="hkm-catch-up-confirm-btn" style="background: none; border: none; padding: 10px 14px; font-size: 15px; font-weight: 700; color: ${isDark ? '#60a5fa' : '#0f172a'}; cursor: pointer; border-radius: 8px; transition: background 0.15s ease; text-transform: uppercase; letter-spacing: 0.2px;">
-                        ${t.shiftBtn}
-                    </button>
-                    
-                    <button id="hkm-catch-up-cancel-btn" style="background: none; border: none; padding: 8px 14px; font-size: 14px; font-weight: 700; color: ${isDark ? '#94a3b8' : '#64748b'}; cursor: pointer; border-radius: 8px; transition: background 0.15s ease; text-transform: uppercase; letter-spacing: 0.2px;">
-                        ${t.cancelBtn}
-                    </button>
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(modalOverlay);
-
-        const confirmBtn = modalOverlay.querySelector('#hkm-catch-up-confirm-btn');
-        const cancelBtn = modalOverlay.querySelector('#hkm-catch-up-cancel-btn');
-
+        const ui = window.__hka;
+        if (!ui) return;
+        const { root, body } = ui.sheet('hkm-catch-me-up-modal', t.title, 'bottom over-plan');
+        body.innerHTML = `
+            <p class="hkw-lead">${t.desc}</p>
+            <div class="hkw-actions stack">
+                <button type="button" class="hkw-btn primary" id="hkm-catch-up-confirm-btn">${t.shiftBtn}</button>
+                <button type="button" class="hkw-btn" id="hkm-catch-up-cancel-btn">${t.cancelBtn}</button>
+            </div>`;
+        const confirmBtn = body.querySelector('#hkm-catch-up-confirm-btn');
         confirmBtn.onclick = async () => {
             confirmBtn.disabled = true;
-            confirmBtn.style.opacity = '0.5';
             try {
                 await this.shiftPlanDates(planId);
             } catch (err) {
                 console.error("[BibleReader] Error during shiftPlanDates:", err);
             }
-            if (modalOverlay.parentNode) {
-                modalOverlay.remove();
-            }
+            ui.closeSheet(root);
         };
-
-        cancelBtn.onclick = () => {
-            modalOverlay.remove();
-        };
-
-        modalOverlay.onclick = (e) => {
-            if (e.target === modalOverlay) modalOverlay.remove();
-        };
+        body.querySelector('#hkm-catch-up-cancel-btn').onclick = () => ui.closeSheet(root);
     }
 
     openAdjustPlanDatesModal(planId) {
@@ -8581,7 +8519,6 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         modal = document.createElement('div');
         modal.id = 'hkm-plan-completion-modal';
         modal.className = 'hkm-devotional-overlay';
-        modal.style.cssText = 'position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; overflow-y: auto;';
 
         const totalDays = plan.durationDays || (plan.days ? plan.days.length : 1);
         const userPlan = this.userPlanProgress || {};
@@ -8603,159 +8540,26 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const todayStr = new Date().toLocaleDateString(isEn ? 'en-US' : isEs ? 'es-ES' : 'nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 
         modal.innerHTML = `
-            <style>
-                @keyframes hkmModalPop {
-                    from { opacity: 0; transform: scale(0.95) translateY(10px); }
-                    to { opacity: 1; transform: scale(1) translateY(0); }
-                }
-                @keyframes hkmGlowPulse {
-                    0%, 100% { transform: scale(1); opacity: 0.5; }
-                    50% { transform: scale(1.08); opacity: 0.8; }
-                }
-                .hkm-recommended-card {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 12px;
-                    padding: 14px 16px;
-                    background: var(--bg-surface, #f8fafc);
-                    border: 1px solid var(--border-subtle, rgba(0,0,0,0.06));
-                    border-radius: 16px;
-                    text-align: left;
-                    transition: all 0.25s ease;
-                }
-                .hkm-recommended-card:hover {
-                    transform: translateY(-2px);
-                    background: var(--bg-card, #ffffff);
-                    border-color: rgba(209, 125, 57, 0.3);
-                    box-shadow: 0 8px 20px rgba(0,0,0,0.06);
-                }
-                .hkm-completion-btn-primary {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 10px;
-                    width: 100%;
-                    height: 48px;
-                    background: linear-gradient(135deg, #d17d39 0%, #bd4f2a 100%);
-                    color: #ffffff !important;
-                    font-weight: 700;
-                    font-size: 15px;
-                    border-radius: 14px;
-                    text-decoration: none;
-                    border: none;
-                    cursor: pointer;
-                    box-shadow: 0 6px 18px rgba(209, 125, 57, 0.35);
-                    transition: all 0.2s ease;
-                }
-                .hkm-completion-btn-primary:hover {
-                    transform: translateY(-1px);
-                    box-shadow: 0 8px 22px rgba(209, 125, 57, 0.45);
-                    filter: brightness(1.05);
-                }
-                .hkm-completion-btn-secondary {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 10px;
-                    width: 100%;
-                    height: 44px;
-                    background: var(--bg-surface, #f1f5f9);
-                    color: var(--text-base, #334155) !important;
-                    font-weight: 600;
-                    font-size: 14px;
-                    border-radius: 14px;
-                    text-decoration: none;
-                    border: 1px solid var(--border-subtle, rgba(0,0,0,0.06));
-                    cursor: pointer;
-                    transition: all 0.2s ease;
-                }
-                .hkm-completion-btn-secondary:hover {
-                    background: var(--bg-card, #ffffff);
-                    border-color: var(--border-color, rgba(0,0,0,0.12));
-                    transform: translateY(-1px);
-                }
-            </style>
-            
-            <div style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, rgba(0,0,0,0.08)); border-radius: 24px; max-width: 520px; width: 100%; padding: 32px 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.3); text-align: center; position: relative; box-sizing: border-box; margin: auto; animation: hkmModalPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-                
-                <button id="completion-modal-close" style="position: absolute; top: 16px; right: 16px; background: var(--bg-surface, #f1f5f9); border: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-muted, #64748b); transition: all 0.2s;" title="Lukk">
-                    <span class="material-symbols-outlined" style="font-size: 20px;">close</span>
+            <div class="hkw-done">
+                <button type="button" id="completion-modal-close" class="hkw-x" title="${isEn ? 'Close' : isEs ? 'Cerrar' : 'Lukk'}" aria-label="${isEn ? 'Close' : isEs ? 'Cerrar' : 'Lukk'}">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
-
-                <!-- Layered Glowing Trophy Badge -->
-                <div style="position: relative; width: 84px; height: 84px; margin: 0 auto 20px;">
-                    <div style="position: absolute; inset: -6px; border-radius: 50%; background: linear-gradient(135deg, rgba(245, 158, 11, 0.4), rgba(209, 125, 57, 0.2)); filter: blur(10px); animation: hkmGlowPulse 3s infinite ease-in-out;"></div>
-                    <div style="position: relative; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(135deg, #f59e0b 0%, #d17d39 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(209, 125, 57, 0.35); border: 4px solid var(--bg-card, #ffffff);">
-                        <span class="material-symbols-outlined" style="font-size: 44px; color: #ffffff;">emoji_events</span>
-                        <span style="position: absolute; bottom: -2px; right: -2px; background: #10b981; color: #ffffff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 9999px; border: 2.5px solid var(--bg-card, #ffffff); box-shadow: 0 2px 6px rgba(0,0,0,0.15);">100%</span>
-                    </div>
+                <div class="hkw-seal"><span class="material-symbols-outlined" aria-hidden="true">check</span></div>
+                <h2>${titleText}</h2>
+                <p class="hkw-lead">${subtitleText}</p>
+                <dl class="hka-intro-facts hkw-stats">
+                    <div><dt>${isEn ? 'Days' : isEs ? 'Días' : 'Dager'}</dt><dd>${totalDays}/${totalDays}</dd></div>
+                    <div><dt>${isEn ? 'Notes' : isEs ? 'Notas' : 'Notater'}</dt><dd>${reflectionsCount}</dd></div>
+                    <div><dt>${isEn ? 'Completed' : isEs ? 'Completado' : 'Fullført'}</dt><dd>${todayStr}</dd></div>
+                </dl>
+                <h3>${isEn ? 'Recommended reading plans' : isEs ? 'Planes recomendados' : 'Anbefalte leseplaner for deg'}</h3>
+                <div id="completion-recommended-plans-list" class="hkw-plans">
+                    <p class="hkw-lead">${isEn ? 'Loading reading plans…' : isEs ? 'Cargando planes…' : 'Henter leseplaner …'}</p>
                 </div>
-
-                <!-- Title without hyphenation breaks -->
-                <h2 style="margin: 0 0 10px; font-size: 21px; font-weight: 800; color: var(--text-base, #0f172a); line-height: 1.35; word-break: normal; overflow-wrap: break-word; word-wrap: break-word; hyphens: none;">
-                    ${titleText} 🎉
-                </h2>
-
-                <p style="margin: 0 0 24px; font-size: 14px; color: var(--text-muted, #64748b); line-height: 1.55;">
-                    ${subtitleText}
-                </p>
-
-                <!-- Stats Summary Dashboard -->
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 28px;">
-                    <div style="background: var(--bg-surface, #f8fafc); border: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); border-radius: 16px; padding: 14px 8px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--hkm-terracotta, #d17d39);">calendar_month</span>
-                            ${isEn ? 'Days' : isEs ? 'Días' : 'Dager'}
-                        </div>
-                        <div style="font-size: 17px; font-weight: 800; color: var(--text-base, #0f172a); margin-top: 4px;">${totalDays}/${totalDays}</div>
-                    </div>
-
-                    <div style="background: var(--bg-surface, #f8fafc); border: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); border-radius: 16px; padding: 14px 8px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--hkm-terracotta, #d17d39);">edit_note</span>
-                            ${isEn ? 'Notes' : isEs ? 'Notas' : 'Notater'}
-                        </div>
-                        <div style="font-size: 17px; font-weight: 800; color: var(--text-base, #0f172a); margin-top: 4px;">${reflectionsCount}</div>
-                    </div>
-
-                    <div style="background: var(--bg-surface, #f8fafc); border: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); border-radius: 16px; padding: 14px 8px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 700; color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                            <span class="material-symbols-outlined" style="font-size: 14px; color: #10b981;">verified</span>
-                            ${isEn ? 'Completed' : isEs ? 'Completado' : 'Fullført'}
-                        </div>
-                        <div style="font-size: 13px; font-weight: 700; color: var(--text-base, #0f172a); margin-top: 6px;">${todayStr}</div>
-                    </div>
+                <div class="hkw-actions stack">
+                    <a href="/leseplaner.html" class="hkw-btn primary">${isEn ? 'Explore all reading plans' : isEs ? 'Explorar todos los planes' : 'Utforsk alle leseplaner'}</a>
+                    <a href="/minside/index.html#reading-plans" class="hkw-btn">${isEn ? 'View my reflections on My Page' : isEs ? 'Ver mis reflexiones en Mi Página' : 'Se mine refleksjoner på Min side'}</a>
                 </div>
-
-                <!-- Next Recommended Plans Section -->
-                <div style="text-align: left; margin-bottom: 28px;">
-                    <h3 style="font-size: 15px; font-weight: 750; color: var(--text-base, #0f172a); margin: 0 0 4px; display: flex; align-items: center; gap: 8px;">
-                        <span class="material-symbols-outlined" style="color: var(--hkm-terracotta, #d17d39); font-size: 20px;">explore</span>
-                        ${isEn ? 'Recommended Next Reading Plans' : isEs ? 'Próximos planes recomendados' : 'Anbefalte leseplaner for deg'}
-                    </h3>
-                    <p style="font-size: 13px; color: var(--text-muted, #64748b); margin: 0 0 14px;">
-                        ${isEn ? 'Keep up the habit! Choose your next reading plan:' : isEs ? '¡Mantén el hábito! Elige tu próximo plan de lectura:' : 'Fortsett den gode vanen! Velg din neste leseplan:'}
-                    </p>
-
-                    <div id="completion-recommended-plans-list" style="display: flex; flex-direction: column; gap: 10px;">
-                        <div style="padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px;">Henter anbefalte leseplaner...</div>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <a href="/leseplaner.html" class="hkm-completion-btn-primary">
-                        <span class="material-symbols-outlined" style="font-size: 20px;">auto_stories</span>
-                        ${isEn ? 'Explore All Reading Plans' : isEs ? 'Explorar todos los planes' : 'Utforsk alle leseplaner'}
-                    </a>
-
-                    <a href="/minside/index.html#reading-plans" class="hkm-completion-btn-secondary">
-                        <span class="material-symbols-outlined" style="font-size: 19px;">person</span>
-                        ${isEn ? 'View My Reflections on My Page' : isEs ? 'Ver mis reflexiones en Mi Página' : 'Se mine refleksjoner på Min Side'}
-                    </a>
-                </div>
-
             </div>
         `;
 
@@ -8821,22 +8625,13 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
             const pDesc = p.description || (isEn ? 'Explore daily scripture reading.' : 'Utforsk daglig bibellesing og refleksjon.');
             
             return `
-                <div class="hkm-recommended-card">
-                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0;">
-                        <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(209, 125, 57, 0.1); color: var(--hkm-terracotta, #d17d39); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                            <span class="material-symbols-outlined" style="font-size: 22px;">auto_stories</span>
-                        </div>
-                        <div style="flex: 1; min-width: 0;">
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
-                                <span style="font-weight: 750; font-size: 14px; color: var(--text-base, #0f172a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal; hyphens: none;">${pTitle}</span>
-                                <span style="font-size: 10.5px; font-weight: 700; background: rgba(209, 125, 57, 0.12); color: var(--hkm-terracotta, #d17d39); padding: 2px 8px; border-radius: 9999px; flex-shrink: 0;">${pDays} ${isEn ? 'days' : isEs ? 'días' : 'dager'}</span>
-                            </div>
-                            <div style="font-size: 12px; color: var(--text-muted, #64748b); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${pDesc}</div>
-                        </div>
+                <div class="hkw-plan">
+                    <div>
+                        <b>${pTitle}</b>
+                        <small>${pDays} ${isEn ? 'days' : isEs ? 'días' : 'dager'}</small>
+                        <span>${pDesc}</span>
                     </div>
-                    <button class="btn-start-recommended-plan" data-plan-id="${p.id}" style="background: var(--hkm-terracotta, #d17d39); color: #ffffff; border: none; padding: 8px 16px; border-radius: 9999px; font-weight: 700; font-size: 12.5px; cursor: pointer; flex-shrink: 0; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(209, 125, 57, 0.25);">
-                        ${isEn ? 'Start' : isEs ? 'Iniciar' : 'Start'}
-                    </button>
+                    <button type="button" class="hkw-btn primary small btn-start-recommended-plan" data-plan-id="${p.id}">${isEs ? 'Iniciar' : 'Start'}</button>
                 </div>
             `;
         }).join('');
@@ -9794,7 +9589,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                 });
             } else {
                 resourcesListHtml = `
-                    <p style="font-size: 13px; color: #94a3b8; font-style: italic; text-align: center; padding: 20px 0;">
+                    <p style="font-size: 13px; color: var(--hka-sec, #64748b); font-style: italic; text-align: center; padding: 20px 0;">
                         ${lang === 'en' ? 'No extra resources for this day.' : (lang === 'es' ? 'No hay recursos adicionales.' : 'Ingen ekstra ressurser tilknyttet denne dagen.')}
                     </p>
                 `;
@@ -9831,7 +9626,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                     : `Kjempebra jobbet! Du har fullført dag ${dayNumber} av ${planTypeWord} "${plan.title}".`);
 
             stepContentHtml = `
-                <div style="font-size: 64px; text-align: center; margin-bottom: 16px;">🎉</div>
+                <div class="hkw-seal"><span class="material-symbols-outlined" aria-hidden="true">check</span></div>
                 <h3 class="hkm-celebration-title" style="text-align: center; color: #1B4965; font-size: 24px; font-weight: 700; margin-bottom: 8px;">${celebrationTitle}</h3>
                 <p class="hkm-celebration-desc" style="text-align: center; color: #64748b; font-size: 15px; margin-bottom: 24px;">${celebrationDesc}</p>
             `;
@@ -9843,7 +9638,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                 <!-- 1. Top Header Bar -->
                 <div class="hkm-yv-header">
                     <button class="hkm-yv-header-btn-close" id="hkm-yv-btn-close" title="Lukk">
-                        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                     </button>
                     
                     <div class="hkm-yv-header-title">
@@ -10311,7 +10106,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                 }
 
                 if (this.selectedVerses.length > 0) {
-                    mainToolbar.style.cssText = 'display: flex !important; position: fixed !important; bottom: 0 !important; top: auto !important; left: 50% !important; transform: translateX(-50%) !important; z-index: 99999999 !important; width: 100% !important; max-width: 520px !important; border-radius: 28px 28px 0 0 !important; background: var(--bg-card, #ffffff) !important; box-shadow: 0 -10px 40px rgba(0,0,0,0.25) !important; border-top: 1px solid rgba(0,0,0,0.06) !important; padding: 12px 20px 28px !important; box-sizing: border-box !important; flex-direction: column !important; gap: 12px !important; animation: sheetSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;';
+                    mainToolbar.style.cssText = 'display: flex !important; z-index: 2500000 !important;';
                     const sheetRefEl = mainToolbar.querySelector('#sheet-verse-reference');
                     if (sheetRefEl) {
                         const bookName = versesRef || 'Bibel';
@@ -11035,8 +10830,8 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
 
         const modalHtml = `
         <div id="verse-image-modal" class="color-wheel-modal-overlay" style="display: none;" onclick="if(event.target===this){ this.classList.remove('active'); setTimeout(() => this.style.display='none', 250); }">
-            <div class="verse-image-card" onclick="event.stopPropagation();">
-                <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); padding-bottom: 14px;">
+            <div class="verse-image-card hkw-card" onclick="event.stopPropagation();">
+                <div class="hkw-head">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <span class="material-symbols-outlined" style="color: var(--hkm-terracotta, #d17d39); font-size: 26px;">image</span>
                         <h3 id="verse-image-modal-title" style="margin: 0; font-size: 18px; font-weight: 800; color: var(--text-base);">${isEn ? 'Create Verse Image' : (isEs ? 'Crear Imagen de Versículo' : 'Skap vers-bilde')}</h3>
@@ -11055,18 +10850,18 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                         <label style="display: block; font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; color: var(--text-muted, #64748b);">${isEn ? 'Style & Background:' : (isEs ? 'Estilo y Fondo:' : 'Stil & Bakgrunn:')}</label>
                         <div class="verse-image-theme-chips" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
                             <!-- Color Gradients -->
-                            <button class="theme-chip-btn active" data-theme="emerald" style="background: linear-gradient(135deg, #022c22, #0f5132); color: #ffffff; border: 2px solid var(--hkm-terracotta, #d17d39); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🌿 ${isEn ? 'Emerald' : (isEs ? 'Esmeralda' : 'Smaragd')}</button>
-                            <button class="theme-chip-btn" data-theme="royal" style="background: linear-gradient(135deg, #1e1b4b, #581c87); color: #fbbf24; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">👑 ${isEn ? 'Royal' : (isEs ? 'Real' : 'Kongelig')}</button>
-                            <button class="theme-chip-btn" data-theme="midnight" style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #38bdf8; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🌌 ${isEn ? 'Midnight' : (isEs ? 'Medianoche' : 'Midnatt')}</button>
-                            <button class="theme-chip-btn" data-theme="sunset" style="background: linear-gradient(135deg, #4c0519, #b45309); color: #fef08a; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🌅 ${isEn ? 'Sunset' : (isEs ? 'Amanecer' : 'Solnedgang')}</button>
-                            <button class="theme-chip-btn" data-theme="aurora" style="background: linear-gradient(135deg, #030712, #065f46); color: #6ee7b7; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">✨ ${isEn ? 'Aurora' : (isEs ? 'Aurora' : 'Aurora')}</button>
-                            <button class="theme-chip-btn" data-theme="light" style="background: linear-gradient(135deg, #fdfbf7, #e2d9cc); color: #1e293b; border: 1px solid rgba(0,0,0,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🕊️ ${isEn ? 'Light Elegance' : (isEs ? 'Luz Elegante' : 'Lys Eleganse')}</button>
+                            <button class="theme-chip-btn active" data-theme="emerald" style="background: linear-gradient(135deg, #022c22, #0f5132); color: #ffffff; border: 2px solid var(--hkm-terracotta, #d17d39); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Emerald' : (isEs ? 'Esmeralda' : 'Smaragd')}</button>
+                            <button class="theme-chip-btn" data-theme="royal" style="background: linear-gradient(135deg, #1e1b4b, #581c87); color: #fbbf24; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Royal' : (isEs ? 'Real' : 'Kongelig')}</button>
+                            <button class="theme-chip-btn" data-theme="midnight" style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #38bdf8; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Midnight' : (isEs ? 'Medianoche' : 'Midnatt')}</button>
+                            <button class="theme-chip-btn" data-theme="sunset" style="background: linear-gradient(135deg, #4c0519, #b45309); color: #fef08a; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Sunset' : (isEs ? 'Amanecer' : 'Solnedgang')}</button>
+                            <button class="theme-chip-btn" data-theme="aurora" style="background: linear-gradient(135deg, #030712, #065f46); color: #6ee7b7; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Aurora' : (isEs ? 'Aurora' : 'Aurora')}</button>
+                            <button class="theme-chip-btn" data-theme="light" style="background: linear-gradient(135deg, #fdfbf7, #e2d9cc); color: #1e293b; border: 1px solid rgba(0,0,0,0.15); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Light Elegance' : (isEs ? 'Luz Elegante' : 'Lys Eleganse')}</button>
                             
                             <!-- Real Photo Backgrounds -->
-                            <button class="theme-chip-btn" data-theme="photo_mountains" style="background: url('/img/verse_bg_mountains.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🏔️ ${isEn ? 'Mountains' : (isEs ? 'Montañas' : 'Fjell')}</button>
-                            <button class="theme-chip-btn" data-theme="photo_stars" style="background: url('/img/verse_bg_starry_sky.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">✨ ${isEn ? 'Starry Sky' : (isEs ? 'Cielo Estrellado' : 'Stjerner')}</button>
-                            <button class="theme-chip-btn" data-theme="photo_ocean" style="background: url('/img/verse_bg_sunset_ocean.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🌊 ${isEn ? 'Ocean Sunset' : (isEs ? 'Atardecer Mar' : 'Hav')}</button>
-                            <button class="theme-chip-btn" data-theme="photo_sunburst" style="background: url('/img/verse_bg_sunburst_rays.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">🌤️ ${isEn ? 'Sunbeams' : (isEs ? 'Rayos de Sol' : 'Solstråler')}</button>
+                            <button class="theme-chip-btn" data-theme="photo_mountains" style="background: url('/img/verse_bg_mountains.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Mountains' : (isEs ? 'Montañas' : 'Fjell')}</button>
+                            <button class="theme-chip-btn" data-theme="photo_stars" style="background: url('/img/verse_bg_starry_sky.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Starry Sky' : (isEs ? 'Cielo Estrellado' : 'Stjerner')}</button>
+                            <button class="theme-chip-btn" data-theme="photo_ocean" style="background: url('/img/verse_bg_sunset_ocean.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Ocean Sunset' : (isEs ? 'Atardecer Mar' : 'Hav')}</button>
+                            <button class="theme-chip-btn" data-theme="photo_sunburst" style="background: url('/img/verse_bg_sunburst_rays.jpg') center/cover; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">${isEn ? 'Sunbeams' : (isEs ? 'Rayos de Sol' : 'Solstråler')}</button>
                         </div>
                     </div>
 
@@ -11087,18 +10882,18 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                     </div>
                 </div>
 
-                <div class="verse-image-modal-actions" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; width: 100% !important; box-sizing: border-box !important;">
-                    <button id="verse-image-copy-btn" style="background: var(--bg-surface, #f1f5f9); color: var(--text-base, #475569); border: none; border-radius: 9999px; padding: 10px 4px; font-weight: 600; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; box-sizing: border-box;">
-                        <span class="material-symbols-outlined" style="font-size: 16px; flex-shrink: 0;">content_copy</span>
-                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isEn ? 'Copy' : (isEs ? 'Copiar' : 'Kopier')}</span>
+                <div class="verse-image-modal-actions">
+                    <button id="verse-image-copy-btn">
+                        <span class="material-symbols-outlined">content_copy</span>
+                        <span>${isEn ? 'Copy' : (isEs ? 'Copiar' : 'Kopier')}</span>
                     </button>
-                    <button id="verse-image-download-btn" style="background: var(--bg-surface, #f1f5f9); color: var(--text-base, #475569); border: 1px solid var(--border-color, rgba(0,0,0,0.15)); border-radius: 9999px; padding: 10px 4px; font-weight: 700; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-width: 0; box-sizing: border-box;">
-                        <span class="material-symbols-outlined" style="font-size: 16px; flex-shrink: 0;">download</span>
-                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isEn ? 'Download' : (isEs ? 'Descargar' : 'Last ned')}</span>
+                    <button id="verse-image-download-btn">
+                        <span class="material-symbols-outlined">download</span>
+                        <span>${isEn ? 'Download' : (isEs ? 'Descargar' : 'Last ned')}</span>
                     </button>
-                    <button id="verse-image-share-btn" style="background: linear-gradient(135deg, var(--hkm-terracotta, #d17d39), #b45309); color: white; border: none; border-radius: 9999px; padding: 10px 4px; font-weight: 800; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 4px 14px rgba(209,125,57,0.35); width: 100%; min-width: 0; box-sizing: border-box;">
-                        <span class="material-symbols-outlined" style="font-size: 16px; flex-shrink: 0;">share</span>
-                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${isEn ? 'Share' : (isEs ? 'Compartir' : 'Del bilde')}</span>
+                    <button id="verse-image-share-btn">
+                        <span class="material-symbols-outlined">share</span>
+                        <span>${isEn ? 'Share' : (isEs ? 'Compartir' : 'Del bilde')}</span>
                     </button>
                 </div>
             </div>
@@ -11109,8 +10904,8 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         if (!document.getElementById('verse-share-choice-modal')) {
             const choiceHtml = `
             <div id="verse-share-choice-modal" class="color-wheel-modal-overlay" style="display: none;" onclick="if(event.target===this){ this.classList.remove('active'); setTimeout(() => this.style.display='none', 250); }">
-                <div class="verse-share-choice-card" onclick="event.stopPropagation();">
-                    <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); padding-bottom: 14px;">
+                <div class="verse-share-choice-card hkw-card" onclick="event.stopPropagation();">
+                    <div class="hkw-head">
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <span class="material-symbols-outlined" style="color: var(--hkm-terracotta, #d17d39); font-size: 26px;">share</span>
                             <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: var(--text-base);">${isEn ? 'Share Bible Verse' : (isEs ? 'Compartir Versículo' : 'Del bibelvers')}</h3>
@@ -11194,12 +10989,8 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const themeChips = modal.querySelectorAll('.theme-chip-btn');
         themeChips.forEach(btn => {
             btn.onclick = () => {
-                themeChips.forEach(b => {
-                    b.classList.remove('active');
-                    b.style.border = '1px solid rgba(255,255,255,0.15)';
-                });
+                themeChips.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
-                btn.style.border = '2px solid var(--hkm-terracotta, #d17d39)';
                 activeTheme = btn.dataset.theme;
                 updateCanvas();
             };
@@ -11210,18 +11001,14 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const formatBtnStory = modal.querySelector('#format-btn-story');
         if (formatBtnSquare && formatBtnStory) {
             formatBtnSquare.onclick = () => {
-                formatBtnSquare.style.background = 'var(--hkm-terracotta, #d17d39)';
-                formatBtnSquare.style.color = 'white';
-                formatBtnStory.style.background = 'var(--bg-surface, #f1f5f9)';
-                formatBtnStory.style.color = 'var(--text-base, #475569)';
+                formatBtnSquare.classList.add('active');
+                formatBtnStory.classList.remove('active');
                 activeFormat = 'square';
                 updateCanvas();
             };
             formatBtnStory.onclick = () => {
-                formatBtnStory.style.background = 'var(--hkm-terracotta, #d17d39)';
-                formatBtnStory.style.color = 'white';
-                formatBtnSquare.style.background = 'var(--bg-surface, #f1f5f9)';
-                formatBtnSquare.style.color = 'var(--text-base, #475569)';
+                formatBtnStory.classList.add('active');
+                formatBtnSquare.classList.remove('active');
                 activeFormat = 'story';
                 updateCanvas();
             };
@@ -11232,18 +11019,14 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const frameBtnNone = modal.querySelector('#frame-btn-none');
         if (frameBtnWith && frameBtnNone) {
             frameBtnWith.onclick = () => {
-                frameBtnWith.style.background = 'var(--hkm-terracotta, #d17d39)';
-                frameBtnWith.style.color = 'white';
-                frameBtnNone.style.background = 'var(--bg-surface, #f1f5f9)';
-                frameBtnNone.style.color = 'var(--text-base, #475569)';
+                frameBtnWith.classList.add('active');
+                frameBtnNone.classList.remove('active');
                 activeFrame = 'with';
                 updateCanvas();
             };
             frameBtnNone.onclick = () => {
-                frameBtnNone.style.background = 'var(--hkm-terracotta, #d17d39)';
-                frameBtnNone.style.color = 'white';
-                frameBtnWith.style.background = 'var(--bg-surface, #f1f5f9)';
-                frameBtnWith.style.color = 'var(--text-base, #475569)';
+                frameBtnNone.classList.add('active');
+                frameBtnWith.classList.remove('active');
                 activeFrame = 'none';
                 updateCanvas();
             };
