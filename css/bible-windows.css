@@ -155,3 +155,7 @@ html.hkr body.hkapp #bible-toast .material-symbols-outlined{flex:none;font-size:
 /* verskortet over leseplanens fullskjerm: over knapperaden nederst */
 html.hkr body.hkapp:has(#hkm-devotional-modal) #verse-context-toolbar{bottom:calc(88px + env(safe-area-inset-bottom))!important}
 @media (max-width:480px){html.hkr body.hkapp #verse-image-modal .verse-image-modal-actions button{gap:5px!important;font-size:14px!important}}
+
+/* siden bak står stille mens et vindu er åpent */
+html.hkr:has(:is(#color-wheel-modal,#verse-note-modal,#verse-crossref-modal,#verse-image-modal,#verse-share-choice-modal).active){overflow:hidden}
+html.hkr body.hkapp :is(.color-wheel-card,.verse-crossref-sheet-body,.hkw-card){overscroll-behavior:contain}
