@@ -2840,7 +2840,7 @@ class ContentManager {
             || this.getValueByPath(pageContent, 'facebookFeed')
             || {};
         const cardCount = section ? section.querySelectorAll('.facebook-post-card').length : 3;
-        let livePostCount = Number(feedContent.livePostCount);
+        let livePostCount = Number(feedContent.postCount);
 
         if (!Number.isFinite(livePostCount)) {
             livePostCount = cardCount || 3;

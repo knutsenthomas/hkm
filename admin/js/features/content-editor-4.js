@@ -5,8 +5,8 @@ export function createContentEditor4Methods({ firebaseService, adminUtils, showE
       if (!container) return;
 
       const livePostCount = Math.min(
-        Math.max(Math.round(Number(config.livePostCount) || 3), 1),
-        3,
+        Math.max(Math.round(Number(config.postCount) || 4), 1),
+        4,
       );
       const pageId =
         typeof config.pageId === "string" ? config.pageId.trim() : "";
@@ -386,16 +386,16 @@ export function createContentEditor4Methods({ firebaseService, adminUtils, showE
                                   help: "F.eks. hiskingdomministry777 hvis embed URL er https://www.juicer.io/embed/hiskingdomministry777",
                                 })}
                                 ${this.renderFacebookFeedField({
-                                  key: "facebookFeed.livePostCount",
+                                  key: "facebookFeed.postCount",
                                   label: "Antall live innlegg",
                                   value:
-                                    feed.livePostCount == null
-                                      ? 3
-                                      : feed.livePostCount,
+                                    feed.postCount == null
+                                      ? 4
+                                      : feed.postCount,
                                   type: "number",
                                   valueType: "number",
                                   min: "1",
-                                  max: "10",
+                                  max: "4",
                                   step: "1",
                                 })}
                                 ${this.renderFacebookFeedField({
@@ -475,7 +475,7 @@ export function createContentEditor4Methods({ firebaseService, adminUtils, showE
                                 <div style="border:1px solid #e2e8f0; border-radius:16px; padding:14px; background:#fff;">
                                     <div style="font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#94a3b8;">Live innlegg</div>
                                     <div style="margin-top:6px; font-size:16px; font-weight:700; color:#0f172a;">
-                                        <span data-preview-status="count">${this.escapeHtml(feed.livePostCount == null ? 3 : String(feed.livePostCount))}</span> av 3
+                                        <span data-preview-status="count">${this.escapeHtml(feed.postCount == null ? 4 : String(feed.postCount))}</span> av 4
                                     </div>
                                 </div>
                                 <div style="border:1px solid #e2e8f0; border-radius:16px; padding:14px; background:#fff; grid-column:1 / -1;">
@@ -537,7 +537,7 @@ export function createContentEditor4Methods({ firebaseService, adminUtils, showE
         const liveFeed = (formData && formData.facebookFeed) || {};
         const normalizedCount = Math.max(
           1,
-          Math.min(3, Number(liveFeed.livePostCount) || 0),
+          Math.min(4, Number(liveFeed.postCount) || 0),
         );
 
         container.querySelectorAll("[data-preview-key]").forEach((node) => {

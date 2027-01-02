@@ -9385,9 +9385,10 @@ html[data-theme="dark"] #mobile-menu-today-devotional-btn:hover {
     }
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     .facebook-feed-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
     }
 }
 
@@ -9418,6 +9419,12 @@ html[data-theme="dark"] #mobile-menu-today-devotional-btn:hover {
     flex-shrink: 0;
     overflow: hidden;
     background-color: #f8fafc;
+}
+
+@media (min-width: 1200px) {
+    .facebook-post-image-wrap {
+        aspect-ratio: 1;
+    }
 }
 
 /* Blurred copy of the picture fills the frame, so the whole post is shown uncropped */
