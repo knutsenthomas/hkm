@@ -277,6 +277,33 @@
     root.querySelectorAll('[data-theme]').forEach(b => { const on = b.dataset.theme === st.theme; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   }
 
+  /* ---------- bokintroduksjon ---------- */
+  const INTRO_COPY = {
+    no: { author: 'Forfatter', date: 'Datering', genre: 'Sjanger', theme: 'Hovedtema', how: 'Hvordan lese boken best', done: 'Lukk og les', none: 'Det er ingen skriftlig introduksjon for denne boken ennå.' },
+    en: { author: 'Author', date: 'Date', genre: 'Genre', theme: 'Main theme', how: 'How to read this book', done: 'Close and read', none: 'There is no written introduction for this book yet.' },
+    es: { author: 'Autor', date: 'Fecha', genre: 'Género', theme: 'Tema principal', how: 'Cómo leer este libro', done: 'Cerrar y leer', none: 'Aún no hay una introducción escrita para este libro.' }
+  }[LANG];
+  window.hkaBookIntro = function (intro, bookName) {
+    const C = INTRO_COPY;
+    const s = sheet('hka-intro', intro ? intro.title : bookName, 'bottom');
+    const fact = (label, value) => value ? `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>` : '';
+    s.body.innerHTML = intro ? `
+      <dl class="hka-intro-facts">${fact(C.author, intro.author)}${fact(C.date, intro.date)}${fact(C.genre, intro.genre)}</dl>
+      <section class="hka-intro-theme"><h3>${esc(C.theme)}</h3><p>${esc(intro.theme)}</p></section>
+      <div class="hka-intro-text">${(intro.summary || []).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      ${intro.howToRead ? `<section class="hka-intro-how"><h3>${esc(C.how)}</h3><p>${esc(intro.howToRead)}</p></section>` : ''}`
+      : `<div class="hka-intro-text"><p>${esc(C.none)}</p></div>`;
+    const foot = el('div', { class: 'hka-intro-foot' });
+    foot.innerHTML = `<button type="button">${esc(C.done)}</button>`;
+    foot.firstChild.addEventListener('click', () => closeSheet(s.root));
+    const card = s.root.querySelector('.hka-sheet');
+    card.append(foot);
+    const r = br();
+    if (r && r.setupBottomSheetSwipeDown && window.innerWidth < 768) {
+      r.setupBottomSheetSwipeDown(card, () => { s.root.style.display = 'none'; closeSheet(s.root); });
+    }
+  };
+
   /* ---------- velg bibeloversettelse ---------- */
   const VERSION_COPY = {
     no: { title:'Velg bibeloversettelse', unavailable:'Ikke tilgjengelig', loading:'Laster oversettelse …', error:'Kunne ikke laste denne oversettelsen. Den nåværende bibelteksten er beholdt. Prøv igjen.', empty:'Ingen oversettelser tilgjengelig akkurat nå.' },
