@@ -9425,9 +9425,9 @@ html[data-theme="dark"] #mobile-menu-today-devotional-btn:hover {
 .fb-carousel-slide::before {
     content: "";
     position: absolute;
-    inset: -24px;
+    inset: -20%;
     background: var(--fb-image, none) center / cover no-repeat;
-    filter: blur(18px);
+    filter: blur(56px);
 }
 
 .facebook-post-image-wrap.is-empty {
