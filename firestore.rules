@@ -212,22 +212,6 @@ service cloud.firestore {
         ));
     }
 
-    function validDonationCreate(donationId) {
-      let d = request.resource.data;
-      return d is map &&
-        d.keys().hasOnly(['paymentIntentId', 'amount', 'currency', 'status', 'timestamp', 'uid', 'email', 'type', 'method']) &&
-        hasKey(d, 'paymentIntentId') &&
-        d.paymentIntentId is string &&
-        d.paymentIntentId == donationId &&
-        hasKey(d, 'amount') &&
-        isNumberValue(d.amount) &&
-        (!hasKey(d, 'currency') || d.currency is string) &&
-        (!hasKey(d, 'status') || d.status is string) &&
-        (!hasKey(d, 'email') || d.email == null || d.email is string) &&
-        (!hasKey(d, 'uid') || d.uid == null || d.uid is string) &&
-        (!hasKey(d, 'userId') || d.userId == null || d.userId is string);
-    }
-
     function validSelfAdminNotificationCreate() {
       let d = request.resource.data;
       return signedIn() &&
@@ -541,7 +525,8 @@ service cloud.firestore {
     }
 
     match /donations/{donationId} {
-      allow create: if isAdmin() || validDonationCreate(donationId);
+      // Gifts are recorded by the verified payment server, never by the browser.
+      allow create: if isAdmin();
       allow read: if isAdmin() || canReadOwnDonation();
       allow update, delete: if isAdmin();
     }

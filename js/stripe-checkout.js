@@ -275,8 +275,7 @@ async function checkStatus() {
             } else {
                 showMessage(hkmTx("Betalingen var vellykket! Takk for din gave.", "The payment was successful! Thank you for your gift.", "¡El pago se realizó correctamente! Gracias por tu donación."));
             }
-            // Record to Firestore
-            await recordDonation(paymentIntent);
+            // The verified server webhook records the gift; the browser never writes to the ledger.
             break;
         case "processing":
             showMessage("Betalingen behandles.");
@@ -299,42 +298,6 @@ async function checkStatus() {
     url.searchParams.delete("payment_intent");
     url.searchParams.delete("redirect_status");
     window.history.replaceState({}, document.title, url.toString());
-}
-
-async function recordDonation(paymentIntent) {
-    // Recurring payments are recorded only by the verified server webhook.
-    if (paymentIntent.metadata?.donor_plan || paymentIntent.metadata?.school_plan) return;
-    try {
-        // Only record if we are on a page where firebase is initialized
-        if (typeof firebase === 'undefined') return;
-
-        const db = firebase.firestore();
-        const auth = firebase.auth();
-        const user = auth.currentUser;
-
-        // Use paymentIntent ID as document ID to prevent duplicates
-        const donationRef = db.collection("donations").doc(paymentIntent.id);
-
-        // Check if already recorded
-        const doc = await donationRef.get();
-        if (doc.exists) return;
-
-        await donationRef.set({
-            paymentIntentId: paymentIntent.id,
-            amount: paymentIntent.amount,
-            currency: paymentIntent.currency,
-            status: paymentIntent.status,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-            uid: user ? user.uid : null,
-            email: user ? user.email : (paymentIntent.receipt_email || null),
-            type: "Donation",
-            method: paymentIntent.payment_method_types[0] || "card"
-        });
-
-        console.log("Donation recorded successfully");
-    } catch (error) {
-        console.error("Error recording donation:", error);
-    }
 }
 
 // UI Helpers
