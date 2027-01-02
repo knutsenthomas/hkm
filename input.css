@@ -9578,9 +9578,8 @@ html[data-theme="dark"] #mobile-menu-today-devotional-btn:hover {
     font-size: 14px;
     line-height: 1.6;
     color: var(--text-muted, #475569);
-    padding: 0 20px 16px 20px;
-    margin: 0;
-    flex-grow: 1;
+    padding: 0 20px;
+    margin: 0 0 16px;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
