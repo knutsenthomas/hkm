@@ -1,19 +1,74 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import Anthropic from "@anthropic-ai/sdk";
+import { GoogleGenAI } from "@google/genai";
 import fs from 'fs';
 import path from 'path';
 
-// Global caching of the GoogleGenAI instance to optimize serverless cold starts
-let globalAi = null;
+// AI-klienten lages én gang per serverinstans. Claude brukes når ANTHROPIC_API_KEY finnes,
+// ellers Gemini som før.
+const CLAUDE_MODEL = "claude-haiku-5-5";
+const GEMINI_MODEL = "gemini-3.5-flash";
+let claudeClient = null;
+let geminiClient = null;
 const crossRefMemoryCache = new Map();
-function getGenAI() {
-  if (!globalAi) {
-    const key = process.env.GEMINI_API_KEY;
-    if (key) {
-      globalAi = new GoogleGenAI({ apiKey: key });
-    }
-  }
-  return globalAi;
+
+function aiAvailable() {
+  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY);
 }
+
+async function askClaude({ prompt, schema, effort = "low" }) {
+  if (!claudeClient) claudeClient = new Anthropic({ timeout: 90_000, maxRetries: 1 });
+  const response = await claudeClient.messages.create({
+    model: CLAUDE_MODEL,
+    max_tokens: 12000, // tenkingen teller også med her
+    output_config: {
+      effort,
+      ...(schema ? { format: { type: "json_schema", schema } } : {}),
+    },
+    messages: [{ role: "user", content: prompt }],
+  });
+  // Avkuttede svar, avslag og skjemafeil skal aldri vises eller lagres.
+  if (response.stop_reason !== "end_turn") {
+    throw new Error(`Claude stopped: ${response.stop_reason}`);
+  }
+  return response.content.filter((block) => block.type === "text").map((block) => block.text).join("");
+}
+
+async function askGemini({ prompt, schema }) {
+  if (!geminiClient) geminiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const response = await geminiClient.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: prompt,
+    config: {
+      maxOutputTokens: 8192,
+      ...(schema ? { responseMimeType: "application/json", responseJsonSchema: schema } : {}),
+    },
+  });
+  return response?.text;
+}
+
+// JSON-skjemaer for svarene
+const TEXT = { type: "string" };
+const listOf = (items) => ({ type: "array", items });
+const objectOf = (properties) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+const DICTIONARY_SCHEMA = objectOf({
+  word: TEXT,
+  definition: TEXT,
+  category: TEXT,
+  contextualNote: TEXT,
+  extendedAnalysis: TEXT,
+  originalWords: listOf(objectOf({ word: TEXT, transliteration: TEXT, pronunciation: TEXT, language: TEXT, meaning: TEXT })),
+  crossReferences: listOf(objectOf({ ref: TEXT, text: TEXT })),
+});
+const QUOTES_SCHEMA = objectOf({ quotes: listOf(TEXT) });
+const CROSSREF_SCHEMA = objectOf({ references: listOf(objectOf({ ref: TEXT, explanation: TEXT })) });
+const CHAPTER_CROSSREF_SCHEMA = objectOf({
+  verses: listOf(objectOf({ verse: TEXT, references: listOf(objectOf({ ref: TEXT, explanation: TEXT })) })),
+});
 
 // Translation map of Norwegian/Spanish book names and abbreviations to English canonical names
 const bookTranslationMap = {
@@ -488,9 +543,8 @@ function stripTags(value) {
 }
 
 // --- Misbruksvern for AI-rutene -------------------------------------------
-// Alle Gemini-kall går gjennom generateLimited(): grense per IP, maks svarlengde,
+// Alle AI-kall går gjennom generateLimited(): grense per IP, maks svarlengde,
 // og < > fjernes fra svaret slik at AI-tekst aldri kan bli HTML/skript på siden.
-const AI_MAX_OUTPUT_TOKENS = 8192;
 const AI_LIMIT_PER_WINDOW = 40;
 const AI_WINDOW_MS = 10 * 60 * 1000;
 const aiHits = new Map();
@@ -519,17 +573,20 @@ function cleanAiText(text) {
   return typeof text === 'string' ? text.replace(/[<>]/g, '') : '';
 }
 
-async function generateLimited(req, ai, params) {
+async function generateLimited(req, request) {
   if (aiRateLimited(req)) {
     const error = new Error('AI rate limit reached for this visitor');
     error.status = 429;
     throw error;
   }
-  const response = await ai.models.generateContent({
-    ...params,
-    config: { maxOutputTokens: AI_MAX_OUTPUT_TOKENS, ...(params.config || {}) },
-  });
-  return { text: cleanAiText(response?.text) };
+  const text = process.env.ANTHROPIC_API_KEY ? await askClaude(request) : await askGemini(request);
+  return { text: cleanAiText(text) };
+}
+
+// Reservesvar fra tider da AI var nede ble tidligere lagret. De skal ikke regnes som treff.
+function isFallbackDefinition(lang, entry) {
+  if (entry.contextualNote === "Søk uten treff.") return true;
+  return lang !== 'en' && ["Diccionario Easton/Smith", "Easton/Smith bibelordbok"].includes(entry.category);
 }
 
 const AI_TEXT_LIMITS = { word: 80, context: 1000, scriptureRef: 80, chapterName: 80 };
@@ -644,7 +701,7 @@ export default async function handler(req, res) {
       // Check Firestore Cache first
       try {
         const cached = await getCachedDefinition(lang, cacheKey);
-        if (cached && (!extended || cached.extendedAnalysis)) {
+        if (cached && !isFallbackDefinition(lang, cached) && (!extended || cached.extendedAnalysis)) {
           const isScripture = !!parseReference(word);
           if (!isScripture || (cached.historicalCommentaries && cached.historicalCommentaries.length > 0)) {
             return res.status(200).json(cached);
@@ -655,8 +712,9 @@ export default async function handler(req, res) {
       }
 
       let responseData = null;
+      let aiFailed = false; // reservesvar lagres ikke, så neste oppslag prøver AI på nytt
 
-      // Bypass slow Gemini definition lookup if it is a scripture reference (unless requesting extended analysis)
+      // Bypass slow AI definition lookup if it is a scripture reference (unless requesting extended analysis)
       const isScripture = !!parseReference(word);
       if (isScripture && !extended) {
         const labelDef = lang === 'en' ? `Scripture reference and commentaries for ${word}.` : (lang === 'es' ? `Referencia bíblica y comentarios para ${word}.` : `Bibelreferanse og kommentarer for ${word}.`);
@@ -816,6 +874,7 @@ export default async function handler(req, res) {
             responseLangInstruction = "You must respond in fluent, beautiful, and warm English. All definitions, category, contextualNote, cross-references explanations, and the meaning of original words MUST be in English. The rejection message must also be in English.";
             rejectCategory = "Not Bible-related";
             rejectDefinition = "The search deviates from Bible-related topics. This AI dictionary is reserved for Bible study and only allows searches for concepts or words related to the Bible, Christian theology, faith, church history, or biblical geography/history.";
+            rejectNote = "Search declined because it has no theological or biblical relevance.";
           } else if (lang === 'es') {
             responseLangInstruction = "Debes responder en un español fluido, hermoso y cálido. Todas las definiciones, categorías, notas contextuales, referencias cruzadas y explicaciones DEBEN estar en español.";
             rejectCategory = "No relacionado con la Biblia";
@@ -823,11 +882,9 @@ export default async function handler(req, res) {
             rejectNote = "Búsqueda rechazada debido a la falta de relevancia teológica o bíblica.";
           }
 
-          const geminiApiKey = process.env.GEMINI_API_KEY;
 
-          if (geminiApiKey) {
+          if (aiAvailable()) {
             try {
-              const ai = getGenAI();
 
               const prompt = `Du er en ekspert på teologi, bibelhistorie og bibelske språk (hebraisk, arameisk og gresk). 
 ${responseLangInstruction}
@@ -875,61 +932,19 @@ Returner nøyaktig JSON i henhold til dette skjemaet:
   ]
 }`;
 
-              const response = await generateLimited(req, ai, {
-                model: "gemini-3.5-flash",
-                contents: prompt,
-                config: {
-                  responseMimeType: "application/json",
-                  responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                      word: { type: Type.STRING },
-                      definition: { type: Type.STRING },
-                      category: { type: Type.STRING },
-                      contextualNote: { type: Type.STRING },
-                      extendedAnalysis: { type: Type.STRING },
-                      originalWords: {
-                        type: Type.ARRAY,
-                        items: {
-                          type: Type.OBJECT,
-                          properties: {
-                            word: { type: Type.STRING },
-                            transliteration: { type: Type.STRING },
-                            pronunciation: { type: Type.STRING },
-                            language: { type: Type.STRING },
-                            meaning: { type: Type.STRING }
-                          },
-                          required: ["word", "transliteration", "pronunciation", "language", "meaning"]
-                        }
-                      },
-                      crossReferences: {
-                        type: Type.ARRAY,
-                        items: {
-                          type: Type.OBJECT,
-                          properties: {
-                            ref: { type: Type.STRING },
-                            text: { type: Type.STRING }
-                          },
-                          required: ["ref", "text"]
-                        }
-                      }
-                    },
-                    required: ["word", "definition", "category", "contextualNote", "extendedAnalysis", "crossReferences", "originalWords"]
-                  }
-                }
-              });
+              const response = await generateLimited(req, { prompt, schema: DICTIONARY_SCHEMA, effort: "medium" });
 
               if (response.text) {
                 responseData = JSON.parse(response.text);
-                await setCachedDefinition(lang, cacheKey, responseData);
               }
             } catch (aiErr) {
-              console.error("Gemini/Firestore integration failed:", aiErr);
+              console.error("AI dictionary lookup failed:", aiErr);
             }
           }
         }
 
       if (!responseData) {
+        aiFailed = true;
         // No API key or AI lookup failed. Let's do a fallback direct English matching.
         let directEntry = null;
         const letter = cleanWord.charAt(0).toLowerCase();
@@ -962,11 +977,9 @@ Returner nøyaktig JSON i henhold til dette skjemaet:
 
         if (directEntry) {
           let definitionText = directEntry.definitions.map(d => `[${d.source}] ${d.text}`).join('\n\n');
-          const geminiApiKey = process.env.GEMINI_API_KEY;
           
-          if (lang !== 'en' && geminiApiKey) {
+          if (lang !== 'en' && aiAvailable()) {
             try {
-              const ai = getGenAI();
               const targetLangName = lang === 'es' ? 'spansk' : 'norsk';
               const prompt = `Du er en teologisk oversetter. Oversett følgende bibelordbok-definisjon til ${targetLangName}. 
 Behold referanser og kildeangivelser (som [Easton] eller [Smith]) intakt. Oversettelsen skal være flytende, forståelig og presis.
@@ -974,10 +987,7 @@ Behold referanser og kildeangivelser (som [Easton] eller [Smith]) intakt. Overse
 Tekst som skal oversettes:
 ${definitionText}`;
 
-              const translationResp = await generateLimited(req, ai, {
-                model: "gemini-3.5-flash",
-                contents: prompt
-              });
+              const translationResp = await generateLimited(req, { prompt });
 
               if (translationResp.text) {
                 definitionText = translationResp.text.trim();
@@ -999,7 +1009,11 @@ ${definitionText}`;
         } else {
           responseData = {
             word,
-            definition: `Ingen forhåndsdefinert forklaring funnet for "${word}". Legg til en Gemini API-nøkkel på serveren for å aktivere full AI-ordbok.`,
+            definition: lang === 'en'
+              ? `We couldn't get an explanation of "${word}" right now. Please try again a little later.`
+              : (lang === 'es'
+                ? `No pudimos obtener una explicación de "${word}" en este momento. Inténtalo de nuevo más tarde.`
+                : `Vi fikk ikke hentet en forklaring på «${word}» akkurat nå. Prøv gjerne igjen litt senere.`),
             category: "Ordbok",
             contextualNote: "Søk uten treff.",
             crossReferences: [],
@@ -1018,11 +1032,9 @@ ${definitionText}`;
           // Limit to max 2
           historicalCommentaries = historicalCommentaries.slice(0, 2);
 
-          // Translate if language is not English and Gemini API key is available
-          const geminiApiKey = process.env.GEMINI_API_KEY;
-          if (historicalCommentaries && historicalCommentaries.length > 0 && lang !== 'en' && geminiApiKey) {
+          // Translate if language is not English and AI is available
+          if (historicalCommentaries && historicalCommentaries.length > 0 && lang !== 'en' && aiAvailable()) {
             try {
-              const ai = getGenAI();
               const targetLangName = lang === 'es' ? 'spansk' : 'norsk';
               
               const quotesToTranslate = historicalCommentaries.map(c => c.quote);
@@ -1030,31 +1042,24 @@ ${definitionText}`;
 Oversettelsen må være flytende, teologisk nøyaktig, og passe til sitatets høytidelige/historiske stil.
 Hvert sitat skal være kortfattet og konsist. Hvis sitatet er veldig langt (over 500 tegn), oppsummer bare hovedpoenget i oversettelsen.
 
-Returner kun en gyldig JSON-liste med strenger (de oversatte sitatene i nøyaktig samme rekkefølge):
+Legg de oversatte sitatene i "quotes", i nøyaktig samme rekkefølge:
 ${JSON.stringify(quotesToTranslate)}`;
 
-              const translationResp = await generateLimited(req, ai, {
-                model: "gemini-3.5-flash",
-                contents: prompt,
-                config: {
-                  responseMimeType: "application/json",
-                  responseSchema: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING }
-                  }
-                }
-              });
+              const translationResp = await generateLimited(req, { prompt, schema: QUOTES_SCHEMA });
 
               if (translationResp.text) {
-                const translatedQuotes = JSON.parse(translationResp.text);
+                const translatedQuotes = JSON.parse(translationResp.text).quotes;
                 if (Array.isArray(translatedQuotes) && translatedQuotes.length === historicalCommentaries.length) {
                   historicalCommentaries = historicalCommentaries.map((c, i) => ({
                     ...c,
                     quote: translatedQuotes[i]
                   }));
+                } else {
+                  aiFailed = true;
                 }
               }
             } catch (transErr) {
+              aiFailed = true;
               console.warn("Failed to translate historical commentaries:", transErr);
             }
           }
@@ -1067,7 +1072,7 @@ ${JSON.stringify(quotesToTranslate)}`;
 
       // Save response to cache so subsequent lookups (both words and verses) are instant
       try {
-        await setCachedDefinition(lang, cacheKey, responseData);
+        if (!aiFailed) await setCachedDefinition(lang, cacheKey, responseData);
       } catch (cacheWriteErr) {
         console.error("Cache write failed:", cacheWriteErr);
       }
@@ -1086,10 +1091,8 @@ ${JSON.stringify(quotesToTranslate)}`;
         return res.status(200).json(crossRefMemoryCache.get(chapterName));
       }
 
-      const geminiApiKey = process.env.GEMINI_API_KEY;
-      if (geminiApiKey) {
+      if (aiAvailable()) {
         try {
-          const ai = getGenAI();
           const prompt = `Du er en ekspert på bibelstudier og teologi.
 Finn 4 til 6 svært relevante kryssreferanser (andre bibelvers eller kapitler i Bibelen) som handler om det samme, utfyller eller har en klar sammenheng med kapittelet eller skriftstedet "${chapterName}".
 For hver kryssreferanse skal du oppgi:
@@ -1098,40 +1101,17 @@ For hver kryssreferanse skal du oppgi:
 
 Sørg for at referansen skrives på et standard format som kan tolkes av en søkemotor (f.eks. "Johannes 3:16", "1. Mosebok 1:1", "Salmene 23:3", "Romerne 8:28").
 
-Returner nøyaktig JSON i henhold til dette skjemaet:
-[
-  {
-    "ref": "Referanse (f.eks. Salmene 23:1)",
-    "explanation": "Kort teologisk begrunnelse for hvorfor det henger sammen..."
-  }
-]`;
+Legg kryssreferansene i "references".`;
 
-          const response = await generateLimited(req, ai, {
-            model: "gemini-3.5-flash",
-            contents: prompt,
-            config: {
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    ref: { type: Type.STRING },
-                    explanation: { type: Type.STRING }
-                  },
-                  required: ["ref", "explanation"]
-                }
-              }
-            }
-          });
+          const response = await generateLimited(req, { prompt, schema: CROSSREF_SCHEMA });
 
           if (response.text) {
-            const parsed = JSON.parse(response.text);
+            const parsed = JSON.parse(response.text).references;
             crossRefMemoryCache.set(chapterName, parsed);
             return res.status(200).json(parsed);
           }
         } catch (aiErr) {
-          console.error("Gemini cross-references lookup failed:", aiErr);
+          console.error("AI cross-references lookup failed:", aiErr);
         }
       }
 
@@ -1146,38 +1126,20 @@ Returner nøyaktig JSON i henhold til dette skjemaet:
         return res.status(400).json({ error: "chapterName query parameter is required" });
       }
 
-      const geminiApiKey = process.env.GEMINI_API_KEY;
-      if (geminiApiKey) {
+      if (aiAvailable()) {
         try {
-          const ai = getGenAI();
           const prompt = `Du er en teologisk ekspert på Bibelen.
 Finn 3 til 6 nøkkelvers i kapittelet "${chapterName}" som har viktigste teologiske kryssreferanser.
-For hvert av disse nøkkelversene (oppgitt med versnummer som streng-nøkkel, f.eks "1", "4", "14"), gi 1 til 3 kryssreferanser med referanse ('ref') og kort forklaring ('explanation') på norsk.
+For hvert av disse nøkkelversene, gi versnummeret som streng ('verse', f.eks. "14") og 1 til 3 kryssreferanser ('references') med referanse ('ref') og kort forklaring ('explanation') på norsk.`;
 
-Returner et JSON-objekt der nøklene er versnumrene som strenger (f.eks. "1", "4", "14"):
-{
-  "1": [
-    { "ref": "1. Mosebok 1:1", "explanation": "I begynnelsen skapte Gud..." },
-    { "ref": "Kolosserne 1:16", "explanation": "Alt er skapt ved ham..." }
-  ],
-  "4": [
-    { "ref": "Johannes 8:12", "explanation": "Jeg er verdens lys..." }
-  ]
-}`;
-
-          const response = await generateLimited(req, ai, {
-            model: "gemini-3.5-flash",
-            contents: prompt,
-            config: {
-              responseMimeType: "application/json"
-            }
-          });
+          const response = await generateLimited(req, { prompt, schema: CHAPTER_CROSSREF_SCHEMA });
 
           if (response.text) {
-            return res.status(200).json(JSON.parse(response.text));
+            const verses = JSON.parse(response.text).verses;
+            return res.status(200).json(Object.fromEntries(verses.map((v) => [v.verse, v.references])));
           }
         } catch (aiErr) {
-          console.error("Gemini chapter cross-references failed:", aiErr);
+          console.error("AI chapter cross-references failed:", aiErr);
         }
       }
 
