@@ -614,3 +614,10 @@ html[data-theme=dark] #plan-view :is(h1,h2,h3,h4){color:var(--ink)!important}
 @media (max-width:600px){#plan-view .acard{min-height:150px}}
 /* litt mer luft i tittellinjen og over planbildet på mobil */
 @media (max-width:600px){#plan-view .abar{padding:16px 0}#plan-view .acard{margin-top:20px}}
+
+/* Only the same-origin Bible embedding uses this chrome-free view. The actual plan component is unchanged. */
+html.hkm-plan-embedded body{margin:0!important;padding:0!important}
+html.hkm-plan-embedded body>header#header,html.hkm-plan-embedded body>footer#kontakt,html.hkm-plan-embedded body>.mega-menu,html.hkm-plan-embedded body>#site-search-modal{display:none!important}
+html.hkm-plan-embedded #plan-view{--pv-head:0px!important;padding-top:0!important;min-height:100dvh}
+html.hkm-plan-embedded #plan-view .wrap{padding-top:8px}
+html.hkm-plan-embedded #plan-view .day,html.hkm-plan-embedded #plan-view #pv-top{scroll-margin-top:12px}
