@@ -3,22 +3,42 @@ import { GoogleGenAI } from "@google/genai";
 import fs from 'fs';
 import path from 'path';
 
-// AI-klienten lages én gang per serverinstans. Claude brukes når ANTHROPIC_API_KEY finnes,
-// ellers Gemini som før.
+// AI-svarene kommer fra Claude. Med ANTHROPIC_API_KEY går kallet rett til Anthropic. Uten
+// nøkkel går det via Vercel AI Gateway, der Vercel selv legger ved en kortlivet OIDC-token
+// på hver forespørsel. Gemini er bare reserve når ingen av delene finnes.
 const CLAUDE_MODEL = "claude-haiku-5-5";
+const GATEWAY_CLAUDE_MODEL = "anthropic/claude-haiku-5.5";
+const GATEWAY_URL = process.env.AI_GATEWAY_BASE_URL || "https://ai-gateway.vercel.sh";
+const CLAUDE_OPTIONS = { timeout: 90_000, maxRetries: 1 };
 const GEMINI_MODEL = "gemini-3.5-flash";
 let claudeClient = null;
 let geminiClient = null;
 const crossRefMemoryCache = new Map();
 
-function aiAvailable() {
-  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY);
+function oidcToken(req) {
+  return String(req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || '');
 }
 
-async function askClaude({ prompt, schema, effort = "low" }) {
-  if (!claudeClient) claudeClient = new Anthropic({ timeout: 90_000, maxRetries: 1 });
-  const response = await claudeClient.messages.create({
-    model: CLAUDE_MODEL,
+function aiAvailable(req) {
+  return Boolean(process.env.ANTHROPIC_API_KEY || oidcToken(req) || process.env.GEMINI_API_KEY);
+}
+
+// Gir klient og modellnavn for Claude, eller null når Claude ikke er tilgjengelig.
+function claudeFor(req) {
+  if (process.env.ANTHROPIC_API_KEY) {
+    if (!claudeClient) claudeClient = new Anthropic(CLAUDE_OPTIONS);
+    return { client: claudeClient, model: CLAUDE_MODEL };
+  }
+  const token = oidcToken(req);
+  if (!token) return null;
+  // Tokenen er kortlivet, så klienten lages per forespørsel.
+  const client = new Anthropic({ ...CLAUDE_OPTIONS, apiKey: null, authToken: token, baseURL: GATEWAY_URL });
+  return { client, model: GATEWAY_CLAUDE_MODEL };
+}
+
+async function askClaude({ client, model }, { prompt, schema, effort = "low" }) {
+  const response = await client.messages.create({
+    model,
     max_tokens: 12000, // tenkingen teller også med her
     output_config: {
       effort,
@@ -579,7 +599,8 @@ async function generateLimited(req, request) {
     error.status = 429;
     throw error;
   }
-  const text = process.env.ANTHROPIC_API_KEY ? await askClaude(request) : await askGemini(request);
+  const claude = claudeFor(req);
+  const text = claude ? await askClaude(claude, request) : await askGemini(request);
   return { text: cleanAiText(text) };
 }
 
@@ -883,7 +904,7 @@ export default async function handler(req, res) {
           }
 
 
-          if (aiAvailable()) {
+          if (aiAvailable(req)) {
             try {
 
               const prompt = `Du er en ekspert på teologi, bibelhistorie og bibelske språk (hebraisk, arameisk og gresk). 
@@ -978,7 +999,7 @@ Returner nøyaktig JSON i henhold til dette skjemaet:
         if (directEntry) {
           let definitionText = directEntry.definitions.map(d => `[${d.source}] ${d.text}`).join('\n\n');
           
-          if (lang !== 'en' && aiAvailable()) {
+          if (lang !== 'en' && aiAvailable(req)) {
             try {
               const targetLangName = lang === 'es' ? 'spansk' : 'norsk';
               const prompt = `Du er en teologisk oversetter. Oversett følgende bibelordbok-definisjon til ${targetLangName}. 
@@ -1033,7 +1054,7 @@ ${definitionText}`;
           historicalCommentaries = historicalCommentaries.slice(0, 2);
 
           // Translate if language is not English and AI is available
-          if (historicalCommentaries && historicalCommentaries.length > 0 && lang !== 'en' && aiAvailable()) {
+          if (historicalCommentaries && historicalCommentaries.length > 0 && lang !== 'en' && aiAvailable(req)) {
             try {
               const targetLangName = lang === 'es' ? 'spansk' : 'norsk';
               
@@ -1091,7 +1112,7 @@ ${JSON.stringify(quotesToTranslate)}`;
         return res.status(200).json(crossRefMemoryCache.get(chapterName));
       }
 
-      if (aiAvailable()) {
+      if (aiAvailable(req)) {
         try {
           const prompt = `Du er en ekspert på bibelstudier og teologi.
 Finn 4 til 6 svært relevante kryssreferanser (andre bibelvers eller kapitler i Bibelen) som handler om det samme, utfyller eller har en klar sammenheng med kapittelet eller skriftstedet "${chapterName}".
@@ -1126,7 +1147,7 @@ Legg kryssreferansene i "references".`;
         return res.status(400).json({ error: "chapterName query parameter is required" });
       }
 
-      if (aiAvailable()) {
+      if (aiAvailable(req)) {
         try {
           const prompt = `Du er en teologisk ekspert på Bibelen.
 Finn 3 til 6 nøkkelvers i kapittelet "${chapterName}" som har viktigste teologiske kryssreferanser.
