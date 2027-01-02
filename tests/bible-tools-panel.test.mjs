@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
+import {planDetailUrl,canonicalPlanLocation,isBiblePlanEmbed} from '../js/plan-detail-route.js';
 import {savedPlanKey,readSavedPlans,planState,filterPlans,renderPlanLibrary,renderActivePlan,initToolsPanel,clickInsideToolsPanel} from '../js/bible-tools-panel.js';
 
 const plans=[{id:'a',title:'Wisdom',description:'Daily reflection',days:[{dayNumber:1,verses:'Proverbs 1'},{dayNumber:2,verses:'Proverbs 2'}]},{id:'b',title:'Faith',days:[{dayNumber:1,verses:'John 1'}]},{id:'c',title:'Hope',days:[{dayNumber:1,verses:'Romans 1'}]}];
@@ -24,19 +25,31 @@ test('Saved plan IDs are private to the account/browser, malformed state ignored
  assert.equal(readSavedPlans(localStorage,'user2').size,0);assert.equal(readSavedPlans(localStorage,null).size,0);
 });
 test('Plan library renders live state, search, save and detail, no enrollment on browse',()=>{
- const {container}=setup();let calls=[];const reader={dom:{readingPlanContent:container},currentUser:{uid:'test'},enrollInPlan:id=>calls.push(id),showDayVerses:x=>calls.push(x)};
+ const {container,panel}=setup();panel.classList.add('active');panel.querySelector('#tab-btn-reading-plan').click();let calls=[];const reader={dom:{readingPlanContent:container},currentUser:{uid:'test'},enrollInPlan:id=>calls.push(id),showDayVerses:x=>calls.push(x)};
  renderPlanLibrary(reader,plans,started,progress);assert.match(container.textContent,/Wisdom/);assert.doesNotMatch(container.textContent,/Faith/);
  container.querySelectorAll('.hkt-filter')[1].click();assert.match(container.textContent,/Faith/);
  const search=container.querySelector('input');search.value='Romans';search.dispatchEvent(new window.Event('input'));assert.match(container.textContent,/Hope/);assert.doesNotMatch(container.textContent,/Wisdom/);
  container.querySelector('.hkt-icon-btn').click();assert.deepEqual([...readSavedPlans(localStorage,'test')],['c']);
  container.querySelectorAll('.hkt-filter')[2].click();assert.match(container.textContent,/Hope/);
- container.querySelector('.hkt-plan-open').click();assert.match(container.textContent,/Om leseplanen/);
- assert.equal(calls.length,0);container.querySelector('.hkt-day-row').click();assert.deepEqual(calls,['Romans 1']);
+ container.querySelector('.hkt-plan-open').click();assert.equal(container.querySelector('iframe').src,'https://example.test/leseplan-detaljer?id=c&embed=bible');
+ assert.equal(calls.length,0);assert.equal(container.querySelector('a').href,'https://example.test/leseplan-detaljer?id=c');container.querySelector('.hkt-plan-frame-nav button').click();assert.ok(container.querySelector('.hkt-plan-list'));
 });
-test('Day selection changes view without mutating progress and uses existing actions',()=>{
- const {container}=setup('es');let calls=[];const userPlan={completedDays:[1]};const reader={dom:{readingPlanContent:container},showDayVerses:x=>calls.push(x),openDevotionalWizard:(...x)=>calls.push(x),syncToExpectedDay:(...x)=>calls.push(x),showAvailablePlans:()=>calls.push('browse')};
- renderActivePlan(reader,userPlan,plans[0],{currentDayNum:2,totalDays:2,expectedDay:2});assert.match(container.textContent,/Proverbs 2/);assert.match(container.textContent,/50%/);container.querySelectorAll('.hkt-day-chip')[0].click();assert.match(container.querySelector('.hkt-daily').textContent,/Proverbs 1/);assert.equal(calls.length,0);
- container.querySelector('.hkt-reading-row').click();assert.deepEqual(calls,[['a',1,1]]);assert.deepEqual(userPlan,{completedDays:[1]});
+test('Active plan opens same localized canonical detail at the selected day, only when visible',async()=>{
+ const {container,panel}=setup('es');let calls=[];const userPlan={completedDays:[1]};const reader={dom:{readingPlanContent:container},showAvailablePlans:()=>calls.push('browse')};
+ renderActivePlan(reader,userPlan,plans[0],{currentDayNum:2,totalDays:2,expectedDay:2});
+ assert.equal(container.querySelector('iframe').getAttribute('src'),null);
+ panel.classList.add('active');panel.querySelector('#tab-btn-reading-plan').click();await new Promise(r=>setTimeout(r,0));
+ assert.equal(container.querySelector('iframe').src,'https://example.test/es/detalles-plan-lectura?id=a&embed=bible#dag-2');
+ assert.equal(container.querySelector('a').href,'https://example.test/es/detalles-plan-lectura?id=a#dag-2');
+ assert.deepEqual(userPlan,{completedDays:[1]});assert.equal(calls.length,0);
+ container.querySelector('.hkt-plan-frame-nav button').click();assert.deepEqual(calls,['browse']);
+});
+test('Canonical route, embed guard and share/login location are safe and localized',()=>{
+ const u=planDetailUrl('https://example.test','en','a&b#c',3,true);
+ assert.equal(u.pathname,'/en/reading-plan-details');assert.equal(u.searchParams.get('id'),'a&b#c');assert.equal(u.hash,'#dag-3');
+ const canonical=canonicalPlanLocation({href:u.href});assert.equal(canonical.searchParams.has('embed'),false);assert.equal(canonical.hash,'#dag-3');
+ const win={location:{origin:'https://example.test',search:'?embed=bible'},parent:{location:{origin:'https://example.test'}},top:{}};win.self=win;
+ assert.equal(isBiblePlanEmbed(win),true);win.parent.location.origin='https://other.test';assert.equal(isBiblePlanEmbed(win),false);win.top=win;assert.equal(isBiblePlanEmbed(win),false);
 });
 test('Tool tabs expose correct roles, keyboard switch and restore open state',async()=>{
  const {panel}=setup();initToolsPanel();assert.equal(panel.getAttribute('aria-hidden'),'true');

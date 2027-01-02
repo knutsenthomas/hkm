@@ -1,3 +1,4 @@
+import {planDetailUrl} from './plan-detail-route.js';
 // App-style tools UI. Existing BibleReader actions own navigation, enrollment and progress.
 const labels = {
  no: {title:'Leseplaner', sub:'Et stille øyeblikk. Én dag om gangen.', mine:'Mine planer', find:'Finn planer', saved:'Lagret', completed:'Fullførte', search:'Søk etter planer, temaer eller bibelbøker', noPlans:'Ingen planer å vise her ennå.', start:'Start plan', resume:'Fortsett planen', days:'dager', day:'Dag', back:'Alle planer', info:'Om leseplanen', save:'Lagre til senere', unsave:'Fjern fra lagret', savedLocal:'Lagres i denne nettleseren.', login:'Logg inn for å synkronisere fremgangen din.', signIn:'Logg inn', progress:'Fremgang', today:'Dagens lesing', verses:'Les dagens vers', devotional:'Åpne dagens andakt', outline:'Oversikt over dager', sync:'Oppdater til dagens andakt', retry:'Prøv igjen', unavailable:'Leseplanene kunne ikke lastes.', close:'Lukk', selected:'Valgt', done:'Fullført', readAgain:'Les igjen', tools:'Min side & verktøy'},
@@ -58,12 +59,30 @@ function localized(p) {
  }
  return p;
 }
-function planUrl(id) { const url=new URL(location.pathname,location.origin);url.searchParams.set('plan',id);return url.href; }
-function launch(reader, p, state, b, uid) {
- if(account(reader)!==uid) return;
- if (state.started || !uid) {location.assign(planUrl(p.id));return;}
- b.disabled=true;
- Promise.resolve(reader.enrollInPlan(p.id)).catch(()=>{b.title=t().unavailable;}).finally(()=>{b.disabled=false;});
+function showCanonicalPlan(reader,p,day,onBack) {
+ const c=reader.dom.readingPlanContent;if(!c||!p?.id)return;
+ const uid=account(reader),copy=t(),lang=document.documentElement.lang||'no';
+ const fullUrl=planDetailUrl(location.origin,lang,p.id,day,false);
+ const frameUrl=planDetailUrl(location.origin,lang,p.id,day,true);
+ const wrapped=node('div','hkt-plan-frame-view');
+ const nav=node('div','hkt-plan-frame-nav');
+ const back=button(copy.back,'hkt-text-link',()=>{if(account(reader)===uid)onBack();},'arrow_back');
+ const open=node('a','hkt-text-link');open.href=fullUrl.href;open.append(icon('open_in_new'),node('span','',lang==='en'?'Open page':lang==='es'?'Abrir página':'Åpne side'));nav.append(back,open);
+ const frame=node('iframe','hkt-plan-frame');frame.title=p.title||copy.title;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');frame.setAttribute('allow','clipboard-write; web-share');
+ wrapped.append(nav,frame);c.replaceChildren(wrapped);
+ const panel=c.closest('#bible-nav-right'),tab=panel?.querySelector('#tab-btn-reading-plan');
+ const mount=()=>{
+  if(!c.contains(wrapped)||account(reader)!==uid){observer?.disconnect();return;}
+  if(panel&&(!panel.classList.contains('active')||!tab?.classList.contains('active')))return;
+  if(!frame.hasAttribute('src'))frame.src=frameUrl.href;
+  observer?.disconnect();
+ };
+ const observer=panel?new MutationObserver(mount):null;
+ observer?.observe(panel,{attributes:true,attributeFilter:['class']});
+ if(tab)observer?.observe(tab,{attributes:true,attributeFilter:['class']});
+ observer?.observe(c,{childList:true});
+ mount();
+ return back;
 }
 export function renderPlanLibrary(reader, raw, started, progress) {
  const container=reader.dom.readingPlanContent;if(!container)return;
@@ -92,15 +111,8 @@ export function renderPlanLibrary(reader, raw, started, progress) {
  function saveButton(p) {const b=button('','hkt-icon-btn',()=>toggle(p,b),'bookmark');b.setAttribute('aria-label',saved.has(p.id)?copy.unsave:copy.save);b.title=b.getAttribute('aria-label');b.setAttribute('aria-pressed',String(saved.has(p.id)));b.classList.toggle('is-saved',saved.has(p.id));return b;}
  function detail(p){
   if(account(reader)!==uid)return;
-  const s=planState(p,started,progress), body=node('div','hkt-library hkt-detail');
-  const back=button(copy.back,'hkt-text-link',()=>{container.replaceChildren(shell);draw();container.closest('.tabs-content')?.scrollTo?.({top:0});},'arrow_back');
-  const head=node('div','hkt-detail-head');head.append(back,saveButton(p));body.append(head,cover(p,true),node('h2','hkt-page-title',p.title),node('p','hkt-sub',s.total+' '+copy.days));
-  if(s.started)body.append(progressBar(s,p.title));
-  const go=button(s.completed?copy.readAgain:s.started?copy.resume:copy.start,'hkt-primary',()=>launch(reader,p,s,go,uid),'menu_book');
-  body.append(go,node('h3','hkt-section-title',copy.info),node('p','hkt-description',p.description||''));
-  const outline=node('div','hkt-days');outline.append(node('h3','hkt-section-title',copy.outline));
-  for(const d of p.days){const b=button(copy.day+' '+d.dayNumber+' · '+(d.verses||''),'hkt-day-row',()=>reader.showDayVerses(d.verses),'menu_book');outline.append(b);}
-  body.append(outline,node('p','hkt-sub',copy.savedLocal));container.replaceChildren(body);container.closest('.tabs-content')?.scrollTo?.({top:0});back.focus({preventScroll:true});
+  const back=showCanonicalPlan(reader,p,null,()=>{container.replaceChildren(shell);draw();container.closest('.tabs-content')?.scrollTo?.({top:0});});
+  back?.focus({preventScroll:true});
  }
  function draw(){
   if(account(reader)!==uid)return;
@@ -118,55 +130,10 @@ export function renderPlanLibrary(reader, raw, started, progress) {
  container.replaceChildren(shell);draw();
 }
 export function renderActivePlan(reader,userPlan,raw,config) {
- const c=reader.dom.readingPlanContent;if(!c)return;
- const uid=account(reader),copy=t(),p=localized(raw),days=p.days || [];
- const {currentDayNum,totalDays,expectedDay}=config;
- const complete=new Set((userPlan.completedDays||[]).map(Number));
- const count=Math.min(totalDays,complete.size);
- const s={total:totalDays,count,percent:Math.min(100,Math.round(count/Math.max(1,totalDays)*100))};
- let day=days.find(d=>Number(d.dayNumber)===Number(currentDayNum))||days[0];
- const lang=document.documentElement.lang?.slice(0,2)||'no';
- const l={no:{read:'Start lesing',again:'Gjenta dagens lesing',dev:'Andakt',dayOf:'av',options:'Planvalg',calendar:'Gå til kalenderens dag',plans:'Leseplaner'},en:{read:'Start reading',again:'Repeat today’s reading',dev:'Devotional',dayOf:'of',options:'Plan options',calendar:'Go to calendar day',plans:'Reading plans'},es:{read:'Empezar a leer',again:'Repetir la lectura de hoy',dev:'Devocional',dayOf:'de',options:'Opciones del plan',calendar:'Ir al día del calendario',plans:'Planes de lectura'}}[lang]||{read:'Start lesing',again:'Gjenta dagens lesing',dev:'Andakt',dayOf:'av',options:'Planvalg',calendar:'Gå til kalenderens dag',plans:'Leseplaner'};
- const wrap=node('div','hkt-library hkt-active');
- const head=node('div','hkt-detail-head');head.append(button(l.plans,'hkt-text-link',()=>reader.showAvailablePlans(),'arrow_back'));
- const options=node('details','hkt-plan-options');const summary=node('summary','hkt-options-trigger');summary.setAttribute('aria-label',l.options);summary.append(icon('more_horiz'));options.append(summary);
- const menu=node('div','hkt-options-body');menu.append(button(copy.back,'hkt-menu-item',()=>reader.showAvailablePlans(),'collections_bookmark'));
- if(p.id && currentDayNum<expectedDay)menu.append(button(l.calendar+' '+expectedDay,'hkt-menu-item',()=>{options.open=false;reader.syncToExpectedDay(p.id,expectedDay);},'event'));
- options.append(menu);head.append(options);
- const hero=cover(p,true);hero.classList.add('hkt-active-cover');
- if(p.category){const category=node('span','hkt-category',p.category);hero.append(category);}
- wrap.append(head,node('h2','hkt-page-title',p.title),hero,progressBar(s,p.title));
- const selectors=node('div','hkt-day-grid');selectors.setAttribute('role','group');selectors.setAttribute('aria-label',copy.outline);
- const daily=node('div','hkt-daily');
- const about=node('details','hkt-about');about.append(node('summary','',copy.info),node('p','hkt-description',p.description||''));
- function dateLabel(n){
-  const anchor=days.find(d=>!complete.has(Number(d.dayNumber)))?.dayNumber||currentDayNum;
-  const date=new Date();date.setDate(date.getDate()+Number(n)-Number(anchor));
-  return new Intl.DateTimeFormat(lang==='no'?'nb-NO':lang,{month:'short',day:'numeric'}).format(date);
- }
- function row(label,action){
-  const b=node('button','hkt-reading-row');b.type='button';b.append(icon(complete.has(Number(day.dayNumber))?'check_circle':'radio_button_unchecked'),node('span','',label),icon('chevron_right'));
-  if(complete.has(Number(day.dayNumber)))b.classList.add('hkt-completed');
-  b.addEventListener('click',action);return b;
- }
- function display(focusSelected=false){
-  if(account(reader)!==uid||!day)return;
-  const previousScroll=selectors.scrollLeft;
-  const line=node('div','hkt-day-heading');line.append(node('h3','hkt-section-title',copy.day+' '+day.dayNumber+' '+l.dayOf+' '+totalDays));if(complete.has(Number(day.dayNumber)))line.append(node('span','hkt-completed-badge',copy.done+' ✓'));
-  const rows=node('div','hkt-reading-rows');
-  if(p.id)rows.append(row(l.dev,()=>reader.openDevotionalWizard(p.id,Number(day.dayNumber),1)));
-  if(day.verses)rows.append(row(day.verses,()=>reader.showDayVerses(day.verses)));
-  daily.replaceChildren(line,rows);
-  if(p.id||day.verses)daily.append(button(complete.has(Number(day.dayNumber))?l.again:l.read,'hkt-start-reading',()=>p.id?reader.openDevotionalWizard(p.id,Number(day.dayNumber),1):reader.showDayVerses(day.verses),'play_arrow'));
-  selectors.replaceChildren();
-  for(const d of days){const n=Number(d.dayNumber),selected=n===Number(day.dayNumber),done=complete.has(n);const b=node('button','hkt-day-chip');b.type='button';b.append(node('strong','',String(n)),node('span','hkt-day-date',dateLabel(n)));if(done){const i=icon('check');i.classList.add('hkt-day-check');b.append(i);}
-   b.setAttribute('aria-label',copy.day+' '+n+(done?', '+copy.done:''));b.setAttribute('aria-pressed',String(selected));b.addEventListener('click',()=>{day=d;display(true);});selectors.append(b);
-  }
-  selectors.scrollLeft=previousScroll;
-  const selected=selectors.querySelector('[aria-pressed=true]');
-  if(selected){if(focusSelected)selected.focus({preventScroll:true});const center=selected.offsetLeft-selectors.offsetLeft+selected.offsetWidth/2-selectors.clientWidth/2;selectors.scrollLeft=Math.max(0,center);}
- }
- wrap.append(selectors,daily,about);c.replaceChildren(wrap);display();
+ // No second day renderer: the same plan-view.js owns days, progress,
+ // translations, notes, resources and reading session on both surfaces.
+ const p=localized(raw);
+ return showCanonicalPlan(reader,p,config.currentDayNum,()=>reader.showAvailablePlans());
 }
 // Preserve the existing tab click handlers and existing renderer nodes.
 export function initToolsPanel() {

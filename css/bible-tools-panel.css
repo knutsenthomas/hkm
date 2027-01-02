@@ -140,3 +140,11 @@ html.hkr body.hkapp #bible-nav-right .hkt-about summary{min-height:44px;cursor:p
  html.hkr body.hkapp #bible-nav-right .tabs-content{padding:14px 20px max(24px,env(safe-area-inset-bottom))!important}
 }
 @media(min-width:768px){html.hkr body.hkapp #bible-nav-right .hkt-active-cover{height:145px}}
+
+/* Reuse the canonical plan detail page in the tool pane; avoid two scroll containers. */
+html.hkr body.hkapp #bible-nav-right:has(#tab-btn-reading-plan.active) .tabs-content:has(.hkt-plan-frame-view){padding:0!important;overflow:hidden!important}
+html.hkr body.hkapp #bible-nav-right:has(#tab-btn-reading-plan.active) #tab-reading-plan-content:has(.hkt-plan-frame-view){display:flex!important;flex:1 1 auto;min-height:0;overflow:hidden}
+html.hkr body.hkapp #bible-nav-right .hkt-plan-frame-view{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;min-width:0}
+html.hkr body.hkapp #bible-nav-right .hkt-plan-frame-nav{display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;gap:8px;padding:2px 18px;border-bottom:1px solid var(--hka-high);background:var(--hka-bg)}
+html.hkr body.hkapp #bible-nav-right .hkt-plan-frame{border:0;background:#fff;width:100%;flex:1 1 auto;min-height:0;display:block}
+@media(min-width:768px){html.hkr body.hkapp #bible-nav-right:has(#tab-btn-reading-plan.active):has(.hkt-plan-frame-view){width:min(720px,72vw)!important}}

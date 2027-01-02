@@ -2,10 +2,17 @@
    Leser planen fra Firestore (reading_plans), viser uker/dager, bibeltekst på siden,
    dagens tekst, steg og bønneemner, og lagrer fremgang lokalt og på Min side. */
 import { fastingPdf, alignFastingSpanish } from './fasting-campaign-2027.js';
+import { canonicalPlanLocation, isBiblePlanEmbed } from './plan-detail-route.js';
 
 (async function () {
   const root = document.getElementById('plan-view');
   if (!root) return;
+  const embedded = isBiblePlanEmbed(window);
+  if (embedded) {
+    document.documentElement.classList.add('hkm-plan-embedded');
+    // Keep Bible, login, resources and related-plan links out of nested frames.
+    const base = document.createElement('base'); base.target = '_top'; document.head.append(base);
+  }
   const PATH_LANG = (location.pathname.match(/^\/(en|es)\//) || [])[1];
   const LANG = PATH_LANG || ((document.documentElement.lang || 'no').slice(0, 2) === 'en' ? 'en'
     : ((document.documentElement.lang || '').slice(0, 2) === 'es' ? 'es' : 'no'));
@@ -132,7 +139,7 @@ import { fastingPdf, alignFastingSpanish } from './fasting-campaign-2027.js';
   }
   state([T.loading], true);
   const headEl = document.getElementById('header');
-  const setHead = () => { const h = headEl ? Math.round(headEl.getBoundingClientRect().bottom) : 84; root.style.setProperty('--pv-head', Math.max(56, Math.min(h, 140)) + 'px'); };
+  const setHead = () => { if (embedded) { root.style.setProperty('--pv-head','0px'); return; } const h = headEl ? Math.round(headEl.getBoundingClientRect().bottom) : 84; root.style.setProperty('--pv-head', Math.max(56, Math.min(h, 140)) + 'px'); };
   setHead(); addEventListener('resize', setHead, { passive: true });
   if (headEl && window.ResizeObserver) new ResizeObserver(setHead).observe(headEl);
 
@@ -463,7 +470,7 @@ import { fastingPdf, alignFastingSpanish } from './fasting-campaign-2027.js';
   }
   let authed = null;
   /* etter innlogging skal du komme tilbake til samme leseplan og dag, ikke til Min side */
-  const loginUrl = () => '/minside/login.html?redirect=' + encodeURIComponent(location.pathname + location.search + '#dag-' + cur);
+  const loginUrl = () => { const u=canonicalPlanLocation(location); return '/minside/login.html?redirect=' + encodeURIComponent(u.pathname + u.search + '#dag-' + cur); };
   function saveStatus() {
     const ok = !!userRef;
     document.querySelectorAll('#plan-view .pv-save').forEach(el => {
@@ -605,7 +612,7 @@ ${aboutHTML('about-bottom')}
   if (!document.getElementById('pv-prog')) { const p = document.createElement('div'); p.id = 'pv-prog'; document.body.appendChild(p); }
 
   async function shareIt() {
-    const url = location.origin + location.pathname + location.search;
+    const canonical = canonicalPlanLocation(location); const url = canonical.origin + canonical.pathname + canonical.search;
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: plan.title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast(T.linkCopied); } catch (e) { toast(T.noLink); }
   }
@@ -842,7 +849,7 @@ ${aboutHTML('about-app')}
   });
   const hm = (location.hash || '').match(/^#dag-(\d+)$/);
   const pd = +params.get('day');
-  show(hm ? Math.min(N, Math.max(1, +hm[1])) : (pd >= 1 && pd <= N ? pd : defaultDay()), !!(hm || pd), true);
+  show(hm ? Math.min(N, Math.max(1, +hm[1])) : (pd >= 1 && pd <= N ? pd : defaultDay()), !embedded && !!(hm || pd), true);
   addEventListener('hashchange', () => { const h = (location.hash || '').match(/^#dag-(\d+)$/); if (h && +h[1] !== cur) show(Math.min(N, Math.max(1, +h[1])), true); });
   hookAuth();
 
