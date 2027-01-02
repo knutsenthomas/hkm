@@ -3000,6 +3000,32 @@ class BibleReader {
         }
     }
 
+    // Bibelversene under et oppslag i ordboken. AI-en gir bare henvisningene; teksten hentes fra valgt oversettelse.
+    renderDictionaryReferences(references) {
+        const bible = (this.bibles || []).find(b => b.id === this.selectedBibleId);
+        const rows = references.map(item => {
+            const found = item.book && (this.books || []).find(b => String(b.id) === String(item.book));
+            const target = found ? `${found.name} ${item.chapter}:${item.from}` : item.ref;
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'verse-crossref-row-item';
+            const ref = document.createElement('b');
+            ref.textContent = found && item.to > item.from ? `${target}-${item.to}` : target;
+            const text = document.createElement('span');
+            row.append(ref, text);
+            row.addEventListener('click', () => this.parseAndNavigateToReference(target));
+            if (item.book) this.getCrossReferenceText(item).then(value => { text.textContent = value; });
+            return row;
+        });
+        if (bible) {
+            const source = document.createElement('p');
+            source.className = 'hkw-source';
+            source.textContent = `${hkmTx('Bibeltekst', 'Bible text', 'Texto bíblico')}: ${bible.name}`;
+            rows.push(source);
+        }
+        this.dom.dictCrossRefsList.replaceChildren(...rows);
+    }
+
     // verseNum tom = hele kapittelet. chapterRef brukes når teksten ikke er kapittelet i leseren (leseplaner).
     async openVerseCrossReferenceModal(verseNum, verseText, chapterRef) {
         const modal = document.getElementById('verse-crossref-modal');
@@ -4018,33 +4044,7 @@ class BibleReader {
             // Render cross references in dictionary drawer
             if (this.dom.dictCrossRefsSection && this.dom.dictCrossRefsList) {
                 if (dictRes.crossReferences && dictRes.crossReferences.length > 0) {
-                    this.dom.dictCrossRefsList.innerHTML = dictRes.crossReferences.map(c => `
-                        <div class="dict-cross-ref-item" style="padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; font-size: 13px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: all 0.2s; box-sizing: border-box; width: 100%;">
-                            <div style="font-weight: 700; color: var(--bible-primary); display: flex; align-items: center; justify-content: space-between; font-size: 13px;">
-                                <span>${c.ref}</span>
-                                <span class="material-symbols-outlined" style="font-size: 14px;">open_in_new</span>
-                            </div>
-                            <div style="font-size: 12px; color: var(--text-base); line-height: 1.4;">${c.text}</div>
-                        </div>
-                    `).join('');
-
-                    const cItems = this.dom.dictCrossRefsList.querySelectorAll('.dict-cross-ref-item');
-                    cItems.forEach((element, index) => {
-                        element.addEventListener('click', () => {
-                            this.parseAndNavigateToReference(dictRes.crossReferences[index].ref);
-                        });
-                        
-                        element.addEventListener('mouseenter', () => {
-                            element.style.borderColor = 'var(--bible-primary)';
-                            element.style.transform = 'translateY(-1px)';
-                            element.style.boxShadow = '0 4px 12px rgba(0,0,0,0.05)';
-                        });
-                        element.addEventListener('mouseleave', () => {
-                            element.style.borderColor = 'var(--border-color)';
-                            element.style.transform = 'none';
-                            element.style.boxShadow = 'none';
-                        });
-                    });
+                    this.renderDictionaryReferences(dictRes.crossReferences);
 
                     this.dom.dictCrossRefsSection.style.display = 'block';
                 } else {
