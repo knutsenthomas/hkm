@@ -3719,7 +3719,7 @@ class MinSideManager {
         }
     }
 
-    _syncPlanningCenterContact(data = {}) {
+    async _syncPlanningCenterContact(data = {}) {
         const name = (data.displayName || this.profileData?.displayName || this.currentUser?.displayName || '').trim();
         const email = data.email || this.profileData?.email || this.currentUser?.email || '';
         const phone = data.phone || this.profileData?.phone || '';
@@ -3730,15 +3730,14 @@ class MinSideManager {
         const firstName = nameParts[0] || 'Medlem';
         const lastName = nameParts.slice(1).join(' ') || '';
 
+        const token = await this.currentUser?.getIdToken?.().catch(() => null);
+        if (!token) return;
+
+        // Serveren bruker e-posten fra den innloggede kontoen.
         fetch('/api/pco-people', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                firstName,
-                lastName,
-                email,
-                phone
-            })
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ firstName, lastName, phone })
         }).then(res => res.json())
           .then(resData => {
               if (window.hkmLogger) window.hkmLogger.log('Planning Center synkronisert:', resData);
