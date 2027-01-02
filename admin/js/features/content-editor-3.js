@@ -147,7 +147,7 @@ export function createContentEditor3Methods({ firebaseService, adminUtils, showE
           facebookFeed: {
             enabled: true,
             useLiveFeed: true,
-            livePostCount: 3,
+            postCount: 4,
             pageId: "",
             feedUrl: "",
             feedSource: "rss",
