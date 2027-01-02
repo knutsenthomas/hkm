@@ -1135,12 +1135,8 @@ Returner nøyaktig JSON i henhold til dette skjemaet:
         }
       }
 
-      // Fallback static cross-references
-      return res.status(200).json([
-        { ref: "Johannes 3:16", explanation: "Guds kjærlighet og frelsesplan for menneskeheten." },
-        { ref: "Salmene 23:1", explanation: "Herren som vår hyrde og beskytter i alle livets faser." },
-        { ref: "Romerne 8:28", explanation: "Guds overordnede plan der alt samvirker til det gode." }
-      ]);
+      // Ingen faste reservereferanser: de ville ikke hatt noe med verset å gjøre.
+      return res.status(503).json({ error: "Cross references unavailable" });
     }
 
     // 2c. GET /api/bible/chapter-crossrefs
@@ -1185,19 +1181,7 @@ Returner et JSON-objekt der nøklene er versnumrene som strenger (f.eks. "1", "4
         }
       }
 
-      // Fallback: Default key verses for John 1 / general chapters
-      return res.status(200).json({
-        "1": [
-          { ref: "1. Mosebok 1:1", explanation: "Skapelsen fra begynnelsen." },
-          { ref: "Kolosserne 1:16", explanation: "Alt ble skapt ved ham og til ham." }
-        ],
-        "4": [
-          { ref: "Johannes 8:12", explanation: "Lyset skinner i mørket." }
-        ],
-        "14": [
-          { ref: "Filipperne 2:7", explanation: "Ordet ble kjøtt og bodde blant oss." }
-        ]
-      });
+      return res.status(503).json({ error: "Cross references unavailable" });
     }
 
     // 3. GET /api/bible/bibles/:bibleId/books
