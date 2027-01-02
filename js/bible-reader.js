@@ -2946,32 +2946,62 @@ class BibleReader {
         }
     }
 
-    async loadChapterVerseCrossReferences() {
-        const currentBook = this.books ? this.books.find(b => b.id === this.selectedBookId) : null;
-        const bookName = currentBook ? currentBook.name : '';
-        const chapterNum = this.selectedChapterId ? this.selectedChapterId.split('_')[1] : '1';
-        const fullRef = `${bookName} ${chapterNum}`;
+    // Finner bok og kapittel fra «Romerne 1» / «1. Mosebok 3:15»; uten tekst brukes kapittelet som leses nå.
+    resolveChapterRef(text) {
+        const books = this.books || [];
+        const norm = (v) => String(v || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+        const match = String(text || '').match(/^(.+?)\s+(\d+)(?:\D|$)/);
+        if (match) {
+            const q = norm(match[1]);
+            const found = books.find(b => norm(b.name) === q)
+                || books.find(b => q.length > 2 && (norm(b.name).startsWith(q) || q.startsWith(norm(b.name))));
+            if (found) return { bookId: String(found.id), bookName: found.name, chapter: match[2] };
+        }
+        const current = books.find(b => b.id === this.selectedBookId);
+        return {
+            bookId: String(this.selectedBookId || ''),
+            bookName: current ? current.name : '',
+            chapter: this.selectedChapterId ? this.selectedChapterId.split('_')[1] : '1'
+        };
+    }
 
+    // Kryssreferanser fra OpenBible.info (public/data/crossrefs, laget av scripts/build-crossrefs.py).
+    // Uten vers returneres de viktigste for hele kapittelet.
+    async getCrossReferences({ bookId, chapter }, verse) {
+        this.crossrefCache = this.crossrefCache || {};
+        if (!this.crossrefCache[bookId]) {
+            const res = await fetch(`/data/crossrefs/${encodeURIComponent(bookId)}.json`);
+            if (!res.ok) throw new Error(`Cross references: HTTP ${res.status}`);
+            this.crossrefCache[bookId] = await res.json();
+        }
+        const rows = this.crossrefCache[bookId][verse ? `${chapter}:${verse}` : String(chapter)] || [];
+        return rows.map(([book, chap, from, to]) => {
+            const found = (this.books || []).find(b => String(b.id) === String(book));
+            if (!found) return null;
+            const target = `${found.name} ${chap}:${from}`;
+            return { book, chapter: chap, from, to, target, ref: to > from ? `${target}-${to}` : target };
+        }).filter(Boolean);
+    }
+
+    // Selve versteksten i oversettelsen som er valgt. Tom tekst hvis den ikke kan hentes.
+    async getCrossReferenceText(item) {
         try {
-            const res = await fetch(`/api/bible/chapter-crossrefs?chapterName=${encodeURIComponent(fullRef)}`);
-            if (!res.ok) throw new Error("Failed to load chapter crossrefs");
-            const map = await res.json();
-            this.attachVerseCrossReferenceButtons(map);
+            const res = await fetch(`/api/bible/bibles/${this.selectedBibleId}/chapters/${item.book}_${item.chapter}`);
+            if (!res.ok) return '';
+            const payload = await res.json();
+            const html = ((payload.data && payload.data.verses) || [])
+                .filter(v => v.verse >= item.from && v.verse <= item.to)
+                .slice(0, 3).map(v => v.text).join(' ');
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            doc.querySelectorAll('sup, s').forEach(el => el.remove());
+            return doc.body.textContent.replace(/\s+/g, ' ').trim();
         } catch (e) {
-            console.warn("Using default key verses for cross references:", e);
-            this.attachVerseCrossReferenceButtons({ "1": true, "4": true, "14": true });
+            return '';
         }
     }
 
-    attachVerseCrossReferenceButtons() {
-        if (!this.dom.readingPane) return;
-        
-        // Remove any verse icons from reading pane so text flow remains 100% clean
-        this.dom.readingPane.querySelectorAll('.verse-crossref-icon-btn').forEach(b => b.remove());
-        this.dom.readingPane.style.paddingRight = '0px';
-    }
-
-    async openVerseCrossReferenceModal(verseNum, verseText) {
+    // verseNum tom = hele kapittelet. chapterRef brukes når teksten ikke er kapittelet i leseren (leseplaner).
+    async openVerseCrossReferenceModal(verseNum, verseText, chapterRef) {
         const modal = document.getElementById('verse-crossref-modal');
         const titleEl = document.getElementById('verse-crossref-title');
         const previewEl = document.getElementById('verse-crossref-quote-preview');
@@ -2981,50 +3011,21 @@ class BibleReader {
 
         modal.style.setProperty('z-index', '3000000', 'important');
 
-        this.crossrefCache = this.crossrefCache || {};
-
-        const currentBook = this.books ? this.books.find(b => b.id === this.selectedBookId) : null;
-        const bookName = currentBook ? currentBook.name : '';
-        const chapterNum = this.selectedChapterId ? this.selectedChapterId.split('_')[1] : '1';
-        const fullRef = `${bookName} ${chapterNum}:${verseNum}`;
+        const where = this.resolveChapterRef(chapterRef);
+        const fullRef = `${where.bookName} ${where.chapter}${verseNum ? `:${verseNum}` : ''}`;
+        const quote = String(verseText || '').replace(/^\s*\d+\s*/, '').trim();
 
         if (titleEl) titleEl.textContent = fullRef;
-        if (previewEl) previewEl.textContent = verseText;
+        if (previewEl) {
+            previewEl.textContent = quote;
+            previewEl.style.display = quote ? '' : 'none';
+        }
 
-        const renderList = (crossRefs) => {
-            if (!crossRefs || crossRefs.length === 0) {
-                listEl.innerHTML = `
-                    <div style="text-align: center; padding: 24px 0; color: var(--text-muted); font-size: 13.5px;">
-                        ${hkmTx("Ingen kryssreferanser funnet.", "No cross-references found.", "No se encontraron referencias cruzadas.")}
-                    </div>
-                `;
-                return;
-            }
-            const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-            listEl.innerHTML = crossRefs.map((item, idx) => {
-                const letter = letters[idx % letters.length];
-                return `
-                    <div class="verse-crossref-row-item" data-idx="${idx}" style="display: flex; align-items: baseline; gap: 14px; padding: 12px 6px; border-bottom: 1px solid var(--border-subtle, rgba(0,0,0,0.06)); cursor: pointer; transition: background 0.15s ease;">
-                        <span style="font-weight: 700; font-size: 13px; color: var(--text-muted, #64748b); width: 14px; flex-shrink: 0; text-align: center;">${letter}</span>
-                        <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;">
-                            <span class="crossref-ref-link" style="color: var(--hkm-terracotta, #d17d39); font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer;">${item.ref}</span>
-                            <span style="font-size: 13.5px; color: var(--text-base, #334155); line-height: 1.45;">${item.explanation}</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const rows = listEl.querySelectorAll('.verse-crossref-row-item');
-            rows.forEach((row, idx) => {
-                row.addEventListener('click', () => {
-                    const targetRef = crossRefs[idx].ref;
-                    modal.classList.remove('active');
-                    modal.style.display = 'none';
-                    this.clearSelection();
-                    this.touchMoved = false;
-                    this.parseAndNavigateToReference(targetRef);
-                });
-            });
+        const showMessage = (text) => {
+            const p = document.createElement('p');
+            p.className = 'hkw-empty';
+            p.textContent = text;
+            listEl.replaceChildren(p);
         };
 
         // Open modal instantly with zero animation delay
@@ -3032,34 +3033,47 @@ class BibleReader {
         requestAnimationFrame(() => modal.classList.add('active'));
         this.pushModalHistoryState('verse-crossref-modal');
 
-        // Instant Cache Hit!
-        if (this.crossrefCache[fullRef]) {
-            renderList(this.crossrefCache[fullRef]);
+        const request = this.crossrefRequest = {};
+        showMessage(hkmTx("Henter kryssreferanser...", "Fetching cross-references...", "Obteniendo referencias cruzadas..."));
+
+        let items;
+        try {
+            items = await this.getCrossReferences(where, verseNum);
+        } catch (e) {
+            console.error("Error fetching verse cross references:", e);
+            if (this.crossrefRequest === request) {
+                showMessage(hkmTx("Kunne ikke laste kryssreferanser. Sjekk tilkoblingen din.", "Could not load cross-references. Check your connection.", "No se pudieron cargar las referencias cruzadas. Comprueba tu conexión."));
+            }
+            return;
+        }
+        if (this.crossrefRequest !== request) return;
+        if (!items.length) {
+            showMessage(hkmTx("Ingen kryssreferanser funnet.", "No cross-references found.", "No se encontraron referencias cruzadas."));
             return;
         }
 
-        // Fast placeholder while fetching
-        listEl.innerHTML = `
-            <div style="text-align: center; padding: 24px 0; color: var(--text-muted);">
-                <div class="spinner" style="margin: 0 auto 10px;"></div>
-                <p style="font-size: 13px;">${hkmTx("Henter kryssreferanser...", "Fetching cross-references...", "Obteniendo referencias cruzadas...")}</p>
-            </div>
-        `;
-
-        try {
-            const res = await fetch(`/api/bible/cross-references?chapterName=${encodeURIComponent(fullRef)}`);
-            if (!res.ok) throw new Error("Failed to fetch cross references");
-            const crossRefs = await res.json();
-            this.crossrefCache[fullRef] = crossRefs;
-            renderList(crossRefs);
-        } catch (e) {
-            console.error("Error fetching verse cross references:", e);
-            listEl.innerHTML = `
-                <div style="text-align: center; padding: 20px; color: #ef4444; font-size: 13px;">
-                    ${hkmTx("Kunne ikke laste kryssreferanser. Sjekk tilkoblingen din.", "Could not load cross-references. Check your connection.", "No se pudieron cargar las referencias cruzadas. Comprueba tu conexión.")}
-                </div>
-            `;
-        }
+        listEl.replaceChildren(...items.map(item => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'verse-crossref-row-item';
+            const ref = document.createElement('b');
+            ref.textContent = item.ref;
+            const text = document.createElement('span');
+            row.append(ref, text);
+            row.addEventListener('click', () => {
+                modal.classList.remove('active');
+                modal.style.display = 'none';
+                this.clearSelection();
+                this.touchMoved = false;
+                this.parseAndNavigateToReference(item.target);
+            });
+            this.getCrossReferenceText(item).then(value => { text.textContent = value; });
+            return row;
+        }));
+        const source = document.createElement('p');
+        source.className = 'hkw-source';
+        source.innerHTML = `${hkmTx('Kilde', 'Source', 'Fuente')}: <a href="https://www.openbible.info/labs/cross-references/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY)`;
+        listEl.append(source);
     }
 
     // Viser bokintroduksjonen i samme ark som resten av bibelleseren (js/bible-app.js).
@@ -3231,7 +3245,6 @@ class BibleReader {
         this.dom.readingPane.innerHTML = this.activeChapterData.content || '';
 
         // Safe secondary steps
-        try { this.loadChapterVerseCrossReferences(); } catch (e) { console.warn(e); }
         try { this.restoreHighlights(); } catch (e) { console.warn(e); }
         try { this.applyReadingPlanHighlights(); } catch (e) { console.warn(e); }
 
@@ -3297,7 +3310,7 @@ class BibleReader {
                         const currentBook = this.books ? this.books.find(b => b.id === this.selectedBookId) : null;
                         const bookName = currentBook ? currentBook.name : '';
                         const chapterNum = this.selectedChapterId ? this.selectedChapterId.split('_')[1] : '1';
-                        this.openVerseCrossReferenceModal('1', `${bookName} ${chapterNum}`);
+                        this.openVerseCrossReferenceModal();
                     });
 
                     actionBar.appendChild(crossrefBtn);
@@ -5341,33 +5354,28 @@ class BibleReader {
         let crossRefsHtml = '';
         let crossRefs = [];
         try {
-            const currentRef = this.getCurrentReferenceText();
-            const res = await fetch(`/api/bible/cross-references?chapterName=${encodeURIComponent(currentRef)}`);
-            if (res.ok) {
-                crossRefs = await res.json();
-                if (crossRefs && crossRefs.length > 0) {
-                    let crossRefsItemsHtml = crossRefs.map((item, idx) => `
-                        <div class="cross-ref-item-sidebar" data-idx="${idx}" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; transition: all 0.25s ease; cursor: pointer; box-sizing: border-box; width: 100%; margin-bottom: 8px;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: var(--bible-primary); font-size: 13px;">
-                                <span>${item.ref}</span>
-                                <span class="material-symbols-outlined" style="font-size: 16px;">open_in_new</span>
-                            </div>
-                            <div style="font-size: 12px; color: var(--text-base); line-height: 1.4;">${item.explanation}</div>
+            crossRefs = await this.getCrossReferences(this.resolveChapterRef());
+            if (crossRefs.length > 0) {
+                let crossRefsItemsHtml = crossRefs.map((item, idx) => `
+                    <div class="cross-ref-item-sidebar" data-idx="${idx}" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; transition: all 0.25s ease; cursor: pointer; box-sizing: border-box; width: 100%; margin-bottom: 8px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; font-weight: 700; color: var(--bible-primary); font-size: 13px;">
+                            <span>${item.ref}</span>
+                            <span class="material-symbols-outlined" style="font-size: 16px;">open_in_new</span>
                         </div>
-                    `).join('');
+                    </div>
+                `).join('');
 
-                    crossRefsHtml = `
-                        <div class="hkm-resources-section" style="margin-bottom: 24px;">
-                            <h3 style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-top: 24px;">
-                                <span class="material-symbols-outlined" style="font-size: 18px; color: var(--bible-primary);">link</span>
-                                <span>${tSec.crossRefs}</span>
-                            </h3>
-                            <div class="sidebar-cross-refs-list" style="display: flex; flex-direction: column; gap: 4px;">
-                                ${crossRefsItemsHtml}
-                            </div>
+                crossRefsHtml = `
+                    <div class="hkm-resources-section" style="margin-bottom: 24px;">
+                        <h3 style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-top: 24px;">
+                            <span class="material-symbols-outlined" style="font-size: 18px; color: var(--bible-primary);">link</span>
+                            <span>${tSec.crossRefs}</span>
+                        </h3>
+                        <div class="sidebar-cross-refs-list" style="display: flex; flex-direction: column; gap: 4px;">
+                            ${crossRefsItemsHtml}
                         </div>
-                    `;
-                }
+                    </div>
+                `;
             }
         } catch (e) {
             console.error("Error fetching cross references for sidebar:", e);
@@ -5444,7 +5452,7 @@ class BibleReader {
         sidebarCrossRefItems.forEach(el => {
             const idx = parseInt(el.getAttribute('data-idx'), 10);
             el.addEventListener('click', () => {
-                const ref = crossRefs[idx].ref;
+                const ref = crossRefs[idx].target;
                 this.parseAndNavigateToReference(ref);
             });
             // Hover styling
@@ -9556,7 +9564,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                                 <span>${lang === 'en' ? 'Book Intro' : (lang === 'es' ? 'Introducción al libro' : 'Bokintroduksjon')}</span>
                             </button>
 
-                            <button id="hkm-yv-btn-crossref-header" onclick="window.bibleReader.openVerseCrossReferenceModal('1', '${escapedHeading}')" class="nav-btn" style="width: 36px; height: 36px; aspect-ratio: 1 / 1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); box-shadow: 0 2px 6px rgba(0,0,0,0.03); flex-shrink: 0;" title="${lang === 'en' ? 'Cross References' : (lang === 'es' ? 'Referencias cruzadas' : 'Kryssreferanser')}">
+                            <button id="hkm-yv-btn-crossref-header" onclick="window.bibleReader.openVerseCrossReferenceModal('', '', '${escapedHeading}')" class="nav-btn" style="width: 36px; height: 36px; aspect-ratio: 1 / 1; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #e2e8f0); box-shadow: 0 2px 6px rgba(0,0,0,0.03); flex-shrink: 0;" title="${lang === 'en' ? 'Cross References' : (lang === 'es' ? 'Referencias cruzadas' : 'Kryssreferanser')}">
                                 <span class="material-symbols-outlined" style="font-size: 17px; color: #d17d39;">article</span>
                             </button>
                         </div>
@@ -10008,7 +10016,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                             this.dom.toolbarBtnCrossref.click();
                         } else {
                             const first = this.selectedVerses[0];
-                            this.openVerseCrossReferenceModal(first.verseNum, first.paragraph.innerText.trim());
+                            this.openVerseCrossReferenceModal(first.verseNum, first.paragraph.innerText.trim(), versesRef);
                         }
                     }
                 };
@@ -11062,7 +11070,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
         const copyBtn = modal.querySelector('#verse-image-copy-btn');
         if (copyBtn) {
             copyBtn.onclick = () => {
-                const shareText = `«${verseText}»\n— ${reference} ${translation ? '(' + translation + ')' : ''}\n\nLest via Mandal Regnskapskontor / HKM`;
+                const shareText = `«${verseText}»\n— ${reference} ${translation ? '(' + translation + ')' : ''}\n\n${hkmTx('Lest på', 'Read at', 'Leído en')} hiskingdomministry.no/bibel`;
                 navigator.clipboard.writeText(shareText).then(() => {
                     if (typeof this.showToast === 'function') {
                         this.showToast(window.location.pathname.includes('/en/') ? 'Verse text copied!' : 'Verstekst kopiert til utklippstavlen!');
@@ -11120,7 +11128,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
                 return tempDiv.innerText.trim();
             }).join(' ');
 
-            const shareText = `«${combinedText}»\n— ${refRange} ${translation ? `(${translation})` : ''}\n\nLest via Mandal Regnskapskontor / HKM`;
+            const shareText = `«${combinedText}»\n— ${refRange} ${translation ? `(${translation})` : ''}\n\n${hkmTx('Lest på', 'Read at', 'Leído en')} hiskingdomministry.no/bibel`;
 
             if (navigator.share) {
                 navigator.share({
