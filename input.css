@@ -9576,7 +9576,7 @@ html[data-theme="dark"] #mobile-menu-today-devotional-btn:hover {
     padding: 8px 20px;
     margin: 0;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
