@@ -2,6 +2,7 @@
 import { firebaseService } from './firebase-service.js';
 import { biblicalCharacters } from './bibelske-personer-data.js';
 import { getBibleBookIntroduction } from './bible-book-introductions.js';
+import { canSelectBibleVersion, prepareBibleVersion } from './bible-version-switch.js';
 
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 const BIBLE_PROJECT_VIDEOS = {
@@ -2356,13 +2357,88 @@ class BibleReader {
         });
     }
 
+    // The app-style reader supplies the accessible translation sheet. Legacy buttons
+    // use this same entry point instead of the retired translation modal.
     async openTranslationModal() {
-        const modal = document.getElementById('translation-selection-modal');
-        if (modal) {
-            modal.classList.remove('active');
-            modal.style.display = 'none';
+        if (typeof window.__hka?.openTranslationPicker === 'function') {
+            window.__hka.openTranslationPicker();
         }
-        return;
+    }
+
+    canSelectTranslation(bibleId) {
+        return canSelectBibleVersion(bibleId) && (this.bibles || []).some(b => b.id === bibleId);
+    }
+
+    async switchTranslation(bibleId, signal) {
+        if (this._translationSwitching) throw new Error('Bible version switch already in progress');
+        if (!this.canSelectTranslation(bibleId)) {
+            throw new Error('Unsupported Bible version');
+        }
+        if (bibleId === this.selectedBibleId) return;
+        const previous = {
+            bibleId: this.selectedBibleId, bookId: this.selectedBookId,
+            chapterId: this.selectedChapterId, books: this.books,
+            chapters: this.chapters, data: this.activeChapterData
+        };
+        this._translationSwitching = true;
+        try {
+            // Validate all new data first; keep the current text and edition on failure.
+            const next = await prepareBibleVersion(this, bibleId, fetch, signal);
+            if (signal?.aborted || this.selectedBibleId !== previous.bibleId
+                || this.selectedBookId !== previous.bookId || this.selectedChapterId !== previous.chapterId) {
+                throw new Error('Reading position changed during Bible version switch');
+            }
+            this.stopAudioPlayback();
+            this.clearSelection();
+            this.selectedBibleId = next.id;
+            this.selectedBookId = next.bookId;
+            this.selectedChapterId = next.chapterId;
+            this.books = next.books;
+            this.chapters = next.chapters;
+            this.activeChapterData = next.chapter;
+            try {
+                this.renderBooks();
+                this.renderChapters();
+                this.renderActiveChapter();
+                this.updateNavigationButtons();
+            } catch (e) {
+                Object.assign(this, {
+                    selectedBibleId: previous.bibleId, selectedBookId: previous.bookId,
+                    selectedChapterId: previous.chapterId, books: previous.books,
+                    chapters: previous.chapters, activeChapterData: previous.data
+                });
+                this.renderBooks();
+                this.renderChapters();
+                this.renderActiveChapter();
+                throw e;
+            }
+            this.cache.books[next.id] = next.books;
+            this.cache.chapters[next.id + '_' + next.bookId] = next.chapters;
+            const active = this.bibles.find(t => t.id === next.id);
+            for (const element of [this.dom.translationSelect, document.getElementById('bible-translation-select-mobile')]) {
+                if (!element) continue;
+                element.value = next.id;
+                const name = element.querySelector('.selected-translation-name');
+                if (name) name.textContent = active.name;
+            }
+            this.safeSetLocalStorage('hkm_bible_translation_' + (document.documentElement.lang || 'no'), next.id);
+            this.safeSetLocalStorage('hkm_bible_last_book', next.bookId);
+            this.safeSetLocalStorage('hkm_bible_last_chapter', next.chapterId);
+            // A pre-existing translation query must not restore the previous edition on refresh.
+            try {
+                const url = new URL(location.href);
+                if (url.searchParams.has('trans')) {
+                    url.searchParams.set('trans', next.id);
+                    history.replaceState(history.state, '', url);
+                }
+            } catch (_) {}
+            // Secondary history/resource updates must not report a failed switch after commit.
+            try { this.addToHistory(); } catch (e) { console.warn(e); }
+            try { this.updateRelatedResources(); } catch (e) { console.warn(e); }
+            try { this.loadChapterCrossReferences(); } catch (e) { console.warn(e); }
+        } finally {
+            this._translationSwitching = false;
+        }
     }
 
     async loadTranslations() {
@@ -2496,6 +2572,8 @@ class BibleReader {
     }
 
     async selectBook(bookId) {
+        if (this._translationSwitching) return;
+        const requestedBibleId = this.selectedBibleId;
         this.selectedBookId = bookId;
         
         // Highlights active book in sidebar
@@ -2511,7 +2589,7 @@ class BibleReader {
             try {
                 const res = await fetch(`/api/bible/bibles/${this.selectedBibleId}/books/${bookId}/chapters`);
                 const payload = await res.json();
-                if (this.selectedBookId !== bookId) return;
+                if (this.selectedBibleId !== requestedBibleId || this.selectedBookId !== bookId) return;
                 this.chapters = payload.data || [];
                 this.cache.chapters[cacheKey] = this.chapters;
             } catch (e) {
@@ -2805,6 +2883,8 @@ class BibleReader {
     }
 
     async selectChapter(chapterId) {
+        if (this._translationSwitching) return;
+        const requestedBibleId = this.selectedBibleId;
         // Stop audio playback when changing chapter
         this.stopAudioPlayback();
 
@@ -2850,9 +2930,10 @@ class BibleReader {
         }
 
         try {
-            const res = await fetch(`/api/bible/bibles/${this.selectedBibleId}/chapters/${chapterId}`);
+            const res = await fetch(`/api/bible/bibles/${requestedBibleId}/chapters/${chapterId}`);
             if (!res.ok) throw new Error(`HTTP error ${res.status}`);
             const payload = await res.json();
+            if (this.selectedBibleId !== requestedBibleId || this.selectedChapterId !== chapterId) return;
             this.activeChapterData = payload.data;
 
             if (this.activeChapterData) {
@@ -2865,6 +2946,7 @@ class BibleReader {
                 throw new Error("Empty chapter data");
             }
         } catch (e) {
+            if (this.selectedBibleId !== requestedBibleId || this.selectedChapterId !== chapterId) return;
             console.error("Error loading chapter content:", e);
             if (this.dom.readingPane) {
                 this.dom.readingPane.innerHTML = `

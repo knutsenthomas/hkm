@@ -397,3 +397,14 @@ html body.hkapp .hka-sheet-root.full .hka-sheet-head{padding:22px 24px 14px}
 html body.hkapp .hka-chapters{gap:8px}
 html body.hkapp .hka-ch{height:44px}
 }
+
+/* App-style Bible version sheet */
+html body.hkapp .hka-version-list{display:grid;gap:8px}
+html body.hkapp .hka-version-option{width:100%;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+html body.hkapp .hka-version-option span:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+html body.hkapp .hka-version-option b{font-size:15px;font-weight:600}
+html body.hkapp .hka-version-option small{color:var(--hka-sec,#454742);font-size:12px;line-height:1.35}
+html body.hkapp .hka-version-option.on small{color:rgba(255,255,255,.9)}
+html body.hkapp .hka-version-option:disabled{opacity:.6;cursor:not-allowed}
+html body.hkapp .hka-version-option:focus-visible{outline:2px solid #cc712b;outline-offset:2px}
+html body.hkapp .hka-version-status{margin:12px 0 0;font:400 14px/1.5 Inter,system-ui,sans-serif;min-height:1.5em;color:var(--hka-ink,#151a21)}
