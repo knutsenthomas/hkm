@@ -227,6 +227,7 @@
   }
   function closeSheet(root) {
     if (!root) return;
+    if (root._cancelVersionSwitch) root._cancelVersionSwitch();
     root.classList.remove('open'); showBar();
     setTimeout(() => { root.remove(); if (!document.querySelector('.hka-sheet-root')) document.body.classList.remove('hka-sheet-open'); }, 200);
   }
@@ -276,6 +277,85 @@
     root.querySelectorAll('[data-theme]').forEach(b => { const on = b.dataset.theme === st.theme; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   }
 
+  /* ---------- bokintroduksjon ---------- */
+  const INTRO_COPY = {
+    no: { author: 'Forfatter', date: 'Datering', genre: 'Sjanger', theme: 'Hovedtema', how: 'Hvordan lese boken best', done: 'Lukk og les', none: 'Det er ingen skriftlig introduksjon for denne boken ennå.' },
+    en: { author: 'Author', date: 'Date', genre: 'Genre', theme: 'Main theme', how: 'How to read this book', done: 'Close and read', none: 'There is no written introduction for this book yet.' },
+    es: { author: 'Autor', date: 'Fecha', genre: 'Género', theme: 'Tema principal', how: 'Cómo leer este libro', done: 'Cerrar y leer', none: 'Aún no hay una introducción escrita para este libro.' }
+  }[LANG];
+  window.hkaBookIntro = function (intro, bookName) {
+    const C = INTRO_COPY;
+    const s = sheet('hka-intro', intro ? intro.title : bookName, 'bottom');
+    const fact = (label, value) => value ? `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>` : '';
+    s.body.innerHTML = intro ? `
+      <dl class="hka-intro-facts">${fact(C.author, intro.author)}${fact(C.date, intro.date)}${fact(C.genre, intro.genre)}</dl>
+      <section class="hka-intro-theme"><h3>${esc(C.theme)}</h3><p>${esc(intro.theme)}</p></section>
+      <div class="hka-intro-text">${(intro.summary || []).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      ${intro.howToRead ? `<section class="hka-intro-how"><h3>${esc(C.how)}</h3><p>${esc(intro.howToRead)}</p></section>` : ''}`
+      : `<div class="hka-intro-text"><p>${esc(C.none)}</p></div>`;
+    const foot = el('div', { class: 'hka-intro-foot' });
+    foot.innerHTML = `<button type="button">${esc(C.done)}</button>`;
+    foot.firstChild.addEventListener('click', () => closeSheet(s.root));
+    const card = s.root.querySelector('.hka-sheet');
+    card.append(foot);
+    const r = br();
+    if (r && r.setupBottomSheetSwipeDown && window.innerWidth < 768) {
+      r.setupBottomSheetSwipeDown(card, () => { s.root.style.display = 'none'; closeSheet(s.root); });
+    }
+  };
+
+  /* ---------- velg bibeloversettelse ---------- */
+  const VERSION_COPY = {
+    no: { title:'Velg bibeloversettelse', unavailable:'Ikke tilgjengelig', loading:'Laster oversettelse …', error:'Kunne ikke laste denne oversettelsen. Den nåværende bibelteksten er beholdt. Prøv igjen.', empty:'Ingen oversettelser tilgjengelig akkurat nå.' },
+    en: { title:'Choose Bible translation', unavailable:'Unavailable', loading:'Loading translation …', error:'Could not load this translation. Your current Bible text has been kept. Try again.', empty:'No translations available right now.' },
+    es: { title:'Elegir traducción bíblica', unavailable:'No disponible', loading:'Cargando traducción …', error:'No se pudo cargar esta traducción. Se ha conservado el texto bíblico actual. Inténtalo de nuevo.', empty:'No hay traducciones disponibles en este momento.' }
+  }[LANG];
+  function openTranslationPicker() {
+    const r = br(); if (!r) return;
+    const s = sheet('hka-translation', VERSION_COPY.title, 'bottom');
+    const editions = (r.bibles || []).filter(b => b && b.id);
+    const currentLang = {no:'nor',en:'eng',es:'spa'}[LANG];
+    const ordered = editions.slice().sort((a,b) => Number(b.language?.id === currentLang) - Number(a.language?.id === currentLang));
+    const isUnavailable = id => typeof r.canSelectTranslation !== 'function' || !r.canSelectTranslation(id);
+    let controller = null;
+    s.root._cancelVersionSwitch = () => { controller?.abort(); };
+    const list = el('div', { class:'hka-version-list', role:'group', 'aria-label':VERSION_COPY.title });
+    const status = el('p', { class:'hka-version-status', role:'status', 'aria-live':'polite' });
+    s.body.append(list, status);
+    if (!ordered.length) { status.textContent = VERSION_COPY.empty; return; }
+    const rows=[];
+    for (const version of ordered) {
+      const off = isUnavailable(version.id);
+      const selected = version.id === r.selectedBibleId;
+      const button = el('button', { type:'button', class:'hka-opt hka-version-option' + (selected?' on':''), 'aria-pressed':String(selected) },
+        '<span><b>' + esc(version.name || version.id) + '</b><small>' + esc([version.language?.name, version.abbreviation, off ? VERSION_COPY.unavailable : ''].filter(Boolean).join(' · ')) + '</small></span>'
+        + (selected ? '<span class="hka-version-check" aria-hidden="true">✓</span>' : ''));
+      button.disabled = off;
+      rows.push({button,off});
+      button.addEventListener('click', async () => {
+        if (controller || off) return;
+        if (selected) { closeSheet(s.root); return; }
+        controller = new AbortController();
+        const signal = controller.signal;
+        rows.forEach(row => row.button.disabled = true);
+        status.textContent = VERSION_COPY.loading;
+        try {
+          await r.switchTranslation(version.id, signal);
+          if (signal.aborted) return;
+          controller = null;
+          head();
+          closeSheet(s.root);
+        } catch (e) {
+          if (signal.aborted) return;
+          controller = null;
+          status.textContent = VERSION_COPY.error;
+          rows.forEach(row => row.button.disabled = row.off);
+        }
+      });
+      list.appendChild(button);
+    }
+  }
+
   /* ---------- velg bibelbok ---------- */
   function openPicker() {
     const r = br(); if (!r || !(r.books || []).length) return;
@@ -288,7 +368,7 @@
       <label class="hka-book-search">${svg('search', 16)}<input type="search" placeholder="${esc(T.searchBook)}" aria-label="${esc(T.searchBook)}"></label></div>
       <div class="hka-books-scroll">${last ? `<button type="button" class="hka-last" data-chapter="${esc(last.chapterId)}" data-book="${esc(last.bookId)}"><span><small>${esc(T.lastRead)}</small><b>${esc(last.ref)}</b></span>${svg('arrowRight', 18)}</button>` : ''}
       <div class="hka-books"></div></div>`;
-    s.body.querySelector('.hka-tr-btn').addEventListener('click', () => { closeSheet(s.root); setTimeout(() => r.openTranslationModal(), 220); });
+    s.body.querySelector('.hka-tr-btn').addEventListener('click', () => { closeSheet(s.root); openTranslationPicker(); });
     const lastBtn = s.body.querySelector('.hka-last');
     if (lastBtn) lastBtn.addEventListener('click', () => go(s.root, last.bookId, last.chapterId));
     const list = s.body.querySelector('.hka-books');
@@ -432,6 +512,6 @@
     document.addEventListener('click', () => setTimeout(syncAudio, 400));
   }
   // delt med js/bible-app-dict.js (Bibelordbok og søk)
-  window.__hka = { LANG, T, svg, esc, el, br, sheet, closeSheet, showBar };
+  window.__hka = { LANG, T, svg, esc, el, br, sheet, closeSheet, showBar, openTranslationPicker };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

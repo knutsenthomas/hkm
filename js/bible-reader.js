@@ -2,6 +2,8 @@
 import { firebaseService } from './firebase-service.js';
 import { biblicalCharacters } from './bibelske-personer-data.js';
 import { getBibleBookIntroduction } from './bible-book-introductions.js';
+import { canSelectBibleVersion, prepareBibleVersion } from './bible-version-switch.js';
+import { initToolsPanel, renderActivePlan, renderPlanLibrary, clickInsideToolsPanel } from './bible-tools-panel.js';
 
 window.hkmTx = window.hkmTx || function (no, en, es) { const l = (document.documentElement.lang || 'no').slice(0, 2); return l === 'en' ? en : l === 'es' ? (es == null ? en : es) : no; };
 const BIBLE_PROJECT_VIDEOS = {
@@ -1053,7 +1055,7 @@ class BibleReader {
                 }
             }
             if (this.dom.navRight && this.dom.navRight.classList.contains('active')) {
-                if (!this.dom.navRight.contains(e.target) && e.target !== this.dom.mobileNavRightToggle && !e.target.closest('#mobile-nav-right-toggle')) {
+                if (!clickInsideToolsPanel(e, this.dom.navRight) && e.target !== this.dom.mobileNavRightToggle && !e.target.closest('#mobile-nav-right-toggle')) {
                     this.dom.navRight.classList.remove('active');
                 }
             }
@@ -2356,13 +2358,88 @@ class BibleReader {
         });
     }
 
+    // The app-style reader supplies the accessible translation sheet. Legacy buttons
+    // use this same entry point instead of the retired translation modal.
     async openTranslationModal() {
-        const modal = document.getElementById('translation-selection-modal');
-        if (modal) {
-            modal.classList.remove('active');
-            modal.style.display = 'none';
+        if (typeof window.__hka?.openTranslationPicker === 'function') {
+            window.__hka.openTranslationPicker();
         }
-        return;
+    }
+
+    canSelectTranslation(bibleId) {
+        return canSelectBibleVersion(bibleId) && (this.bibles || []).some(b => b.id === bibleId);
+    }
+
+    async switchTranslation(bibleId, signal) {
+        if (this._translationSwitching) throw new Error('Bible version switch already in progress');
+        if (!this.canSelectTranslation(bibleId)) {
+            throw new Error('Unsupported Bible version');
+        }
+        if (bibleId === this.selectedBibleId) return;
+        const previous = {
+            bibleId: this.selectedBibleId, bookId: this.selectedBookId,
+            chapterId: this.selectedChapterId, books: this.books,
+            chapters: this.chapters, data: this.activeChapterData
+        };
+        this._translationSwitching = true;
+        try {
+            // Validate all new data first; keep the current text and edition on failure.
+            const next = await prepareBibleVersion(this, bibleId, fetch, signal);
+            if (signal?.aborted || this.selectedBibleId !== previous.bibleId
+                || this.selectedBookId !== previous.bookId || this.selectedChapterId !== previous.chapterId) {
+                throw new Error('Reading position changed during Bible version switch');
+            }
+            this.stopAudioPlayback();
+            this.clearSelection();
+            this.selectedBibleId = next.id;
+            this.selectedBookId = next.bookId;
+            this.selectedChapterId = next.chapterId;
+            this.books = next.books;
+            this.chapters = next.chapters;
+            this.activeChapterData = next.chapter;
+            try {
+                this.renderBooks();
+                this.renderChapters();
+                this.renderActiveChapter();
+                this.updateNavigationButtons();
+            } catch (e) {
+                Object.assign(this, {
+                    selectedBibleId: previous.bibleId, selectedBookId: previous.bookId,
+                    selectedChapterId: previous.chapterId, books: previous.books,
+                    chapters: previous.chapters, activeChapterData: previous.data
+                });
+                this.renderBooks();
+                this.renderChapters();
+                this.renderActiveChapter();
+                throw e;
+            }
+            this.cache.books[next.id] = next.books;
+            this.cache.chapters[next.id + '_' + next.bookId] = next.chapters;
+            const active = this.bibles.find(t => t.id === next.id);
+            for (const element of [this.dom.translationSelect, document.getElementById('bible-translation-select-mobile')]) {
+                if (!element) continue;
+                element.value = next.id;
+                const name = element.querySelector('.selected-translation-name');
+                if (name) name.textContent = active.name;
+            }
+            this.safeSetLocalStorage('hkm_bible_translation_' + (document.documentElement.lang || 'no'), next.id);
+            this.safeSetLocalStorage('hkm_bible_last_book', next.bookId);
+            this.safeSetLocalStorage('hkm_bible_last_chapter', next.chapterId);
+            // A pre-existing translation query must not restore the previous edition on refresh.
+            try {
+                const url = new URL(location.href);
+                if (url.searchParams.has('trans')) {
+                    url.searchParams.set('trans', next.id);
+                    history.replaceState(history.state, '', url);
+                }
+            } catch (_) {}
+            // Secondary history/resource updates must not report a failed switch after commit.
+            try { this.addToHistory(); } catch (e) { console.warn(e); }
+            try { this.updateRelatedResources(); } catch (e) { console.warn(e); }
+            try { this.loadChapterCrossReferences(); } catch (e) { console.warn(e); }
+        } finally {
+            this._translationSwitching = false;
+        }
     }
 
     async loadTranslations() {
@@ -2496,6 +2573,8 @@ class BibleReader {
     }
 
     async selectBook(bookId) {
+        if (this._translationSwitching) return;
+        const requestedBibleId = this.selectedBibleId;
         this.selectedBookId = bookId;
         
         // Highlights active book in sidebar
@@ -2511,7 +2590,7 @@ class BibleReader {
             try {
                 const res = await fetch(`/api/bible/bibles/${this.selectedBibleId}/books/${bookId}/chapters`);
                 const payload = await res.json();
-                if (this.selectedBookId !== bookId) return;
+                if (this.selectedBibleId !== requestedBibleId || this.selectedBookId !== bookId) return;
                 this.chapters = payload.data || [];
                 this.cache.chapters[cacheKey] = this.chapters;
             } catch (e) {
@@ -2805,6 +2884,8 @@ class BibleReader {
     }
 
     async selectChapter(chapterId) {
+        if (this._translationSwitching) return;
+        const requestedBibleId = this.selectedBibleId;
         // Stop audio playback when changing chapter
         this.stopAudioPlayback();
 
@@ -2850,9 +2931,10 @@ class BibleReader {
         }
 
         try {
-            const res = await fetch(`/api/bible/bibles/${this.selectedBibleId}/chapters/${chapterId}`);
+            const res = await fetch(`/api/bible/bibles/${requestedBibleId}/chapters/${chapterId}`);
             if (!res.ok) throw new Error(`HTTP error ${res.status}`);
             const payload = await res.json();
+            if (this.selectedBibleId !== requestedBibleId || this.selectedChapterId !== chapterId) return;
             this.activeChapterData = payload.data;
 
             if (this.activeChapterData) {
@@ -2865,6 +2947,7 @@ class BibleReader {
                 throw new Error("Empty chapter data");
             }
         } catch (e) {
+            if (this.selectedBibleId !== requestedBibleId || this.selectedChapterId !== chapterId) return;
             console.error("Error loading chapter content:", e);
             if (this.dom.readingPane) {
                 this.dom.readingPane.innerHTML = `
@@ -3007,268 +3090,13 @@ class BibleReader {
         }
     }
 
+    // Viser bokintroduksjonen i samme ark som resten av bibelleseren (js/bible-app.js).
     openBookIntroModal(bookId) {
         bookId = bookId || this.selectedBookId;
-        const intro = typeof getBibleBookIntroduction === 'function' 
-            ? getBibleBookIntroduction(bookId) 
-            : (window.getBibleBookIntroduction ? window.getBibleBookIntroduction(bookId) : null);
-        
+        const intro = getBibleBookIntroduction(bookId);
         const currentBook = this.books ? this.books.find(b => b.id === bookId) : null;
-        const bookName = String(currentBook ? currentBook.name : (intro ? intro.title : bookId) || '')
-            .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-
-        const lang = document.documentElement.lang || 'no';
-        const labelIntro = lang === 'en' ? 'Book Introduction' : (lang === 'es' ? 'Introducción al libro' : 'Bokintroduksjon');
-        const labelAuthor = lang === 'en' ? 'Author' : (lang === 'es' ? 'Autor' : 'Forfatter');
-        const labelDate = lang === 'en' ? 'Date' : (lang === 'es' ? 'Fecha' : 'Datering');
-        const labelGenre = lang === 'en' ? 'Genre' : (lang === 'es' ? 'Género' : 'Sjanger');
-        const labelTheme = lang === 'en' ? 'Main Theme' : (lang === 'es' ? 'Tema principal' : 'Hovedtema');
-        const labelHowToRead = lang === 'en' ? 'How to Read This Book' : (lang === 'es' ? 'Cómo leer este libro' : 'Hvordan lese boken best');
-        const labelKeyVerses = lang === 'en' ? 'Key Verses' : (lang === 'es' ? 'Versículos clave' : 'Sentrale vers');
-        const labelClose = lang === 'en' ? 'Close & Read' : (lang === 'es' ? 'Cerrar y leer' : 'Lukk og les');
-
-        let modal = document.getElementById('hkm-book-intro-modal');
-        if (modal) modal.remove();
-
-        modal = document.createElement('div');
-        modal.className = 'hkm-modal-overlay hkm-book-intro-overlay';
-        const isMobileScreen = window.innerWidth <= 768;
-        modal.style.cssText = `
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            bottom: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            height: 100dvh !important;
-            background: rgba(15, 23, 42, 0.55) !important;
-            backdrop-filter: blur(6px) !important;
-            -webkit-backdrop-filter: blur(6px) !important;
-            z-index: 3000000 !important;
-            display: flex !important;
-            align-items: flex-end !important;
-            justify-content: center !important;
-            padding: 0 !important;
-            box-sizing: border-box !important;
-        `;
-
-        const closeModal = () => {
-            document.body.style.overflow = '';
-            const card = modal.querySelector('.hkm-book-intro-sheet-card');
-            if (card) {
-                if (isMobileScreen) {
-                    card.style.transition = 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)';
-                    card.style.transform = 'translateY(100%)';
-                } else {
-                    card.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
-                    card.style.transform = 'scale(0.94)';
-                    card.style.opacity = '0';
-                }
-                modal.style.transition = 'opacity 0.2s ease';
-                modal.style.opacity = '0';
-                setTimeout(() => {
-                    modal.remove();
-                }, 220);
-            } else {
-                modal.remove();
-            }
-        };
-        document.body.style.overflow = 'hidden';
-
-        if (!intro) {
-            modal.innerHTML = `
-                <div class="hkm-book-intro-sheet-card" onclick="event.stopPropagation();" style="background: var(--bg-card, #ffffff); border: 1px solid var(--border-color, rgba(0,0,0,0.08)); border-radius: 24px; width: 100%; max-width: 480px; padding: 24px; text-align: center; box-shadow: 0 24px 60px -12px rgba(0,0,0,0.35); margin: auto;">
-                    <div class="sheet-handle-bar" style="width: 44px; height: 5px; background: var(--border-color, rgba(0,0,0,0.18)); border-radius: 99px; margin: 0 auto 16px; cursor: pointer;"></div>
-                    <div style="width: 56px; height: 56px; border-radius: 16px; background: rgba(27, 73, 101, 0.08); color: #1B4965; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
-                        <span class="material-symbols-outlined" style="font-size: 28px;">auto_stories</span>
-                    </div>
-                    <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 8px 0; color: var(--text-base);">${bookName}</h2>
-                    <p style="color: var(--text-muted, #64748b); margin: 0 0 24px 0; font-size: 14.5px; line-height: 1.5;">${hkmTx("Det er ingen skriftlig introduksjon for denne boken ennå.", "There is no written introduction for this book yet.", "Aún no hay una introducción escrita para este libro.")}</p>
-                    <button id="btn-close-empty-intro" style="min-height: 44px; padding: 10px 24px; font-size: 14px; font-weight: 700; border-radius: 9999px; background: #1B4965; color: #ffffff; border: none; cursor: pointer;">
-                        ${labelClose}
-                    </button>
-                </div>
-            `;
-            document.body.appendChild(modal);
-            const closeBtn = modal.querySelector('#btn-close-empty-intro');
-            if (closeBtn) closeBtn.onclick = () => closeModal();
-            modal.onclick = (e) => { if (e.target === modal) closeModal(); };
-            const card = modal.querySelector('.hkm-book-intro-sheet-card');
-            if (card) {
-                card.style.transform = 'translateY(100%)';
-                card.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)';
-                modal.style.transition = 'background-color 0.28s ease';
-                requestAnimationFrame(() => {
-                    card.style.transform = 'translateY(0)';
-                });
-                this.setupBottomSheetSwipeDown(card, () => {
-                    document.body.style.overflow = '';
-                    modal.remove();
-                });
-            }
-            return;
-        }
-
-        const keyVersesHtml = (intro.keyVerses || []).map(v => `
-            <div style="border-left: 4px solid #D17D39; padding: 14px 18px; margin-top: 12px; background: rgba(209,125,57,0.05); border-radius: 0 12px 12px 0;">
-                <p style="margin: 0; font-size: 15px; font-style: italic; color: var(--text-base); line-height: 1.6; font-family: var(--font-serif, Georgia, serif);" ${v.loc ? `data-kv="${v.loc.join(',')}"` : ''}>${v.text ? `"${v.text}"` : '…'}</p>
-                <span style="font-size: 13px; font-weight: 700; color: #D17D39; font-style: normal; display: inline-block; margin-top: 6px;">— ${v.ref}</span>
-            </div>
-        `).join('');
-
-        const summaryParagraphsHtml = (intro.summary || []).map(p => `
-            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.7; color: var(--text-base); font-family: var(--font-serif, Georgia, serif);">${p}</p>
-        `).join('');
-
-        const howToReadHtml = intro.howToRead ? `
-            <div style="margin: 20px 0 10px 0; background: rgba(209,125,57,0.06); border-radius: 16px; padding: 18px 20px; border: 1px solid rgba(209,125,57,0.2);">
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
-                    <span class="material-symbols-outlined" style="font-size: 20px; color: #D17D39;">tips_and_updates</span>
-                    <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #D17D39;">${labelHowToRead}</span>
-                </div>
-                <p style="margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--text-base); font-weight: 500;">${intro.howToRead}</p>
-            </div>
-        ` : '';
-
-        const cardStyles = isMobileScreen ? `
-            background: var(--bg-card, #ffffff);
-            border: 1px solid var(--border-color, rgba(0,0,0,0.1));
-            border-bottom: none;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-sizing: border-box;
-            width: 100% !important;
-            max-width: 100% !important;
-            border-radius: 28px 28px 0 0 !important;
-            padding-top: 16px !important;
-            max-height: 85vh !important;
-            max-height: 85dvh !important;
-            margin-top: auto !important;
-            box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.25) !important;
-            animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
-        ` : `
-            background: var(--bg-card, #ffffff);
-            border: 1px solid var(--border-color, rgba(0,0,0,0.12));
-            border-bottom: none;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-sizing: border-box;
-            width: 100% !important;
-            max-width: 580px !important;
-            border-radius: 24px 24px 0 0 !important;
-            padding-top: 20px !important;
-            max-height: 82vh !important;
-            max-height: 82dvh !important;
-            margin: 0 auto !important;
-            margin-top: auto !important;
-            margin-bottom: 0 !important;
-            box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.35) !important;
-            animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
-        `;
-
-        modal.innerHTML = `
-            <div class="hkm-book-intro-sheet-card" onclick="event.stopPropagation();" style="${cardStyles}">
-                
-                <!-- Drag Handle Bar (Top of sheet) -->
-                <div class="sheet-handle-bar" style="width: 44px; height: 5px; background: var(--border-color, rgba(0,0,0,0.22)); border-radius: 99px; margin: 0 auto 12px !important; cursor: pointer; flex-shrink: 0;"></div>
-
-                <!-- Header Bar (Left title, right circular close button, clean flex layout) -->
-                <div class="hkm-book-intro-header" style="padding: 4px 20px 14px 20px; display: flex; align-items: center; justify-content: space-between; position: relative; flex-shrink: 0; background: var(--bg-card, #ffffff); gap: 12px;">
-                    <h3 style="margin: 0; font-size: 22px; font-weight: 800; color: var(--text-base); line-height: 1.25; font-family: var(--font-heading, inherit); text-align: left; flex: 1;">${intro.title}</h3>
-                    <button id="btn-close-book-intro-x" title="Lukk" style="background: var(--bg-surface, #f1f5f9); border: none; color: var(--text-base, #334155); cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; outline: none; transition: background 0.2s ease; flex-shrink: 0;">
-                        <span class="material-symbols-outlined" style="font-size: 20px;">close</span>
-                    </button>
-                </div>
-
-                <!-- Scrollable Body Content -->
-                <div class="hkm-book-intro-scroll-body sheet-scroll-body" style="padding: 20px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; background: var(--bg-card, #ffffff);">
-                    
-                    <!-- Metadata Rows -->
-                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px;">
-                        <!-- Author Row -->
-                        <div style="display: flex; align-items: center; gap: 10px; background: rgba(27,73,101,0.04); border: 1px solid rgba(27,73,101,0.08); border-radius: 12px; padding: 10px 14px; font-size: 13.5px;">
-                            <span class="material-symbols-outlined" style="font-size: 18px; color: #1B4965; flex-shrink: 0;">edit_note</span>
-                            <span style="color: var(--text-muted, #64748b); font-weight: 600; white-space: nowrap; flex-shrink: 0;">${labelAuthor}:</span>
-                            <strong style="color: var(--text-base); font-weight: 700;">${intro.author}</strong>
-                        </div>
-
-                        <!-- Date Row -->
-                        <div style="display: flex; align-items: center; gap: 10px; background: rgba(209,125,57,0.04); border: 1px solid rgba(209,125,57,0.1); border-radius: 12px; padding: 10px 14px; font-size: 13.5px;">
-                            <span class="material-symbols-outlined" style="font-size: 18px; color: #D17D39; flex-shrink: 0;">event</span>
-                            <span style="color: var(--text-muted, #64748b); font-weight: 600; white-space: nowrap; flex-shrink: 0;">${labelDate}:</span>
-                            <strong style="color: var(--text-base); font-weight: 700;">${intro.date}</strong>
-                        </div>
-
-                        <!-- Genre Row -->
-                        <div style="display: flex; align-items: center; gap: 10px; background: rgba(5,150,105,0.04); border: 1px solid rgba(5,150,105,0.1); border-radius: 12px; padding: 10px 14px; font-size: 13.5px;">
-                            <span class="material-symbols-outlined" style="font-size: 18px; color: #059669; flex-shrink: 0;">category</span>
-                            <span style="color: var(--text-muted, #64748b); font-weight: 600; white-space: nowrap; flex-shrink: 0;">${labelGenre}:</span>
-                            <strong style="color: var(--text-base); font-weight: 700;">${intro.genre}</strong>
-                        </div>
-                    </div>
-
-                    <!-- Sleek Hovedtema Card -->
-                    <div style="margin-bottom: 20px; background: rgba(27,73,101,0.04); border-radius: 14px; padding: 16px 18px; border-left: 4px solid #1B4965;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                            <span class="material-symbols-outlined" style="font-size: 18px; color: #1B4965;">lightbulb</span>
-                            <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #1B4965;">${labelTheme}</span>
-                        </div>
-                        <div style="font-size: 15px; font-weight: 700; color: var(--text-base); line-height: 1.45;">${intro.theme}</div>
-                    </div>
-
-                    <!-- Detailed Summary Paragraphs -->
-                    <div class="hkm-book-intro-body" style="margin-bottom: 20px;">
-                        ${summaryParagraphsHtml}
-                    </div>
-
-                    ${howToReadHtml}
-                </div>
-
-                <!-- Floating Bottom Action Button (Pill style like reference screenshot) -->
-                <div class="hkm-book-intro-footer-wrapper" style="padding: 14px 20px; padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)); border-top: 1px solid var(--border-color, rgba(0,0,0,0.08)); display: flex; justify-content: center; align-items: center; flex-shrink: 0; background: var(--bg-card, #ffffff);">
-                    <button id="btn-close-book-intro-footer" style="background: var(--bg-surface, #f8fafc); border: 1px solid var(--border-color, #e2e8f0); color: var(--text-base, #334155); border-radius: 9999px; padding: 10px 24px; font-weight: 700; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); transition: all 0.2s ease;">
-                        <span class="material-symbols-outlined" style="font-size: 18px; color: #D17D39;">auto_stories</span>
-                        <span>${labelClose}</span>
-                    </button>
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(modal);
-
-        const closeBtnX = modal.querySelector('#btn-close-book-intro-x');
-        const closeBtnFooter = modal.querySelector('#btn-close-book-intro-footer');
-        if (closeBtnX) closeBtnX.onclick = () => closeModal();
-        if (closeBtnFooter) closeBtnFooter.onclick = () => closeModal();
-        modal.onclick = (e) => {
-            if (e.target === modal) closeModal();
-        };
-
-        const card = modal.querySelector('.hkm-book-intro-sheet-card');
-        if (card) {
-            if (isMobileScreen) {
-                card.style.transform = 'translateY(100%)';
-                card.style.transition = 'transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)';
-                requestAnimationFrame(() => {
-                    card.style.transform = 'translateY(0)';
-                });
-                this.setupBottomSheetSwipeDown(card, () => {
-                    document.body.style.overflow = '';
-                    modal.remove();
-                });
-            } else {
-                card.style.transform = 'scale(0.94)';
-                card.style.opacity = '0';
-                card.style.transition = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
-                requestAnimationFrame(() => {
-                    card.style.transform = 'scale(1)';
-                    card.style.opacity = '1';
-                });
-            }
-        }
+        const bookName = String((currentBook && currentBook.name) || bookId || '');
+        if (window.hkaBookIntro) window.hkaBookIntro(intro, bookName);
     }
 
     renderBookIntroPage(bookId) {
@@ -4470,8 +4298,8 @@ class BibleReader {
         };
 
         const onStart = (clientY, target) => {
-            const isHeader = target && target.closest('.sheet-handle-bar, .popover-sheet-header, .color-wheel-header, #floating-popover-header-chapters, #floating-popover-header-books, .hkm-book-intro-header, .hkm-devotional-header');
-            const isScrollBody = target && target.closest('#floating-books-container, #floating-chapter-grid, .verse-crossref-sheet-body, .sheet-scroll-body, .color-wheel-body, .dict-body, .hkm-book-intro-scroll-body');
+            const isHeader = target && target.closest('.sheet-handle-bar, .popover-sheet-header, .color-wheel-header, #floating-popover-header-chapters, #floating-popover-header-books, .hka-sheet-head, .hkm-devotional-header');
+            const isScrollBody = target && target.closest('#floating-books-container, #floating-chapter-grid, .verse-crossref-sheet-body, .sheet-scroll-body, .color-wheel-body, .dict-body, .hka-sheet-body');
 
             // If touched inside a scrollable list body and NOT on the top handle bar/header:
             if (isScrollBody && !isHeader) {
@@ -5729,6 +5557,7 @@ class BibleReader {
     }
 
     async loadReadingPlan(openSidebarOnMobile = false) {
+        const ownerAtLoad = this.currentUser?.uid || null;
         const container = this.dom.readingPlanContent;
         if (!container) return;
 
@@ -6002,7 +5831,8 @@ class BibleReader {
                         .get();
 
                     if (globalPlanSnap.exists) {
-                        const globalPlan = globalPlanSnap.data();
+                        if ((this.currentUser?.uid || null) !== ownerAtLoad) return;
+                        const globalPlan = { ...globalPlanSnap.data(), id: globalPlanSnap.id };
                         this.renderUserActivePlan(userPlan, globalPlan);
                         return;
                     }
@@ -6023,7 +5853,7 @@ class BibleReader {
                 snap.forEach(d => { if (d.data().published !== false) plans.push({ id: d.id, ...d.data() }); });
 
                 const startedData = await this.getStartedPlansData();
-                this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
+                if ((this.currentUser?.uid || null) === ownerAtLoad) this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
             } catch (err) {
                 console.error("Error fetching available plans:", err);
                 container.innerHTML = `
@@ -6119,77 +5949,8 @@ class BibleReader {
             return;
         }
 
-        // Default layout (if not in active workspace mode, e.g. normal Bible sidebar mode)
-        container.innerHTML = `
-            <div style="padding: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <span style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em;">${t_activePlan}</span>
-                    <button class="hkm-btn-secondary" style="height: 26px !important; padding: 2px 10px !important; font-size: 11px !important; border-radius: 6px !important;" onclick="window.bibleReader.showAvailablePlans()">${hkmTx("Bytt plan", "Change plan", "Cambiar plan")}</button>
-                </div>
-                <h3 class="hkm-rp-title">${globalPlan.title}</h3>
-                <p class="hkm-rp-subtitle">${globalPlan.description || ''}</p>
-
-                <!-- Progress -->
-                <div style="margin-bottom: 24px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #475569;">
-                        <span>${t_progress}</span>
-                        <span>${progressPct}% (${completedDaysCount}/${totalDays})</span>
-                    </div>
-                    <div class="hkm-rp-progress-bar">
-                        <div class="hkm-rp-progress-fill" style="width: ${progressPct}%;"></div>
-                    </div>
-                </div>
-
-                <!-- Current Day Panel -->
-                ${currentDayConfig ? `
-                <div class="hkm-rp-card" style="border-left: 4px solid #d17d39;">
-                    <div style="font-size: 12px; font-weight: 700; color: #d17d39; text-transform: uppercase; margin-bottom: 4px;">
-                        ${t_day} ${currentDayNum}
-                    </div>
-                    <div style="font-size: 15px; font-weight: 600; color: #0f172a; margin-bottom: 12px;">
-                        ${currentDayConfig.verses}
-                    </div>
-                    
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <button class="hkm-btn-primary" onclick="window.bibleReader.showDayVerses('${currentDayConfig.verses.replace(/'/g, "\\'")}')">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">menu_book</span>
-                            ${t_showVerses}
-                        </button>
-                        <button class="hkm-btn-secondary" onclick="window.bibleReader.openDevotionalWizard('${globalPlan.id}', ${currentDayNum})">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">auto_stories</span>
-                            ${t_openDevotional}
-                        </button>
-                        ${currentDayNum < expectedDay ? `
-                        <button class="hkm-btn-secondary" style="border: 1px dashed #d17d39; color: #d17d39; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="window.bibleReader.syncToExpectedDay('${globalPlan.id}', ${expectedDay})">
-                            <span class="material-symbols-outlined" style="font-size: 18px;">sync</span>
-                            ${t_syncDevotion} ${hkmTx("(Dag", "(Day", "(Día")} ${expectedDay})
-                        </button>
-                        ` : ''}
-                    </div>
-                </div>
-                ` : ''}
-
-                <!-- Days Outline List -->
-                <h4 style="font-size: 13px; font-weight: 700; color: #475569; margin: 24px 0 12px 0;">${t_daysOutline}</h4>
-                <div style="display: flex; flex-direction: column;">
-                    ${globalPlan.days.map(d => {
-                        const isCompleted = userPlan.completedDays && userPlan.completedDays.includes(d.dayNumber);
-                        const isActive = d.dayNumber === currentDayNum;
-                        return `
-                        <div class="hkm-rp-day-item ${isActive ? 'active' : ''}" onclick="window.bibleReader.showDayVerses('${d.verses.replace(/'/g, "\\'")}')">
-                            <div>
-                                <div style="font-size: 12px; font-weight: 700; color: #475569;">${t_day} ${d.dayNumber}</div>
-                                <div style="font-size: 13px; color: #0f172a; font-weight: 500;">${d.verses}</div>
-                            </div>
-                            <div class="hkm-rp-day-checkbox ${isCompleted ? 'completed' : ''}">
-                                ${isCompleted ? '<span class="material-symbols-outlined">check</span>' : ''}
-                            </div>
-                        </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
+        // App-style daily overview; existing reader actions still own saved progress.
+        renderActivePlan(this, userPlan, globalPlan, { currentDayNum, totalDays, expectedDay });
     }
 
     selectReadingPlanDay(dayNumber) {
@@ -6532,7 +6293,7 @@ class BibleReader {
                     const completedDays = data.completedDays || [];
                     startedPlanIds.add(doc.id);
                     planProgressData.set(doc.id, {
-                        completedDaysCount: completedDays.length
+                        completedDaysCount: completedDays.length, completed: data.completed === true
                     });
                 });
             } catch (err) {
@@ -6540,6 +6301,8 @@ class BibleReader {
             }
         }
         
+        if (this.currentUser) return { startedPlanIds, planProgressData };
+
         // Check localStorage for guest progress
         let localKeys = [];
         try {
@@ -6573,121 +6336,7 @@ class BibleReader {
     }
 
     renderAvailablePlansList(plans, startedPlanIds = new Set(), startedProgress = new Map()) {
-        const container = this.dom.readingPlanContent;
-        if (!container) return;
-
-        // Sort plans: started plans first
-        plans.sort((a, b) => {
-            const aStarted = startedPlanIds.has(a.id);
-            const bStarted = startedPlanIds.has(b.id);
-            if (aStarted && !bStarted) return -1;
-            if (!aStarted && bStarted) return 1;
-            return 0;
-        });
-
-        const t_browsePlans = this.getTranslation('all_plans', 'Leseplaner');
-        const t_startPlan = this.getTranslation('start_plan_btn', 'Start leseplan');
-        const t_logInToSave = this.getTranslation('log_in_to_save', 'Logg inn på Min Side for å lagre din fremgang.');
-        const t_loginBtn = this.getTranslation('login_btn', hkmTx("Logg inn", "Sign in", "Iniciar sesión"));
-
-        let loginNotice = '';
-         if (!this.currentUser) {
-             loginNotice = `
-                 <div style="background: var(--highlight-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 20px; font-size: 13px; color: var(--text-muted); line-height: 1.4;">
-                     <p style="margin-bottom: 8px;">${t_logInToSave}</p>
-                     <a href="/minside/login.html" class="hkm-btn-primary" style="height: 30px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;">${t_loginBtn}</a>
-                 </div>
-             `;
-         }
-
-        if (plans.length === 0) {
-            container.innerHTML = `
-                <div style="padding: 16px;">
-                    ${loginNotice}
-                    <div style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
-                        <span class="material-symbols-outlined" style="font-size: 32px; margin-bottom: 8px;">auto_stories</span>
-                        <p style="font-size: 14px;">Ingen leseplaner er opprettet ennå.</p>
-                    </div>
-                </div>
-            `;
-            return;
-        }
-
-        container.innerHTML = `
-            <div style="padding: 16px;">
-                ${loginNotice}
-                <h3 style="font-size: 15px; font-weight: 700; color: var(--text-base); margin-bottom: 16px;">${t_browsePlans}</h3>
-                
-                <div style="display: flex; flex-direction: column; gap: 16px;">
-                    ${plans.map(p => {
-                        const totalDays = p.durationDays || p.days.length;
-                        const isStarted = startedPlanIds.has(p.id);
-                        const progressInfo = startedProgress.get(p.id);
-                        const completedCount = progressInfo ? progressInfo.completedDaysCount : 0;
-                        const progressPct = isStarted ? Math.round((completedCount / totalDays) * 100) : 0;
-                        const t_startPlanText = isStarted 
-                            ? this.getTranslation('continue_plan_btn', 'Fortsett leseplan')
-                            : t_startPlan;
-                        
-                        return `
-                        <div class="hkm-rp-card" id="plan-card-${p.id}" style="${isStarted ? 'border: 2px solid #d17d39 !important; box-shadow: 0 4px 12px rgba(209, 125, 57, 0.08); position: relative;' : ''}">
-                            ${isStarted ? `
-                            <div style="position: absolute; top: -10px; right: 16px; background: linear-gradient(135deg, #d17d39 0%, #bd4f2a 100%); color: #ffffff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-                                Påbegynt
-                            </div>
-                            ` : ''}
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-                                <h4 style="font-size: 14px; font-weight: 700; color: var(--text-base); margin: 0; flex-grow: 1;">${p.title}</h4>
-                                <span style="font-size: 11px; font-weight: 700; background: rgba(209, 125, 57, 0.1); color: #d17d39; padding: 4px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; margin-left: 8px;">${totalDays} ${this.getTranslation('days', 'dager')}</span>
-                            </div>
-                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4;">${p.description || ''}</p>
-                            
-                            ${isStarted ? `
-                            <div style="margin-bottom: 12px;">
-                                <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 4px;">
-                                    <span>Fremgang</span>
-                                    <span>${progressPct}% (${completedCount}/${totalDays} dager)</span>
-                                </div>
-                                <div class="hkm-rp-progress-bar" style="margin: 4px 0 8px 0; height: 5px;">
-                                    <div class="hkm-rp-progress-fill" style="width: ${progressPct}%;"></div>
-                                </div>
-                            </div>
-                            ` : ''}
-
-                            <div style="display: flex; flex-direction: column; gap: 8px;">
-                                <button class="hkm-btn-secondary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.bibleReader.togglePlanPreview('${p.id}')">
-                                    Vis dager
-                                </button>
-                                ${isStarted ? `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.location.href = window.location.pathname + '?plan=${p.id}'">
-                                    ${t_startPlanText}
-                                </button>
-                                ` : (this.currentUser ? `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.bibleReader.enrollInPlan('${p.id}')">
-                                    ${t_startPlanText}
-                                </button>
-                                ` : `
-                                <button class="hkm-btn-primary" style="height: 32px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 6px !important;" onclick="window.location.href = window.location.pathname + '?plan=${p.id}'">
-                                    ${t_startPlanText}
-                                </button>
-                                `)}
-                            </div>
-                            
-                            <!-- Plan Preview Days -->
-                            <div id="plan-preview-${p.id}" style="display: none; margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px; max-height: 200px; overflow-y: auto;">
-                                ${p.days.map(d => `
-                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; font-size: 12px; cursor: pointer;" onclick="window.bibleReader.showDayVerses('${d.verses.replace(/'/g, "\\'")}')">
-                                    <span style="font-weight: 600; color: var(--text-base);">${hkmTx("Dag", "Day", "Día")} ${d.dayNumber}:</span>
-                                    <span style="color: #d17d39; text-decoration: underline;">${d.verses}</span>
-                                </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                        `;
-                    }).join('')}
-                </div>
-            </div>
-        `;
+        renderPlanLibrary(this, plans, startedPlanIds, startedProgress);
     }
 
     togglePlanPreview(planId) {
@@ -6698,6 +6347,7 @@ class BibleReader {
     }
 
     async showAvailablePlans() {
+        const ownerAtLoad = this.currentUser?.uid || null;
         const container = this.dom.readingPlanContent;
         if (!container) return;
         
@@ -6728,9 +6378,18 @@ class BibleReader {
             snap.forEach(d => { if (d.data().published !== false) plans.push({ id: d.id, ...d.data() }); });
 
             const startedData = await this.getStartedPlansData();
-            this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
+            if ((this.currentUser?.uid || null) === ownerAtLoad) this.renderAvailablePlansList(plans, startedData.startedPlanIds, startedData.planProgressData);
         } catch (err) {
             console.error("Error loading plans:", err);
+            if ((this.currentUser?.uid || null) === ownerAtLoad) {
+                container.replaceChildren();
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'hkt-secondary';
+                retry.textContent = hkmTx("Kunne ikke laste. Prøv igjen", "Could not load. Try again", "No se pudo cargar. Reintentar");
+                retry.addEventListener('click', () => this.showAvailablePlans());
+                container.append(retry);
+            }
         }
     }
 
@@ -12054,6 +11713,7 @@ async initReadingPlanMode(planId, dayNumFromUrl = null) {
 
 document.addEventListener('DOMContentLoaded', () => {
     window.bibleReader = new BibleReader();
+    initToolsPanel();
     
     // Wire up bookmarks/history rendering
     setTimeout(() => {
