@@ -13,7 +13,7 @@ const json = (status, body) => new Response(JSON.stringify(body), { status });
 globalThis.fetch = async (url, options = {}) => {
   url = String(url);
   if (url.includes('identitytoolkit')) return world.account ? json(200, { users: [world.account] }) : json(400, { error: {} });
-  if (url.includes('firestore.googleapis.com')) return json(world.firestore, {});
+  if (new URL(url).hostname === 'firestore.googleapis.com') return json(world.firestore, {});
   assert.match(url, /planningcenteronline/);
   pco.push({ url, method: options.method || 'GET', body: options.body });
   const person = { id: '7', attributes: { name: 'Hemmelig Person', birthdate: '1980-01-01' } };
