@@ -57,6 +57,17 @@ test('ordboken spør Claude Haiku og lagrer svaret', async () => {
   assert.equal(writes, 1);
 });
 
+test('AI gir bare henvisninger, aldri verstekst', async () => {
+  const good = { book: '1 Peter', chapter: 2, from: 9, to: 10 };
+  reply = () => ({ text: JSON.stringify({ ...entry, crossReferences: [good, good, { book: 'John', chapter: 3, from: 16, to: 0 }, { book: 'John', chapter: 0, from: 1, to: 1 }] }) });
+  const { data } = await lookup({ word: 'paktsfolk', lang: 'no' });
+  assert.deepEqual(data.crossReferences, [
+    { book: 60, chapter: 2, from: 9, to: 10, ref: '1 Peter 2:9-10' },
+    { book: 43, chapter: 3, from: 16, to: 16, ref: 'John 3:16' },
+  ]);
+  assert.equal(calls[0].body.output_config.format.schema.properties.crossReferences.items.properties.text, undefined);
+});
+
 test('tom konto gir en vennlig melding som ikke lagres', async () => {
   reply = () => ({ status: 400 });
   const { status, data } = await lookup({ word: 'zzukjent', lang: 'no' });

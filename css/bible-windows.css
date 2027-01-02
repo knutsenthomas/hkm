@@ -40,14 +40,14 @@ html.hkr body.hkapp #verse-crossref-modal .verse-crossref-sheet-card>div{flex:no
 html.hkr body.hkapp #verse-crossref-modal .verse-crossref-sheet-body{flex:1 1 auto!important;min-height:0;max-height:none!important;overflow-y:auto;background:transparent!important;color:var(--hka-ink)!important}
 html.hkr body.hkapp #verse-crossref-modal #verse-crossref-quote-preview{margin:0 0 16px!important;padding:0!important;color:var(--hka-ink)!important;font:400 17px/1.65 Merriweather,Georgia,serif!important}
 html.hkr body.hkapp #verse-crossref-modal #verse-crossref-list{gap:8px!important;border:0!important}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item{padding:14px 16px!important;border:0!important;border-radius:12px!important;background:var(--hka-low)!important}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item:hover{background:var(--hka-c)!important}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item{display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;cursor:pointer;box-sizing:border-box}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item b{font:600 15px/1.35 Inter,system-ui,sans-serif;color:var(--hka-acc-fg)}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--hka-ink)}
-html.hkr body.hkapp #verse-crossref-modal .verse-crossref-row-item span:empty{display:none}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item{padding:14px 16px!important;border:0!important;border-radius:12px!important;background:var(--hka-low)!important}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item:hover{background:var(--hka-c)!important}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item{display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;cursor:pointer;box-sizing:border-box}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item b{font:600 15px/1.35 Inter,system-ui,sans-serif;color:var(--hka-acc-fg)}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--hka-ink)}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .verse-crossref-row-item span:empty{display:none}
 html.hkr body.hkapp #verse-crossref-modal .hkw-empty{margin:0;padding:20px 0;font:400 15px/1.5 Inter,system-ui,sans-serif;color:var(--hka-sec)}
-html.hkr body.hkapp #verse-crossref-modal .hkw-source{margin:4px 0 12px;font:400 13px/1.4 Inter,system-ui,sans-serif;color:var(--hka-sec)}
+html.hkr body.hkapp :is(#verse-crossref-modal,#dict-cross-references) .hkw-source{margin:4px 0 12px;font:400 13px/1.4 Inter,system-ui,sans-serif;color:var(--hka-sec)}
 html.hkr body.hkapp #verse-crossref-modal .hkw-source a{color:inherit;text-decoration:underline}
 html.hkr body.hkapp #verse-crossref-modal #verse-crossref-related-btn{width:100%}
 html.hkr body.hkapp #verse-crossref-modal #verse-crossref-related-btn span{color:inherit!important}
