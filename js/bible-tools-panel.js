@@ -93,14 +93,14 @@ export function renderPlanLibrary(reader, raw, started, progress) {
  function detail(p){
   if(account(reader)!==uid)return;
   const s=planState(p,started,progress), body=node('div','hkt-library hkt-detail');
-  const back=button(copy.back,'hkt-text-link',()=>{container.replaceChildren(shell);draw();},'arrow_back');
+  const back=button(copy.back,'hkt-text-link',()=>{container.replaceChildren(shell);draw();container.closest('.tabs-content')?.scrollTo?.({top:0});},'arrow_back');
   const head=node('div','hkt-detail-head');head.append(back,saveButton(p));body.append(head,cover(p,true),node('h2','hkt-page-title',p.title),node('p','hkt-sub',s.total+' '+copy.days));
   if(s.started)body.append(progressBar(s,p.title));
   const go=button(s.completed?copy.readAgain:s.started?copy.resume:copy.start,'hkt-primary',()=>launch(reader,p,s,go,uid),'menu_book');
   body.append(go,node('h3','hkt-section-title',copy.info),node('p','hkt-description',p.description||''));
   const outline=node('div','hkt-days');outline.append(node('h3','hkt-section-title',copy.outline));
   for(const d of p.days){const b=button(copy.day+' '+d.dayNumber+' · '+(d.verses||''),'hkt-day-row',()=>reader.showDayVerses(d.verses),'menu_book');outline.append(b);}
-  body.append(outline,node('p','hkt-sub',copy.savedLocal));container.replaceChildren(body);back.focus();
+  body.append(outline,node('p','hkt-sub',copy.savedLocal));container.replaceChildren(body);container.closest('.tabs-content')?.scrollTo?.({top:0});back.focus({preventScroll:true});
  }
  function draw(){
   if(account(reader)!==uid)return;
@@ -122,22 +122,51 @@ export function renderActivePlan(reader,userPlan,raw,config) {
  const uid=account(reader),copy=t(),p=localized(raw),days=p.days || [];
  const {currentDayNum,totalDays,expectedDay}=config;
  const complete=new Set((userPlan.completedDays||[]).map(Number));
- const s={total:totalDays,count:complete.size,percent:Math.min(100,Math.round(complete.size/Math.max(1,totalDays)*100))};
+ const count=Math.min(totalDays,complete.size);
+ const s={total:totalDays,count,percent:Math.min(100,Math.round(count/Math.max(1,totalDays)*100))};
  let day=days.find(d=>Number(d.dayNumber)===Number(currentDayNum))||days[0];
+ const lang=document.documentElement.lang?.slice(0,2)||'no';
+ const l={no:{read:'Start lesing',again:'Gjenta dagens lesing',dev:'Andakt',dayOf:'av',options:'Planvalg',calendar:'Gå til kalenderens dag',plans:'Leseplaner'},en:{read:'Start reading',again:'Repeat today’s reading',dev:'Devotional',dayOf:'of',options:'Plan options',calendar:'Go to calendar day',plans:'Reading plans'},es:{read:'Empezar a leer',again:'Repetir la lectura de hoy',dev:'Devocional',dayOf:'de',options:'Opciones del plan',calendar:'Ir al día del calendario',plans:'Planes de lectura'}}[lang]||{read:'Start lesing',again:'Gjenta dagens lesing',dev:'Andakt',dayOf:'av',options:'Planvalg',calendar:'Gå til kalenderens dag',plans:'Leseplaner'};
  const wrap=node('div','hkt-library hkt-active');
- const head=node('div','hkt-detail-head');head.append(button(copy.back,'hkt-text-link',()=>reader.showAvailablePlans(),'arrow_back'),node('span','hkt-kicker',copy.mine));
- wrap.append(head,cover(p,true),node('h2','hkt-page-title',p.title),node('p','hkt-description',p.description||''),progressBar(s,p.title));
- const daily=node('div','hkt-daily');const outline=node('div','hkt-days');const selectors=node('div','hkt-day-grid');outline.append(node('h3','hkt-section-title',copy.outline),selectors);
- function display(){
-  if(account(reader)!==uid||!day)return;
-  daily.replaceChildren(node('p','hkt-kicker',copy.day+' '+day.dayNumber),node('h3','hkt-section-title',day.verses||copy.today));
-  if(complete.has(Number(day.dayNumber)))daily.append(node('p','hkt-sub',copy.done));
-  if(day.verses)daily.append(button(copy.verses,'hkt-primary',()=>reader.showDayVerses(day.verses),'menu_book'));
-  if(p.id)daily.append(button(copy.devotional,'hkt-secondary',()=>reader.openDevotionalWizard(p.id,Number(day.dayNumber)),'auto_stories'));
-  if(p.id && Number(day.dayNumber)===Number(currentDayNum) && currentDayNum<expectedDay)daily.append(button(copy.sync+' ('+copy.day+' '+expectedDay+')','hkt-secondary',()=>reader.syncToExpectedDay(p.id,expectedDay),'sync'));
-  selectors.replaceChildren();for(const d of days){const number=Number(d.dayNumber),selected=number===Number(day.dayNumber);const b=button(String(number),'hkt-day-chip',()=>{day=d;display();selectors.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});},complete.has(number)?'check':null);b.setAttribute('aria-label',copy.day+' '+number+(complete.has(number)?', '+copy.done:''));b.setAttribute('aria-pressed',String(selected));selectors.append(b);}
+ const head=node('div','hkt-detail-head');head.append(button(l.plans,'hkt-text-link',()=>reader.showAvailablePlans(),'arrow_back'));
+ const options=node('details','hkt-plan-options');const summary=node('summary','hkt-options-trigger');summary.setAttribute('aria-label',l.options);summary.append(icon('more_horiz'));options.append(summary);
+ const menu=node('div','hkt-options-body');menu.append(button(copy.back,'hkt-menu-item',()=>reader.showAvailablePlans(),'collections_bookmark'));
+ if(p.id && currentDayNum<expectedDay)menu.append(button(l.calendar+' '+expectedDay,'hkt-menu-item',()=>{options.open=false;reader.syncToExpectedDay(p.id,expectedDay);},'event'));
+ options.append(menu);head.append(options);
+ const hero=cover(p,true);hero.classList.add('hkt-active-cover');
+ if(p.category){const category=node('span','hkt-category',p.category);hero.append(category);}
+ wrap.append(head,node('h2','hkt-page-title',p.title),hero,progressBar(s,p.title));
+ const selectors=node('div','hkt-day-grid');selectors.setAttribute('role','group');selectors.setAttribute('aria-label',copy.outline);
+ const daily=node('div','hkt-daily');
+ const about=node('details','hkt-about');about.append(node('summary','',copy.info),node('p','hkt-description',p.description||''));
+ function dateLabel(n){
+  const anchor=days.find(d=>!complete.has(Number(d.dayNumber)))?.dayNumber||currentDayNum;
+  const date=new Date();date.setDate(date.getDate()+Number(n)-Number(anchor));
+  return new Intl.DateTimeFormat(lang==='no'?'nb-NO':lang,{month:'short',day:'numeric'}).format(date);
  }
- wrap.append(daily,outline);c.replaceChildren(wrap);display();
+ function row(label,action){
+  const b=node('button','hkt-reading-row');b.type='button';b.append(icon(complete.has(Number(day.dayNumber))?'check_circle':'radio_button_unchecked'),node('span','',label),icon('chevron_right'));
+  if(complete.has(Number(day.dayNumber)))b.classList.add('hkt-completed');
+  b.addEventListener('click',action);return b;
+ }
+ function display(focusSelected=false){
+  if(account(reader)!==uid||!day)return;
+  const previousScroll=selectors.scrollLeft;
+  const line=node('div','hkt-day-heading');line.append(node('h3','hkt-section-title',copy.day+' '+day.dayNumber+' '+l.dayOf+' '+totalDays));if(complete.has(Number(day.dayNumber)))line.append(node('span','hkt-completed-badge',copy.done+' ✓'));
+  const rows=node('div','hkt-reading-rows');
+  if(p.id)rows.append(row(l.dev,()=>reader.openDevotionalWizard(p.id,Number(day.dayNumber),1)));
+  if(day.verses)rows.append(row(day.verses,()=>reader.showDayVerses(day.verses)));
+  daily.replaceChildren(line,rows);
+  if(p.id||day.verses)daily.append(button(complete.has(Number(day.dayNumber))?l.again:l.read,'hkt-start-reading',()=>p.id?reader.openDevotionalWizard(p.id,Number(day.dayNumber),1):reader.showDayVerses(day.verses),'play_arrow'));
+  selectors.replaceChildren();
+  for(const d of days){const n=Number(d.dayNumber),selected=n===Number(day.dayNumber),done=complete.has(n);const b=node('button','hkt-day-chip');b.type='button';b.append(node('strong','',String(n)),node('span','hkt-day-date',dateLabel(n)));if(done){const i=icon('check');i.classList.add('hkt-day-check');b.append(i);}
+   b.setAttribute('aria-label',copy.day+' '+n+(done?', '+copy.done:''));b.setAttribute('aria-pressed',String(selected));b.addEventListener('click',()=>{day=d;display(true);});selectors.append(b);
+  }
+  selectors.scrollLeft=previousScroll;
+  const selected=selectors.querySelector('[aria-pressed=true]');
+  if(selected){if(focusSelected)selected.focus({preventScroll:true});const center=selected.offsetLeft-selectors.offsetLeft+selected.offsetWidth/2-selectors.clientWidth/2;selectors.scrollLeft=Math.max(0,center);}
+ }
+ wrap.append(selectors,daily,about);c.replaceChildren(wrap);display();
 }
 // Preserve the existing tab click handlers and existing renderer nodes.
 export function initToolsPanel() {
@@ -146,10 +175,12 @@ export function initToolsPanel() {
  const tabs=[...panel.querySelectorAll('.tabs-header .tab-btn')];const ids=['bookmarks-list','history-list','related-list','notes-list','tab-reading-plan-content'];
  const header=panel.querySelector('.tabs-header');header?.setAttribute('role','tablist');header?.setAttribute('aria-label',t().tools);
  const close=panel.querySelector('.close-sidebar-btn');close?.setAttribute('aria-label',t().close);
- let returnFocus=null,wasOpen=false;
+ let returnFocus=null,wasOpen=false,lastTab=null;
  function sync(){
   const isOpen=panel.classList.contains('active');
   const focusWasInPanel=panel.contains(document.activeElement);
+  const selectedTab=tabs.find(b=>b.classList.contains('active'))?.id;
+  if(isOpen && (!wasOpen || selectedTab!==lastTab)) panel.querySelector('.tabs-content')?.scrollTo?.({top:0});lastTab=selectedTab;
   panel.inert=!isOpen; panel.setAttribute('aria-hidden',String(!isOpen));
   for(let i=0;i<tabs.length;i++){const b=tabs[i],selected=b.classList.contains('active');b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;const p=document.getElementById(ids[i]);if(p){p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',b.id);}}
   if(isOpen&&!wasOpen){returnFocus=document.activeElement;close?.focus({preventScroll:true});}
