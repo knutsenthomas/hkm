@@ -37,6 +37,24 @@ function trimText(value, maxLength = 180) {
     return `${normalized.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 }
 
+// Split a post into a heading and the text that follows it, so the card never repeats itself.
+function splitPostText(text) {
+    const normalized = text.trim();
+    const firstLine = normalized.split(/\n/)[0].trim();
+    const sentence = firstLine.match(
+        /^.{8,88}?[.!?…]+(?:\s*[\p{Extended_Pictographic}\uFE0F\u200D])*(?=\s+["«“#\p{Lu}]|\s*$)/u
+    );
+
+    let title = sentence ? sentence[0].trim() : firstLine;
+    if (title.length <= 90) {
+        return { title, rest: normalized.slice(title.length).trim() };
+    }
+
+    const cut = title.lastIndexOf(" ", 78);
+    title = title.slice(0, cut > 0 ? cut : 78).trimEnd();
+    return { title: `${title}…`, rest: `…${normalized.slice(title.length).trim()}` };
+}
+
 function formatFacebookPostDate(dateValue) {
     if (!dateValue) return "";
     try {
@@ -60,10 +78,25 @@ function resolveFacebookPostImages(post) {
     };
 
     const images = [];
+    const seen = new Set();
+    const imageKey = (url) => {
+        try {
+            const parsed = new URL(url);
+            return /(^|\.)fbcdn\.net$/i.test(parsed.hostname) && /\.(jpe?g|png|webp|gif)$/i.test(parsed.pathname)
+                ? parsed.pathname.split("/").pop()
+                : url;
+        } catch (error) {
+            return url;
+        }
+    };
     const addImage = (url) => {
         if (typeof url === "string" && isValidImageUrl(url)) {
             const trimmed = url.trim();
-            if (!images.includes(trimmed)) {
+            // full_picture and the attachment are often the same photo with different
+            // signatures or sizes in the query string, so compare the file path only.
+            const key = imageKey(trimmed);
+            if (!seen.has(key)) {
+                seen.add(key);
                 images.push(trimmed);
             }
         }
@@ -184,14 +217,14 @@ function normalizeFacebookPost(post, index, fallbackPageUrl) {
     const fallbackExcerpt = fallbackExcerpts[index % fallbackExcerpts.length];
 
     const effectiveText = cleanMessage || cleanTitle || cleanDesc || cleanStory || "";
-    const lines = effectiveText.split(/\n+/).map((line) => line.trim()).filter(Boolean);
-    const rawTitle = lines[0] || cleanTitle || cleanStory || fallbackTitle;
-    const title = trimText(rawTitle, 78);
-    const excerptSource = lines.length > 1 ? lines.slice(1).join(" ") : (cleanDesc || cleanStory || (effectiveText !== rawTitle ? effectiveText : ''));
-    const excerpt = trimText(
-        excerptSource || fallbackExcerpt,
-        180
-    );
+    const { title: splitTitle, rest } = splitPostText(effectiveText);
+    const title = splitTitle || fallbackTitle;
+    const normalizedText = effectiveText.replace(/\s+/g, " ").trim();
+    const extraText = [cleanDesc, cleanStory].find((value) => {
+        const normalizedValue = value.replace(/\s+/g, " ").trim();
+        return normalizedValue && !normalizedText.includes(normalizedValue) && !normalizedValue.includes(normalizedText);
+    });
+    const excerpt = trimText(rest || extraText || (effectiveText ? "" : fallbackExcerpt), 180);
 
     return {
         id: post.id || `facebook-${index}`,

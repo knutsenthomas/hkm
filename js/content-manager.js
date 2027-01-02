@@ -2840,7 +2840,7 @@ class ContentManager {
             || this.getValueByPath(pageContent, 'facebookFeed')
             || {};
         const cardCount = section ? section.querySelectorAll('.facebook-post-card').length : 3;
-        let livePostCount = Number(feedContent.livePostCount);
+        let livePostCount = Number(feedContent.postCount);
 
         if (!Number.isFinite(livePostCount)) {
             livePostCount = cardCount || 3;
@@ -3140,7 +3140,7 @@ class ContentManager {
 
             if (dateEl && post.date) dateEl.textContent = post.date;
             if (titleEl && post.title) titleEl.textContent = post.title;
-            if (excerptEl && post.excerpt) excerptEl.textContent = post.excerpt;
+            if (excerptEl) excerptEl.textContent = post.excerpt || '';
             if (ctaEl && post.cta) ctaEl.textContent = post.cta;
 
             const badgeEl = card.querySelector('.facebook-post-badge');
@@ -3208,6 +3208,10 @@ class ContentManager {
                         </div>
                     `;
 
+                    carouselEl.querySelectorAll('.fb-carousel-slide').forEach((slide, i) => {
+                        slide.style.setProperty('--fb-image', `url(${JSON.stringify(imagesList[i])})`);
+                    });
+
                     const updateCarousel = (newIndex) => {
                         if (newIndex < 0) newIndex = imagesList.length - 1;
                         if (newIndex >= imagesList.length) newIndex = 0;
@@ -3262,6 +3266,7 @@ class ContentManager {
                             if (imageEl.getAttribute('src') !== effectiveImage) {
                                 imageEl.setAttribute('src', effectiveImage);
                             }
+                            imageWrap.style.setProperty('--fb-image', `url(${JSON.stringify(new URL(effectiveImage, document.baseURI).href)})`);
                             imageWrap.classList.remove('is-empty');
                         } else {
                             imageEl.removeAttribute('src');
